@@ -21,7 +21,19 @@ CREATE TABLE outbox (id TEXT PRIMARY KEY, bucket TEXT NOT NULL, key TEXT NOT NUL
 CREATE TABLE prefs (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 ```
 
-The database uses WAL mode with a 5-second busy timeout, and migrations are append-only.
+The database uses WAL mode with a 5-second busy timeout, and migrations are append-only. Two things about opening it that cost every one of our beta testers a device cycle:
+
+```dart
+// Both pragmas return a row, so they go through rawQuery. Android's SQLiteDatabase
+// refuses a row-returning statement via execSQL, and execute() kills the first launch.
+onConfigure: (db) async {
+  await db.rawQuery('PRAGMA journal_mode = WAL');
+  await db.rawQuery('PRAGMA busy_timeout = 5000');
+},
+```
+
+- **Use `rawQuery`, not `execute`.** `execute` throws `Queries can be performed using SQLiteDatabase query or rawQuery methods only` on Android, before any UI. `sqflite_common_ffi` — the factory `flutter test` uses — accepts `execute`, so unit tests cannot catch this. Only a run on a device or emulator can.
+- **Never close the database.** sqflite registers open databases by path inside the platform plugin, not per isolate, so a `close()` in a background sync or in a widget's `dispose()` invalidates the handle the UI holds and the next bridge call fails with `database_closed`. Open it once, share one store instance between the UI and the background entry point, and let the process own it.
 
 There are two kinds of bucket:
 
@@ -65,7 +77,9 @@ node valence/valence.mjs seed --from ./seed-data
 - The build is **atomic**: on any error the previous `seed.db` stays untouched.
 - A bucket in `data` with no seed file produces a warning. It stays empty until the first online sync.
 
-On first launch, and after a host upgrade, the host attaches the seed and copies the rows whose `usn` is above the local `max_usn` for each `(bucket, schema)` pair.
+On first launch, and after a host upgrade, the host attaches the seed and copies the rows whose `usn` is above the local `max_usn` for each `(bucket, schema)` pair. Count the copied rows with `SELECT changes()`: sqflite's `rawInsert` returns a last-insert-rowid, which is meaningless on the `WITHOUT ROWID` table above, so a log line built from it reports 1 for a seed of thousands and looks like a failure.
+
+**A seeded pair does not count as synced.** `requires.data` (below) is satisfied only by a pair that has actually been pulled — `synced_at` is null after a seed — because the point of the gate is that the server has rows at that schema. An offline-first app is unaffected in practice: its first bundle is the built-in one, and it ships with the seed that matches.
 
 ## Pull: everything after update 1234
 
@@ -105,6 +119,9 @@ Each chunk has the same `rows` shape as a pull response. The host fetches only t
 
 `data.put` writes the `kv` row immediately with `usn = -1` and adds an `outbox` row, **in one transaction**. The UI sees its own write at once, online or not.
 
+- **`data.put` with a null value deletes the row.** The host writes a tombstone and pushes `d: 1`. There is no separate delete method, and no way to store a literal JSON `null` as a value.
+- **`usn = -1` is visible to the web app** and means "written locally, not yet acknowledged". `data.list` returns each row's `usn`, so a count of rows with `usn < 0` is a reasonable "unsynced" badge today — with the caveat that a pending *delete* leaves no row to count.
+
 ```
 POST {SYNC_BASE}/{bucket}/push
 {"ops": [{"id": "<uuid>", "k": "n1", "v": {"text": "hi"}, "d": 0}]}
@@ -120,6 +137,18 @@ POST {SYNC_BASE}/{bucket}/push
 - The server keeps the **last write per key**, in arrival order. There are no CRDTs. If your app needs collaborative editing, that is a different product.
 - Push is only for user-scoped, writable buckets.
 
+### Two devices writing the same thing
+
+Last-writer-wins is per key, and **the loser is never told**. If device A writes 4, syncs, then device B writes 7, A's next pull applies 7 over its own row with no record that it ever said 4. The outbox protects a local write only until the server acknowledges it.
+
+So if two people can touch the same record, **put the writer in the key** rather than letting them collide:
+
+```
+counts/<sessionId>:<sku>:<deviceId>     not     counts/<sessionId>:<sku>
+```
+
+Nothing is overwritten, and a review screen can show both numbers side by side and let a human decide. The cost is one row per writer per record, so use a key the app can enumerate.
+
 ## Schema versions and the UI
 
 A read-only bucket is stored per `(bucket, schema)`. A schema change never rewrites rows in place, so a UI and its data move together.
@@ -133,9 +162,10 @@ To change a read-only bucket's shape: bump its number in `data`, publish the new
 
 ## When sync runs
 
-On UI start, on resume, when connectivity returns, when the web app calls `sync.now`, and periodically in the background. Only **one sync runs at a time**, across the UI and background isolates. A lease row in `prefs` guards it: it is held for at most 2 minutes, renewed after every applied page, and a lease timestamp in the future counts as expired. On resume, the host compares each bucket's `max_usn` with what the page last saw and emits `sync.changed` for the buckets that moved.
+On UI start, on resume, when connectivity returns, when the web app calls `sync.now`, and periodically in the background. The background isolate shares the UI's database handle, so both go through one store instance and neither closes it (see [the model](#the-model)). Only **one sync runs at a time**, across the UI and background isolates. The lease below serialises *syncs*; it says nothing about database lifetimes. A lease row in `prefs` guards it: it is held for at most 2 minutes, renewed after every applied page, and a lease timestamp in the future counts as expired. On resume, the host compares each bucket's `max_usn` with what the page last saw and emits `sync.changed` for the buckets that moved.
 
 ## Next
 
+- [Testing OTA and sync locally](/docs/guides/local-testing/)
 - [Releasing](/docs/guides/releasing/)
 - [Configuration reference](/docs/reference/config/)
