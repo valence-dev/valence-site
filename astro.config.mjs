@@ -39,6 +39,7 @@ export default defineConfig({
             'docs/guides/data-and-sync',
             'docs/guides/releasing',
             'docs/guides/store-policy',
+            'docs/guides/local-testing',
           ],
         },
         {
@@ -49,6 +50,7 @@ export default defineConfig({
             'docs/reference/manifest',
             'docs/reference/update-protocol',
             'docs/reference/bridge-protocol',
+            'docs/reference/spec',
             'docs/reference/troubleshooting',
           ],
         },
