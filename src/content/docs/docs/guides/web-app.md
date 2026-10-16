@@ -14,8 +14,10 @@ Web code should reach native features **only** through `client.ts`. That keeps t
 ## The client API
 
 ```ts
-import { BridgeError, call, connect, has, inHost, installShim, on, ready } from '$lib/valence/client';
+import { BridgeError, call, connect, has, inHost, installShim, on, ready } from './valence/client';
 ```
+
+The examples here use a relative import so they work in any project. If you prefer your framework's alias, mind the version: SvelteKit 3 renamed `$lib` to `#lib`, and a build with the old form fails with `module_removed_lib`. Next.js and Vite use whatever you configured in `tsconfig.json`.
 
 ### `call(method, params?)`
 
@@ -53,6 +55,12 @@ const stop = on('sync.changed', ({ buckets }) => {
 });
 ```
 
+The unsubscribe returns `void`, so you can return it straight out of a React `useEffect` or a Svelte `onMount` as the cleanup.
+
+```ts
+useEffect(() => on('sync.changed', ({ buckets }) => buckets.includes('schedule') && load()), []);
+```
+
 ### `ready()`
 
 Tells the host the first meaningful paint happened. **This is what commits a trial bundle.** See [the update protocol](/docs/reference/update-protocol/). If a bundle misses `ready()` twice, phones drop it. In a browser it resolves immediately.
@@ -81,7 +89,7 @@ In your root layout: `connect()` first, then load your data, then `ready()` once
 <script lang="ts">
   import { onMount } from 'svelte';
 
-  import { call, connect, on, ready } from '$lib/valence/client';
+  import { call, connect, on, ready } from './valence/client';
 
   let day = $state<unknown>(null);
   const load = async () => (day = await call('data.get', { bucket: 'schedule', key: 'day-1' }));
@@ -103,15 +111,23 @@ When `window.Valence` is absent, `call()` routes to your **shim**. A shim implem
 // shim.ts
 import { installShim } from './client';
 
+import { type Json } from './bridge.g';
+import { installShim } from './client';
+
 installShim({
   'prefs.get': async ({ key }) => localStorage.getItem(`prefs:${key}`),
   'prefs.set': async ({ key, value }) => {
-    if (value === null) localStorage.removeItem(`prefs:${key}`);
+    if (value == null) localStorage.removeItem(`prefs:${key}`);
     else localStorage.setItem(`prefs:${key}`, value);
   },
-  'data.get': async ({ bucket, key }) => (await fetch(`/api/${bucket}/${key}`)).json(),
+  'data.get': async ({ bucket, key }) => (await fetch(`/api/${bucket}/${key}`)).json() as Promise<Json | null>,
 });
 ```
+
+Two things about the types, both of which `strict` mode will tell you about:
+
+- **A `?` parameter is optional *and* nullable.** `prefs.set`'s `value` is `string?` in the schema, which codegen renders as `value?: string | null`, so narrow with `value == null` — `=== null` leaves `undefined` and `setItem` will not compile. This is a real difference from the Dart side, where a `?` parameter is only nullable.
+- **Return the generated types, not `unknown`.** A handler's return type is checked against the generated signature, so a JSON value needs the generated `Json` type. `fetch(...).json()` is `any`, which compiles by accident until you turn it into something stricter.
 
 Because one build serves both, you ship the website and the app UI from the same code.
 
