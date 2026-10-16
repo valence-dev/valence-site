@@ -38,6 +38,14 @@ Read together: Apple's agreement allows downloaded interpreted code and Google e
 
 - **No native code in a bundle.** `valence bundle` rejects any file with one of these extensions anywhere in its path: `.so`, `.dex`, `.jar`, `.apk`, `.aab`, `.ipa`, `.dylib`, `.framework`, `.a`, `.o`, `.class`, `.exe`, `.dll`. `.wasm` is allowed because the WebView's JavaScript engine runs it, but `bundle` warns so a reviewer knows it is there.
 - **An OTA must not change the app's purpose.** `baseline.storeRoutes` records the routes of the bundle last submitted with a store build. `valence bundle` warns when a release adds a new top-level route. New feature areas should go out with a store update.
+
+  **Check that this one is actually running.** Route scanning reads `web.routes` and understands SvelteKit, Next.js (both routers) and Astro layouts. An app that routes in JavaScript — a plain Vite SPA, or anything with hash routes — has no routes directory, so scanning finds only `/` and the comparison has nothing to work with. List the top-level routes yourself:
+
+  ```json
+  { "web": { "declaredRoutes": ["/", "/shelf", "/about"] } }
+  ```
+
+  Declared routes go into the manifest and the baseline exactly like scanned ones. If neither is in place, `valence bundle` warns that the check is **inactive**, so silence always means "compared and fine" and never "never looked".
 - **The bridge is reachable only from your own pages.** The main frame is locked to `http://127.0.0.1:<port>/`, other URLs open externally, there are no off-origin subframes, and every message needs the per-launch nonce.
 - **First launch never blocks on a download.** The built-in bundle plus the seed make the app usable offline.
 

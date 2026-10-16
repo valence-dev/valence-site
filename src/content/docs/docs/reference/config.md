@@ -20,7 +20,7 @@ sidebar:
     bridge.schema.json        the bridge definition
     keyring.json              public keys {keyId: base64 raw Ed25519}, compiled into the host
     valence.mjs               the vendored CLI
-  <web lib>/                  bridge.g.ts (generated) + client.ts + shim.ts
+  <web lib>/                  bridge.g.ts (generated) + client.ts (copied, then yours) + shim.ts (yours, if you want one)
   .valence/
     baseline.json             committed: the reviewed routes and schema, lastSeq and floor
     dist-ota/                 gitignored: signed output ready to upload
@@ -36,6 +36,7 @@ sidebar:
     "out": "web/build",
     "lib": "web/src/lib/valence",
     "routes": "web/src/routes",
+    "declaredRoutes": ["/", "/schedule"],
     "entry": "index.html",
     "connect": ["https://api.example.com"]
   },
@@ -54,10 +55,11 @@ sidebar:
 | `web.out` | yes | Where your web build writes its static output. |
 | `web.lib` | yes | Where the generated `bridge.g.ts`, `client.ts` and `shim.ts` live. |
 | `web.routes` | no | Your routes directory, scanned for top-level routes. SvelteKit, Next.js app router, Astro and Next.js pages router layouts are understood. |
+| `web.declaredRoutes` | no | Your top-level routes, listed by hand, for an app that routes in JavaScript and so has no directory to scan. Each entry starts with `/`; `/` is always included. It takes precedence over `web.routes`. Without one or the other, `valence bundle` warns that the [new-route store check](/docs/guides/store-policy/#the-rules-valence-enforces) is inactive. |
 | `web.entry` | no | The entry file inside `web.out`. Default `index.html`. |
 | `web.connect` | no | Extra API origins the page may call. Added to the CSP `connect-src` next to `sync.base`. |
 | `host.dir` | yes | The Flutter host directory. |
-| `ota.base` | no | The static host that serves signed bundles. |
+| `ota.base` | no | The static host that serves signed bundles. **`codegen` compiles it into `config.g.dart` and therefore into the binary, so changing it needs a store release** — pick a hostname you will control long-term and put it in front of whatever storage you actually use, the same way you would treat the app id. |
 | `sync.base` | no | The sync API base URL. Its origin is added to the CSP. |
 | `data` | no | Read-only buckets and their schema numbers (integers of at least 1). |
 | `writable` | no | Buckets the user can write. They always use schema 1. A bucket cannot also be in `data`. |
@@ -79,7 +81,7 @@ Public keys only, so it is safe to commit. `keygen` adds an entry, and `codegen`
 | Field | Meaning |
 |---|---|
 | `storeSeq` | The `seq` of the bundle last built with `bundle --store`. |
-| `storeRoutes` | The top-level routes that bundle contained. New routes since then raise a warning. |
+| `storeRoutes` | The top-level routes that bundle contained, scanned or declared. New routes since then raise a warning. |
 | `storeSchema` | The bridge schema that bundle shipped. It becomes additive-only. |
 | `lastSeq` | The highest `seq` issued. Keeps `seq` increasing across machines. |
 | `floor` | The current floor. It only goes up. |
