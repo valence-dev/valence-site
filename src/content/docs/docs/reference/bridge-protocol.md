@@ -34,7 +34,8 @@ The host's local server writes `<meta name="valence-nonce" content="…">` into 
 ## The host is a trust boundary
 
 - Every message goes through the generated `bridgeDispatch` with strict decoders. Unknown fields, wrong types and non-JSON input are all rejected, and `bridgeDispatch` never throws.
-- Scripts sent to the page are built only by generated helpers that use `jsonEncode`. Raw strings are never concatenated into a script, and reply escaping round-trips awkward characters such as U+2028 and quotes.
+- Scripts sent to the page are built only by generated helpers that use `jsonEncode`. Raw strings are never concatenated into a script.
+- **Awkward characters round-trip, but not by escaping them.** `jsonEncode` emits a raw U+2028 (line separator) inside the string literal it builds, and that is safe because **ES2019 made U+2028 and U+2029 legal inside string literals**. The guarantee is therefore a floor on the WebView's JavaScript engine, not an escaping step: iOS 13+ / WKWebView and Chrome 66+ / Android System WebView all qualify, which is well below the versions `webview_flutter` needs anyway. Audit the payload as round-tripping, not as escaped.
 - `open.external` accepts only `https:`, `mailto:` and `tel:` URLs. It rejects `javascript:` and `file:`.
 - The `valence.` prefix is reserved for the host. `prefs.get` and `prefs.set` reject `valence.*` keys.
 

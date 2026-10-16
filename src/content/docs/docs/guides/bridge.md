@@ -80,6 +80,26 @@ It writes three files:
 4. Call it from the web app with `call()`, guarded by `has()` if older hosts are still in use.
 5. Ship it as a **store release**, because the host changed.
 
+## Add an event
+
+Events go the other way: the host pushes, the page listens. Adding one works like adding a method, except the host emits it instead of implementing a handler.
+
+1. Add it to `events` in `bridge.schema.json`, with `since` set to a bumped `version`.
+2. Run `codegen`. It generates a builder, `BridgeEvents.notifyTapped(...)`, that renders the whole call through `jsonEncode`.
+3. Emit it from the host by running that script in the WebView:
+
+   ```dart
+   controller.runJavaScript(BridgeEvents.notifyTapped(id: id, route: route));
+   ```
+
+4. Subscribe with `on('notify.tapped', ...)` on the web side.
+
+:::caution[Buffer events until the page is live]
+`window.__valence` does not exist until the entry page has loaded, so an event emitted before that is **silently lost** — and the most interesting events arrive exactly then. A notification tap that cold-starts the app fires while the WebView is still loading; so does a connectivity change during startup. Queue event scripts in the host and flush the queue on `onPageFinished`, and flush it again after every reload, because an update or a reverted trial reloads the page.
+
+For state rather than one-shot notifications, prefer re-deriving over replaying: the built-in `sync.changed` works this way, by comparing each bucket's `max_usn` against the last value the page was told about.
+:::
+
 ## Evolve the schema safely
 
 The schema is **additive only**. Once a build has gone to the stores, devices in the wild have that exact bridge.
