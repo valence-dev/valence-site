@@ -50,7 +50,7 @@ sidebar:
 
 | Field | Required | Meaning |
 |---|---|---|
-| `appId` | yes | Reverse-DNS id such as `com.example.app`. Must match `^[a-zA-Z]\w*(\.[a-zA-Z]\w*)+$`. |
+| `appId` | yes | Reverse-DNS id such as `com.example.app`. Must match `^[a-zA-Z]\w*(\.[a-zA-Z]\w*)+$`. It is also the OTA path prefix and the Android `applicationId` — see [the note below](#appid-is-not-the-hosts-kotlin-package). |
 | `keyId` | yes | Which key in `keyring.json` signs bundles. Letters, digits, `_` and `-`. |
 | `web.out` | yes | Where your web build writes its static output. |
 | `web.lib` | yes | Where the generated `bridge.g.ts`, `client.ts` and `shim.ts` live. |
@@ -63,6 +63,12 @@ sidebar:
 | `sync.base` | no | The sync API base URL. Its origin is added to the CSP. |
 | `data` | no | Read-only buckets and their schema numbers (integers of at least 1). |
 | `writable` | no | Buckets the user can write. They always use schema 1. A bucket cannot also be in `data`. |
+
+### `appId` is not the host's Kotlin package
+
+`appId` becomes the Android `applicationId`. The host's Kotlin package is Flutter's `namespace`, taken from the Flutter project name, so a wizard-built host ends up with `applicationId = com.example.app` and `namespace = com.example.example_host`. That is an ordinary Android arrangement, but plenty of Flutter plugins assume the two match and build class names as `<applicationId>.<ClassName>`.
+
+**Prefer a fully-qualified class name whenever a plugin asks for one** — `home_widget`'s `qualifiedAndroidName`, for instance. The failure is a `ClassNotFoundException` thrown inside the plugin's own Kotlin: invisible to `dart analyze`, invisible to every unit test, and reachable only on a device.
 
 ## `valence/keyring.json`
 
@@ -86,7 +92,7 @@ Public keys only, so it is safe to commit. `keygen` adds an entry, and `codegen`
 | `lastSeq` | The highest `seq` issued. Keeps `seq` increasing across machines. |
 | `floor` | The current floor. It only goes up. |
 
-Commit this file after every release.
+Commit this file after every release, and **treat it as append-only**. It is the only record of what the stores reviewed, the additive-only check is made against it, and `bundle --store` is the only command that writes it — so losing it is undetectable afterwards. A `--store` build whose schema is not additive against the recorded one is refused; [`--rebaseline`](/docs/reference/cli/#the-baseline-is-the-record-of-what-the-stores-reviewed) forces it through with a warning.
 
 ## `.gitattributes`
 

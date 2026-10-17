@@ -27,6 +27,7 @@ The web app and the host talk through a [typed bridge](/docs/guides/bridge/). Th
 | A new data shape for a read-only bucket | OTA bundle plus sync (bump the bucket's schema) | No |
 | A new native capability | Bridge schema change, then a host release | Yes |
 | A new top-level feature area or route | App release, because the OTA must not change the app's purpose | Yes |
+| Anything on a home-screen widget — its layout, its labels, its size | App release. The widget is native UI compiled into the binary, so it is the one screen a Valence app **cannot** change over the air. [Keep its layout generic](/docs/guides/host/#the-home-screen-widget) and let the page supply the words | Yes |
 
 ## What an update does
 

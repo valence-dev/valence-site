@@ -50,7 +50,7 @@ And the events: `sync.changed` (`buckets`), `bundle.updateReady` (`seq`) and `ap
 `string | int | num | bool | json | void | <TypeName>`
 
 - A `[]` suffix means a list, and a `?` suffix means nullable. `json[]?` is a nullable list.
-- `json` allows any JSON value, including null.
+- `json` allows any JSON value, including null. On the TypeScript side it generates `Json`, which is an index signature, and a TS `interface` has no implicit index signature — so the obvious `export interface Snapshot { … }` will not pass to a `json` field, with the opaque "Index signature for type 'string' is missing". Declare the shape as a `type` alias. Better still, give it a named schema type: that generates a strict decoder on both sides.
 - `void` is allowed only as a bare return type.
 - Method and event names look like `area.action`. Type names start with a capital letter. Field names start with a lowercase letter.
 
@@ -111,6 +111,16 @@ The schema is **additive only**. Once a build has gone to the stores, devices in
 - requires every new method and event to have `since` above the shipped version, so `has()` stays truthful on old hosts.
 
 To change something, add a new method named `name.v2` with `since = version + 1`, and bump `version`. A plain `--builtin` build for local testing does not record a baseline.
+
+**"Additive" is a wire and store guarantee, not source compatibility.** Old bundles keep working, `has()` degrades gracefully and the stores see a superset — but the new method lands in the generated `BridgeHandlers` abstract interface, so the host and every test double stop compiling until it is implemented:
+
+```
+error - Missing concrete implementation of 'BridgeHandlers.dataListV2'
+```
+
+That is intentional. The only thing worse than this compile error is a shipped schema with no handler behind it. Bump the schema and write the handler in the same commit, and expect to touch every fake and spy that implements the interface.
+
+**`bundle --store` is also the only thing that writes the baseline,** so it now checks the schema against the recorded one before replacing it and refuses a non-additive change outright. [`--rebaseline`](/docs/reference/cli/#the-baseline-is-the-record-of-what-the-stores-reviewed) is the deliberate way through. Treat `baseline.json` as append-only in review: losing it is undetectable afterwards.
 
 ## Security
 
