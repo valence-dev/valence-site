@@ -49,6 +49,7 @@ CLI errors print as `valence: <message>` and exit with status 1. This page lists
 | `unsupported manifest format` | The host or tool is older than the bundle. Update it. |
 | `unsafe path in manifest` | A file path has `..`, a leading `/` or a backslash. |
 | `missing file` / `hash mismatch for <file>` | A file is absent or changed after signing. Rebuild and upload everything again. Check `.gitattributes` if the built-in bundle was changed by line-ending conversion. |
+| `no manifest files found under <dir>` | `--files` is pointing at the bundle directory instead of its content-addressed `files/` subdirectory. The message names the right one when it can see it. |
 
 ## Pointer and seed
 
@@ -80,9 +81,19 @@ Work down the list. Each step is a reason the phone may rightly stay put:
 2. **Rollout.** A phone joins only when `fnv1a32(installId + ":" + seq) % 100` is below `rollout`. At 10%, most phones wait.
 3. **Bad list.** After two failed trials the phone adds the `seq` to `bad` and ignores it. Release a fixed build, which gets a new `seq`.
 4. **Floor.** A bundle below the phone's floor is refused.
-5. **Requirements.** The bundle may need a newer bridge (`requires.bridge`) than the installed host, or data the phone has not synced. Offline phones wait for the data.
+5. **Requirements.** Two separate reasons, both of which look identical from outside — the pointer and manifest are fetched and verified, and then nothing happens.
+   - **Bridge.** The bundle may need a newer `requires.bridge` than the installed host. Because the default is the schema's `version`, this catches every host older than your last store build, on this release and on every release after it. Rebuild with [`--requires-bridge`](/docs/reference/cli/#requiresbridge-is-a-one-way-door).
+   - **Data.** The bundle may require a `(bucket, schema)` pair the phone does not hold, and step 7 pulls it before the bundle can become pending. An offline phone rightly waits. A host should log which pair it is waiting for; if yours does not, that is the first thing to add.
 6. **Verification.** A failed check logs and stops. Run `valence verify` against what you uploaded.
 7. **Timing.** Phones check on UI start, on resume and every 30 minutes in the foreground, and a new bundle applies at the **next** launch, not mid-session (unless it is `urgent`).
+
+## A blank white screen on a nested route
+
+The page never ran, so nothing in it can report anything. Almost always the entry page's asset URLs are relative: with Vite's `base: './'` the page asks for `./assets/app.js`, the host's fallback served that page for `/profiles/p-1`, and the WebView resolved the asset to `/profiles/assets/app.js` — which has a file extension and so is a genuine 404.
+
+A cold start always loads `/`, so it only appears after a reload, a back gesture onto a nested route, or an iOS resume that could not reclaim the socket. Build with `base: '/'` in Vite or `paths.base: ''` in SvelteKit; `valence bundle` warns if it spots one. Then check that the host [forwards the WebView's console output](/docs/guides/host/#capture-the-webviews-logs), because without it this failure is invisible.
+
+The same shape with a host route — a photo or a PDF at an id the host does not know — shows as a blank `<img>` rather than an error, because the extensionless fallback answers it with **HTTP 200 and your entry page's HTML**. Host routes belong under [`/_host/`](/docs/guides/host/#returning-a-file-to-the-page), matched before the manifest.
 
 ## A bundle never commits
 

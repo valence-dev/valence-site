@@ -52,7 +52,7 @@ node valence/valence.mjs bundle [--builtin | --store] [--floor N] [--requires-br
 | `--builtin` | Write the built-in bundle into the host's `assets/valence/builtin/` instead. |
 | `--store` | Like `--builtin`, for a build you submit to the stores. Also records the reviewed routes and bridge schema in `.valence/baseline.json`. |
 | `--floor N` | Set the manifest's floor. Must not be below the current floor. |
-| `--requires-bridge N` | The minimum host bridge version. Defaults to the schema `version`. |
+| `--requires-bridge N` | The minimum host bridge version. Defaults to the schema `version`, which is usually **not** what you want for an OTA release — see below. |
 | `--urgent` | Set `urgent: true` in the manifest. |
 | `--key <file>` | Sign with this private key file instead of the default path. Cannot be combined with `VALENCE_SIGNING_KEY`. |
 
@@ -62,7 +62,19 @@ Output:
 { "seq": 1760611200, "files": 41, "manifest": ".valence/dist-ota/com.example.app/manifests/1760611200.json" }
 ```
 
-`seq` is `max(clock seconds, baseline.lastSeq + 1, baseline.storeSeq + 1, highest local manifest + 1)`, so it stays increasing even with a slow clock or two builds in one second. Warnings (a new top-level route, a `.wasm` file) go to stderr as `warning: ...`.
+`seq` is `max(clock seconds, baseline.lastSeq + 1, baseline.storeSeq + 1, highest local manifest + 1)`, so it stays increasing even with a slow clock or two builds in one second. Warnings go to stderr as `warning: ...`: a new top-level route, an inactive route check, a `.wasm` file, a relative asset URL in the entry page, and `requires.bridge` rising above the shipped store build.
+
+### `requires.bridge` is a one-way door
+
+It defaults to the bridge schema's `version`. That is right for `--store`, and wrong for most OTA releases. Check 5 means a host below that number refuses the bundle — and refuses **every later release too**, including a one-word copy fix or a security patch, because each one inherits the same default. The `has()` guard exists precisely so one bundle can serve old and new hosts; this default undoes it.
+
+So on an OTA build, pass the bridge version of the oldest store build you still support:
+
+```sh
+node valence/valence.mjs bundle --requires-bridge 2
+```
+
+`bundle` warns when the default would raise it above the version recorded by your last `--store` build, and tells you which number to pass. It stays quiet when you pin it, and when a store build raises the floor itself.
 
 ## `verify`
 
@@ -77,6 +89,19 @@ node valence/valence.mjs verify --manifest <manifest.json> --files <files dir>
 ```
 
 Both flags are required. It checks the signature, the `appId`, the `seq` and floor, that the entry is in the file list, that every path is safe, and every file's hash and size.
+
+**`--files` is the content-addressed `files/` directory, not the bundle directory.** For the built-in bundle that is `mobile/assets/valence/builtin/files`, and for an OTA bundle `.valence/dist-ota/<appId>/files`. Point it one level too high and nothing resolves; `verify` says the directory is wrong and names the `files/` directory if it can see one, rather than naming the first file as missing — which is what a corrupted bundle looks like, the one thing you reach for `verify` to tell apart.
+
+## `doctor`
+
+There is no `doctor` in `valence/valence.mjs`. The static health check is in the wizard, and the full audit is a Claude Code command:
+
+```sh
+npx create-valence@latest doctor      # config, vendored CLI version, skill, codegen freshness, built-in bundle, key, .gitattributes
+claude "/valence doctor"              # the full read-only audit, including the policy and security checks
+```
+
+Running `doctor` against the vendored CLI tells you this rather than failing as an unknown command. Note that the wizard's checks are static — they assert that strings appear in files — so a green run is not evidence that the host's update state machine is correct. That is what the spec's test matrix is for.
 
 ## `pointer`
 

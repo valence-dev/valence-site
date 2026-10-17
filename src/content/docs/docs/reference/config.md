@@ -57,7 +57,7 @@ sidebar:
 | `web.routes` | no | Your routes directory, scanned for top-level routes. SvelteKit, Next.js app router, Astro and Next.js pages router layouts are understood. |
 | `web.declaredRoutes` | no | Your top-level routes, listed by hand, for an app that routes in JavaScript and so has no directory to scan. Each entry starts with `/`; `/` is always included. It takes precedence over `web.routes`. Without one or the other, `valence bundle` warns that the [new-route store check](/docs/guides/store-policy/#the-rules-valence-enforces) is inactive. |
 | `web.entry` | no | The entry file inside `web.out`. Default `index.html`. |
-| `web.connect` | no | Extra API origins the page may call. Added to the CSP `connect-src` next to `sync.base`. |
+| `web.connect` | no | Extra API origins the page may call. Added to the CSP `connect-src` next to `sync.base`. **The CSP is computed by `valence bundle` and signed into the manifest, so these origins are immutable per bundle:** moving an API to a different host or port invalidates every bundle in flight and needs a new release. If the origin is also `sync.base` or `ota.base` it needs a new store build too. Put a stable hostname you control in front of real infrastructure, the same way you would treat the app id. |
 | `host.dir` | yes | The Flutter host directory. |
 | `ota.base` | no | The static host that serves signed bundles. **`codegen` compiles it into `config.g.dart` and therefore into the binary, so changing it needs a store release** — pick a hostname you will control long-term and put it in front of whatever storage you actually use, the same way you would treat the app id. |
 | `sync.base` | no | The sync API base URL. Its origin is added to the CSP. |
