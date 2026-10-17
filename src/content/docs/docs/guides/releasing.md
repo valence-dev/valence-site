@@ -86,7 +86,7 @@ Files are content-addressed, so uploading an unchanged file again is harmless. `
 | Flag | Use |
 |---|---|
 | `--floor N` | Raise the lowest `seq` a phone may run after this release. Use it only when a release fixes a security bug. It can never go back down. |
-| `--requires-bridge N` | Set the minimum host bridge version this UI needs. Defaults to the schema `version`. |
+| `--requires-bridge N` | Set the minimum host bridge version this UI needs. Defaults to the schema `version`, which strands every host older than your last store build — **on this release and on every release after it.** Pass the bridge version of the oldest store build you still support. [Why](/docs/reference/cli/#requiresbridge-is-a-one-way-door). |
 | `--urgent` | Tell the host to emit `bundle.updateReady` so the web app can offer to apply the update now. Otherwise it applies at the next launch. |
 | `--key <file>` | Sign with a specific private key file. |
 
@@ -103,6 +103,8 @@ Each phone checks the pointer on UI start, on resume and every 30 minutes in the
 3. Point the channel at it and upload.
 
 Pointing the channel at an older `seq` only cancels downloads that are pending. Phones that already committed the bad bundle keep it until something newer arrives. Phones still trying a bad bundle revert on their own after two failed starts.
+
+**A rollback is only free if your web build is reproducible.** Phones download by file hash, so rebuilding the last good commit re-uses every blob already in their content-addressed store and the rollback costs nothing on the wire. A build that stamps a timestamp, a random chunk name or a build id into its output changes those hashes, so the same source becomes a full download for every phone — exactly when you are in a hurry and some of them are on a bad connection. Pin your toolchain versions and keep build-time randomness out of the output.
 
 ## What the pointer can and cannot do
 

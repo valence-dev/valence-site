@@ -53,6 +53,23 @@ Read together: Apple's agreement allows downloaded interpreted code and Google e
 
 Apple guideline 4.2 asks for features, content and UI that go beyond a repackaged website. The host must add real native value. Ship at least two of: an offline-first cold start, local notifications, a home-screen widget, native share and haptics, or a biometric lock. The reviewer agent checks this during `/valence init` and `/valence doctor`.
 
+## What to put on the privacy forms
+
+You cannot submit without answering Apple's App Privacy questionnaire and Google Play's Data safety form, and a Valence app's shape is not obvious to answer. Three answers are the same for every Valence app:
+
+- **The update check sends no identifier.** The host issues three plain GETs — the pointer, the manifest, its signature — then the missing files by hash. No headers beyond the defaults, no query parameters, no device id.
+- **`installId` never leaves the device.** It is a random UUID created on first launch, used to derive the loopback port and to compute the rollout cohort locally. The rollout gate is `fnv1a32(installId + ":" + seq) % 100 < rollout`, evaluated on the phone, so the server learns nothing about who joined.
+- **The loopback origin is not a network connection.** `http://127.0.0.1:<port>` never leaves the device, and the Android network security config permits cleartext to `127.0.0.1` only.
+
+Two answers are yours, not Valence's:
+
+- **Your `ota.base` sees an IP address and a `seq`** on a schedule the user did not ask for, because the check runs on launch and resume. That is a third party unless you host it yourself.
+- **Your `sync.base` holds whatever your writable buckets hold.** Declare that against your own app's data, and remember it is a third party too unless you run it.
+
+If you ship local notifications, note that Google Play restricts `USE_EXACT_ALARM` to apps whose core function is alarms or calendars. A reminder app either justifies it in review or accepts inexact delivery — see the [native value table](/docs/guides/host/#native-value).
+
+This is not legal advice, and answering these wrong is a policy violation rather than a rejection you can fix in a day. Read the current forms.
+
 ## Out of scope
 
 Third-party mini-app stores are not supported. If your app ever hosts other developers' bundles, Apple guidelines 4.7.1 to 4.7.5 apply in full: Apple's permission before exposing native APIs, a content index and age gating.
