@@ -74,7 +74,11 @@ So on an OTA build, pass the bridge version of the oldest store build you still 
 node valence/valence.mjs bundle --requires-bridge 2
 ```
 
-`bundle` warns when the default would raise it above the version recorded by your last `--store` build, and tells you which number to pass. It stays quiet when you pin it, and when a store build raises the floor itself.
+`bundle` warns whenever the value lands above the version recorded by your last `--store` build, and tells you which number to pass. It stays quiet when a store build raises the floor itself.
+
+**It also warns when you pin it *below* the schema version,** listing the methods that then need a `has()` guard. That is the other half of the trap: a bundle pinned to 1 which calls a `since: 2` method *unguarded* passes check 5 on every bridge-1 host, loads fine, and throws `E_UNSUPPORTED` on every call — a feature dead in the field with no build-time and no store signal.
+
+**The baseline records only your newest store build.** If an older one is still in the field, that is the number to pin to, and only you know it — so silence from this warning does not mean nothing is stranded.
 
 ## `verify`
 

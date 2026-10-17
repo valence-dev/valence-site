@@ -39,13 +39,19 @@ The set is closed. Add to it in the spec rather than inventing one per app — o
 
 ## Message size
 
-**Messages are capped at 256 KB each way,** exported from `client.ts` as `MAX_MESSAGE_BYTES`.
+**Messages are capped at 256 KB of UTF-8 in each direction,** exported from `client.ts` as `MAX_MESSAGE_BYTES`.
 
-On Android a `JavaScriptChannel` message travels through Binder, whose transaction buffer is about 1 MB and is shared across the whole process. Overrunning it kills the WebView, with no reply and no error either side can catch — so `client.ts` checks the length *before* `postMessage`, which is the only point where there is still a promise to reject with `E_TOO_LARGE`.
+On Android a message travels through Binder, whose transaction buffer is about 1 MB and is shared across the whole process. Overrunning it kills the WebView, with no reply and no error either side can catch.
 
-**So the bridge is not the path for bytes.** There is no blob, no file handle and no shared scratch directory, and base64 adds a third again on top of whatever you are sending. Native bytes reach the page over the local server's reserved `/_host/` prefix — see [returning a file to the page](/docs/guides/host/#returning-a-file-to-the-page). Bytes going the other way are either regenerated host-side from parameters, or PUT by the page to a `/_host/` endpoint.
+**Inbound**, `client.ts` refuses before `postMessage`, because that is the only point where a promise still exists to reject with `E_TOO_LARGE`. It measures encoded bytes, not string length: a 100,000-character Japanese note is ~300 KB of UTF-8 and only ~100,000 UTF-16 code units, so a length check waves it through. This check is **cooperative, not a control** — any page can call `window.Valence.postMessage` directly — so treat it as a usability guard. A host that also caps inbound size has to read the `id` before rejecting, or the page's promise never settles: `client.ts` has no per-call timeout.
 
-If a method does take bytes anyway, validate in this order, because the page is untrusted and a share method is otherwise a way to write attacker-chosen bytes to disk under an attacker-chosen name:
+**Outbound is the half that bites.** The generated dispatcher caps the reply, which it can do because it still holds the `id`, and returns `E_TOO_LARGE` instead of sending it. Without that cap one large reply kills the WebView — and if that happens while a trial bundle is on screen, the ready timer times out, the next launch spends the second strike, and a **healthy** bundle lands in `bad`, which is final. A release rolled back for ever with no crash log is the worst outcome in the system, and an unbounded reply is a way to reach it.
+
+So **`data.list`'s `limit` has a default of 100 and a hard maximum of 500**, clamped by the host rather than trusted from the page. `data.list({ bucket })` over a few thousand rows is precisely that failure.
+
+**The bridge is not the path for bytes.** There is no blob, no file handle and no shared scratch directory, and base64 adds a third again on top of whatever you are sending. Native bytes reach the page over the local server's reserved `/_host/` prefix — see [returning a file to the page](/docs/guides/host/#returning-a-file-to-the-page). Bytes going the other way are regenerated host-side from parameters: the page says what to draw, and the host draws it. There is deliberately no inbound HTTP path, because nothing authenticates HTTP and the port is not a secret.
+
+If a host method does take bytes, validate in this order, because the page is untrusted and a share method is otherwise a way to write attacker-chosen bytes to disk under an attacker-chosen name:
 
 1. cap the **encoded** length before decoding;
 2. decode;
