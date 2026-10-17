@@ -47,6 +47,8 @@ controller
 
 This is the first thing to check when a bundle never commits: a throw at startup is the most common cause, and it is invisible until the host forwards it.
 
+**Log every bridge error the host returns, too.** `bridgeDispatch` never throws — it turns a handler exception into an error reply, your `await call(...)` rejects inside an effect nobody awaited, and the failure reaches neither a log nor a screen. A handler that throws on every single call then looks exactly like one that works: the UI says the reminder is set, and no alarm exists. One line at the dispatch site, in debug builds at least.
+
 ## The local server
 
 The WebView loads `http://127.0.0.1:<port>/`. Serving from a local HTTP origin works with the ES modules and preloads that modern web builds emit, which `file://` does not allow in Android WebView.
