@@ -149,16 +149,35 @@ counts/<sessionId>:<sku>:<deviceId>     not     counts/<sessionId>:<sku>
 
 Nothing is overwritten, and a review screen can show both numbers side by side and let a human decide. The cost is one row per writer per record, so use a key the app can enumerate.
 
+### Buckets are key-value, and that is the whole query language
+
+`data.get(bucket, key)` and `data.list(bucket, prefix?, limit?)` are it. There is no filter, no predicate, no secondary index, and no ordering other than by key. The rows are in SQLite and SQLite could answer almost anything about them instantly, but nothing on the bridge can express the question — deliberately, because arbitrary SQL from an untrusted page would undo the whole trust boundary.
+
+For an offline-first framework that is the single most important design constraint to know up front, so: **a second access path is your app's job, and the way to build one is to precompute the answer into a key.**
+
+```
+plants/slug-of-every-species      the records themselves
+idx/f:cats:safe                   ["monstera", "calathea", …]   one row, built at build time
+idx/f:lowlight                    [...]
+```
+
+The page reads one filter row and intersects client-side, which is one round trip for any filter however many records it names. Keeping the index in its own bucket is what makes it cheap to improve: those rows arrive as ordinary sync rows at a `usn` above the seed's top, with no schema bump on the records bucket and no new pair to gate an update on.
+
+This works because the data is read-only and you build it. For a **writable** bucket there is nowhere to precompute — "which of my plants need water this week" is per user and changes as they type — so the UI lists what it needs and filters in JavaScript, against `data.list`'s cap of 500 rows per call. Design the keys so a prefix gets you a page worth of rows: `shelf/<room>/<plant>` beats `shelf/<uuid>`.
+
 ## Schema versions and the UI
 
 A read-only bucket is stored per `(bucket, schema)`. A schema change never rewrites rows in place, so a UI and its data move together.
 
-- Before an update can become pending, the updater pulls every `(bucket, schema)` pair listed in the manifest's `requires.data` that the device does not have yet, from `since = 0`. If the phone is offline, the update waits.
+- Before an update can become pending, **the updater pulls** every `(bucket, schema)` pair listed in the manifest's `requires.data` that the phone does not have yet, from `since = 0`. If the phone is offline, the update waits and logs the pair it is waiting for. [Step 7 of the update protocol](/docs/reference/update-protocol/#host-update-algorithm) is the normative text; this list is the reasoning behind it.
+- **A phone holds several schemas of one bucket at once during a bump,** and a requirement for either is satisfied by holding it. Track synced pairs as a set of schemas per bucket: a bucket-to-schema map lets v1 hide v2 and the update never becomes pending.
 - The bridge resolves `data.get(bucket, ...)` against the schema the **active bundle** requires. A trial that fails and reverts therefore still has the data its old UI expects.
 - Old pairs are deleted by garbage collection only once no kept manifest requires them.
 - Your server must keep serving every schema version that a live bundle still requires.
 
-To change a read-only bucket's shape: bump its number in `data`, publish the new rows at the new schema, and release a bundle that reads them. Writable buckets cannot change schema. Their JSON may only gain optional fields, and the server migrates on read.
+To change a read-only bucket's shape: bump its number in `data`, publish the new rows at the new schema, and release a bundle that reads them.
+
+**Do not re-run `valence seed` while a bump is in flight.** `data` in the config does double duty — it is both what the current web build requires and what `seed` validates the seed files against — so the moment you bump it, `seed` refuses the seed that is actually in the field at the old schema. The seed in the shipped APK is still correct, and the new pair arrives by sync, so leave both alone until the next store release moves them together. Nothing checks this for you yet; write it down in your repo. Writable buckets cannot change schema. Their JSON may only gain optional fields, and the server migrates on read.
 
 ## When sync runs
 

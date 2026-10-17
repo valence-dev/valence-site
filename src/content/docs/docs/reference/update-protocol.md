@@ -20,8 +20,23 @@ Run it on UI start, on resume and every 30 minutes in the foreground. **Never bl
 4. **Run checks 1 to 6** of the [canonical order](/docs/reference/manifest/#canonical-check-order). Any failure means stop and log. Never retry the same `seq` within the run.
 5. **Check the total size.** If the files not already in the content-addressed store add up to more than the app's cap (default 50 MB), stop.
 6. **Download each missing file** to a temporary name, verify its sha256 and size (check 7), then rename it to `cas/<hash>`.
-7. **Data requirements.** Make sure every `requires.data` pair has been synced at least once. If the phone is offline, stop: the bundle is not pending until its data is there.
+7. **Data requirements — the updater *pulls* here. This is not a passive check.**
+   - For each `requires.data` `(bucket, schema)` pair the phone does not already hold, run one scoped sync for that pair from `since = 0`.
+   - **A step 7 written as "make sure the pairs are synced" can never pass.** Ordinary sync pulls only the pairs the **active** bundle reads, which during a bump are the *old* schemas, so a newly required pair has no other route onto the phone. Nothing else in the system will unpark the bundle: `pending` stays `null` for ever and the app silently stops updating — the whole read-only schema-bump feature, disabled, with no user-visible symptom.
+   - If a pull fails, or the phone is offline, **stop and log which pair it was waiting for.** The bundle is not pending until its data is there, and an offline phone refusing a bump it cannot read is the property that makes the bump safe.
+   - **Track what is synced as a set of schemas per bucket, not a bucket-to-schema map.** During a bump a phone legitimately holds `plants` v1 *and* v2 at once, because the old UI must keep reading v1 for the trial to be reversible. A `Map<String, int>` lets the v1 entry hide the v2 entry, so the bundle still looks unsatisfied after a successful pull.
 8. **Make it pending.** Write the manifest and signature, and set `state.pending = seq`. If `urgent` is set, emit `bundle.updateReady`; the web app may then call `bundle.applyUpdate`, which reloads the UI. Otherwise the bundle applies at the next UI start.
+
+**Every stop above logs its reason.** An update that declines to apply looks exactly like one that failed: the pointer and the manifest are fetched and verified, and then nothing happens while `pending` stays `null`. Steps 2, 5 and 7 stop on a perfectly healthy phone, and step 7 can stay stopped for days, so log which step stopped and what it was waiting for. Without that line, the only way to diagnose a phone that will not take an update is to read the host's source.
+
+## What the first paint costs
+
+Step 1 of the state machine decodes a manifest, verifies an Ed25519 signature and hashes every file not already in the content-addressed store, which is real work in front of the first frame. Two things make that affordable, and neither is obvious:
+
+- **Step 1 is gated on the built-in `seq` being above `current`,** so it is a no-op on every launch after the first launch of a given store build. The hashing happens once per store release, not once per launch.
+- **The ordinary launch is the state read, the promotion decision and the bind** — tens of milliseconds, not hundreds. If your host is slower than that, time `installBuiltin`, the UI-start transition and the store open separately before blaming any of them.
+
+What may move off the first-paint path: the update check (never block the first paint on it), the non-blocking part of the seed import, and sync. What may not: the promotion decision, because the page that loads has to be the one the state machine chose — and the hashing in step 1, because a file in the content-addressed store can be corrupted on disk after it was verified on download. A size check is not a substitute for the hash.
 
 ## State file
 
