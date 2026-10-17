@@ -23,13 +23,35 @@ The host's local server writes `<meta name="valence-nonce" content="…">` into 
 
 ## Error codes
 
+The set is closed. Add to it in the spec rather than inventing one per app — otherwise four native capabilities produce four conventions and a typed bridge stops being uniform.
+
 | Code | Meaning |
 |---|---|
 | `E_UNKNOWN` | The method is not in the generated table. |
 | `E_PARAMS` | The parameters failed strict decoding. |
 | `E_UNSUPPORTED` | The host's bridge is older than the method's `since`, or the method is not available on the web. |
 | `E_DENIED` | A bad nonce, a write to a bucket that is not writable, a reserved `valence.` key, or a disallowed URL scheme. |
+| `E_CANCELLED` | The user backed out of native UI. |
+| `E_TOO_LARGE` | The message is over the cap below. |
 | `E_INTERNAL` | An unexpected failure inside the host. |
+
+**`E_CANCELLED` is worth a note,** because it is the most common outcome of every picker, camera, share sheet and biometric prompt. Cancellation is not an error, not a denial and not a fault, and the built-in methods only dodge the question because none of them opens modal native UI. Throw it **only when the success type cannot express absence** — prefer a nullable return (`Media?`) where the type can say "nothing", and reserve the code for a non-nullable one.
+
+## Message size
+
+**Messages are capped at 256 KB each way,** exported from `client.ts` as `MAX_MESSAGE_BYTES`.
+
+On Android a `JavaScriptChannel` message travels through Binder, whose transaction buffer is about 1 MB and is shared across the whole process. Overrunning it kills the WebView, with no reply and no error either side can catch — so `client.ts` checks the length *before* `postMessage`, which is the only point where there is still a promise to reject with `E_TOO_LARGE`.
+
+**So the bridge is not the path for bytes.** There is no blob, no file handle and no shared scratch directory, and base64 adds a third again on top of whatever you are sending. Native bytes reach the page over the local server's reserved `/_host/` prefix — see [returning a file to the page](/docs/guides/host/#returning-a-file-to-the-page). Bytes going the other way are either regenerated host-side from parameters, or PUT by the page to a `/_host/` endpoint.
+
+If a method does take bytes anyway, validate in this order, because the page is untrusted and a share method is otherwise a way to write attacker-chosen bytes to disk under an attacker-chosen name:
+
+1. cap the **encoded** length before decoding;
+2. decode;
+3. check the magic bytes against the type the method claims;
+4. require the file name to be a plain leaf matching an explicit pattern;
+5. write into a scratch directory the host wipes before each use.
 
 ## The host is a trust boundary
 

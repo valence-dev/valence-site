@@ -50,12 +50,48 @@ The WebView loads `http://127.0.0.1:<port>/`. Serving from a local HTTP origin w
 - **Bind failure.** If the saved port cannot be bound, the host picks a random free port **in the same 10000 to 30000 range** — retry a random pick, never `bind(port: 0)`, which hands back an operating-system ephemeral port and lands exactly in the range the derived port exists to avoid — then saves it and loads from that. It never loads a page from a port it does not own. Web storage for that origin is lost, which is acceptable because durable data lives in SQLite.
 - **Swapping bundles restarts the server.** Applying an update and reverting a failed trial both change which manifest the server maps paths through, so **close the old server before binding again**, or the host collides with its own listening socket, moves to a new port and rotates the nonce in the middle of a fallback.
 - **Nonce.** A 128-bit random value, created whenever the server binds a new port. The server inserts `<meta name="valence-nonce">` into the entry page, and `bridgeDispatch` rejects any message without it.
-- **Serving.** GET and HEAD only. The path is mapped to a file hash through the active manifest. Unknown paths without a file extension get the entry file, so single-page routing works; anything else is a 404.
+- **Serving.** GET and HEAD only, and then three branches **in this order**:
+  1. **`/_host/…`** — a reserved prefix for anything the host itself serves to the page. Matched *before* the manifest.
+  2. **A bundle file** — the path is mapped to a file hash through the active manifest.
+  3. **The SPA fallback** — a path with no file extension gets the entry file, so single-page routing works. Anything else is a 404.
+
+  **The order matters, because the fallback is broad.** It answers any extensionless path, so a host route placed after the manifest lookup gets swallowed: ask for a photo id the host does not know and you get **HTTP 200 with your entry page's HTML**. An `<img>` draws a blank square, a `fetch` tries to parse HTML as JSON, and nothing is logged on either side. Keeping host routes under `/_host/` and matching them first is what makes an unknown one a 404 you can act on. `valence bundle` refuses a bundle that ships a file under `_host/`, so the prefix can never collide with your web build.
+- **Build the web app with an absolute base.** Because the fallback serves the entry page at any depth, a relative asset URL in that page resolves against the request path instead of the origin root. With Vite's `base: './'` the page asks for `./assets/app.js`; served as the fallback for `/profiles/p-1`, the WebView resolves that to `/profiles/assets/app.js`, which has a file extension and so is a genuine 404. The page never runs, so nothing in it can tell you. A cold start always loads `/`, so this only shows up on a reload, a back gesture onto a nested route, or an iOS resume after the socket was reclaimed — a blank screen with no error. Use `base: '/'` in Vite or `paths.base: ''` in SvelteKit; the host owns the whole origin. `valence bundle` warns if it spots one.
 - **Headers.** The entry page gets `Cache-Control: no-store` and `Content-Security-Policy` from the signed manifest. Other files get `Cache-Control: public, max-age=31536000, immutable`. Every response has `X-Content-Type-Options: nosniff`.
 
 ### Resume
 
 iOS can reclaim listening sockets while the app is suspended. On resume the host probes the server and rebinds the same port. If that works, the nonce is kept and the page keeps working. If it fails, the host rotates the port and the nonce and reloads the page, so an old page never runs against a port the host no longer owns.
+
+### Returning a file to the page
+
+The bridge carries JSON strings only, so the local server is the only route from native bytes to the WebView — a photo from the camera, a generated PDF, a downloaded attachment. Serve them under `/_host/`, and get three things right, because each has a wrong answer that fails silently:
+
+- **The host mints the id, never the page.** 24 hex characters or similar, validated on the way back in against the same pattern that produced it. Never join a web-supplied path to a directory: `/_host/media/..%2Fsecret`, a short id and an upper-case id should all 404.
+- **Hand the page a relative URL.** The port changes when a bind fails or a resume cannot reclaim the socket, and these ids end up in durable SQLite rows, so an absolute `http://127.0.0.1:<port>/…` stored against a row is dead after the next rebind and stays dead.
+- **`/_host/` is same-origin, so the manifest's CSP already covers it** for `img-src` and `media-src` through `'self'`. Do not depend on a laxer directive happening to be in there.
+
+Cache it with `private, max-age=31536000, immutable` — the id is content-addressed by construction — and set an explicit `Content-Type`.
+
+### The Android back gesture
+
+A `Scaffold` holding a `WebViewWidget` has one route, so the system back gesture pops it and **closes the app** from any sub-screen. It is the most common complaint about WebView apps on Android and the first thing a Play reviewer tries. Ask the WebView first:
+
+```dart
+PopScope(
+  canPop: false,
+  onPopInvokedWithResult: (didPop, _) async {
+    if (await controller.canGoBack()) {
+      await controller.goBack();
+    } else {
+      await SystemNavigator.pop();
+    }
+  },
+  child: Scaffold(body: WebViewWidget(controller: controller)),
+)
+```
+
+Two things worth knowing. `onNavigationRequest` never fires for `history.pushState`, so the navigation lock gives you no hint that the page has history at all — your web app needs real History API routes for there to be anything to go back to. And going back is safe against a reverted trial: every entry is a same-origin loopback path answered from the *currently served* manifest, so the URL survives and the bytes behind it are always whatever is live.
 
 ## The navigation lock
 
@@ -80,17 +116,23 @@ Excluding `valence/` from backups means a restored device starts clean from the 
 
 Apple rejects apps that are only a repackaged website (guideline 4.2). Ship at least **two** of these in the host before the first store submission:
 
-- an offline-first cold start;
-- local notifications driven by synced data;
-- a home-screen widget fed by a JSON snapshot;
-- native share and haptics;
-- a biometric lock.
+| Item | Package | Native setup Valence does not generate |
+|---|---|---|
+| an offline-first cold start | — | none; the built-in bundle and the seed are it |
+| local notifications driven by synced data | `flutter_local_notifications` | the `POST_NOTIFICATIONS` runtime permission, **and `SCHEDULE_EXACT_ALARM` or `USE_EXACT_ALARM`** for a reminder that has to land on time |
+| a home-screen widget fed by a JSON snapshot | `home_widget` | an `AppWidgetProvider`, a layout and its registration on Android; a widget extension and an App Group on iOS |
+| native share and haptics | `share_plus`, plus Flutter's own `HapticFeedback` | none for text; an image has to cross the bridge, which the [bridge protocol](/docs/reference/bridge-protocol/#message-size) bounds |
+| a biometric lock | `local_auth` | `MainActivity` must extend **`FlutterFragmentActivity`**, not `FlutterActivity`, or every `authenticate()` throws `PlatformException(no_fragment_activity)` |
+
+**Read that third column.** This is a list of capabilities that need native work, not a list of things that work out of the box. Every row but the first fails on a real device while your project builds clean, `dart analyze --fatal-infos` passes, the host tests pass and `doctor` is green — the failure is in native configuration, which none of those look at. `flutter create` also rewrites `MainActivity`, so leave a comment on the `FlutterFragmentActivity` line saying why it is there.
+
+**A capability whose success is asynchronous should report what the host knows, not `ok`.** `notify.schedule` is the trap: on Android 13+ without `SCHEDULE_EXACT_ALARM` or `USE_EXACT_ALARM` the alarm is quietly downgraded or refused, so the bridge call succeeds in a few hundred milliseconds, `notify.pending` lists the reminder, the receiver even registers — and it arrives late or never. Return `exact` / `inexact` / `blocked` from `AlarmManager.canScheduleExactAlarms()` and put it on the permission type so your UI can say so. Google Play restricts `USE_EXACT_ALARM` to apps whose core function is alarms or calendars, so a reminder app either justifies it in review or accepts inexact delivery.
 
 On iOS, never put the SQLite file in a shared container: the system kills an app that suspends while holding a lock on a shared file. Write a small JSON snapshot into the App Group container for the widget instead.
 
 ## Background work
 
-Sync runs on UI start, on resume, when connectivity returns, when the web app calls `sync.now`, and periodically through `workmanager` (at least every 15 minutes on Android, best effort through background tasks on iOS). Update transitions never run from a background isolate, so a background launch cannot consume a trial.
+Sync runs on UI start, on resume, when connectivity returns, when the web app calls `sync.now`, and periodically through `workmanager` (at least every 15 minutes on Android, best effort through background tasks on iOS). Note that every Android build warns that future Flutter versions will refuse plugins which apply the Kotlin Gradle Plugin, and `workmanager` does; if that lands, drive `WorkManager` and `BGTaskScheduler` through a platform channel, because what Valence specifies is the triggers, not the package. Update transitions never run from a background isolate, so a background launch cannot consume a trial.
 
 **The background isolate shares the UI's database.** sqflite registers open databases by path inside the platform plugin, not per isolate, so a `close()` in the background task invalidates the handle the UI is holding and the next bridge call dies with `database_closed`. Give both entry points one store instance and never close it. The sync lease serialises *syncs*; it does nothing about database lifetimes.
 

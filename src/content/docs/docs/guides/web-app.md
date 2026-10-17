@@ -71,7 +71,9 @@ Tells the host the first meaningful paint happened. **This is what commits a tri
 
 ### `BridgeError`
 
-Every rejected call is a `BridgeError` with a `code`: `E_UNKNOWN`, `E_PARAMS`, `E_UNSUPPORTED`, `E_DENIED` or `E_INTERNAL`. See the [bridge protocol](/docs/reference/bridge-protocol/#error-codes).
+Every rejected call is a `BridgeError` with a `code`: `E_UNKNOWN`, `E_PARAMS`, `E_UNSUPPORTED`, `E_DENIED`, `E_CANCELLED`, `E_TOO_LARGE` or `E_INTERNAL`. See the [bridge protocol](/docs/reference/bridge-protocol/#error-codes).
+
+`E_CANCELLED` is the one to expect most: it means the user backed out of a native picker, camera, share sheet or biometric prompt, which is not a failure and usually wants no message at all.
 
 ```ts
 try {
@@ -109,8 +111,6 @@ When `window.Valence` is absent, `call()` routes to your **shim**. A shim implem
 
 ```ts
 // shim.ts
-import { installShim } from './client';
-
 import { type Json } from './bridge.g';
 import { installShim } from './client';
 
@@ -138,7 +138,8 @@ Because one build serves both, you ship the website and the app UI from the same
 3. **No iframes to other origins and no CSP meta tag.** The host sends a strict Content-Security-Policy header taken from the signed manifest. If your app calls API origins other than `sync.base`, list them in `web.connect` in `valence.config.json`.
 4. **Open external links with `open.external`**, which accepts only `https:`, `mailto:` and `tel:`.
 5. **Never put native code in the build output.** `valence bundle` rejects `.so`, `.dex`, `.jar`, `.dylib`, `.framework` and similar files.
-6. **Use relative-safe asset paths.** The bundle is served from `http://127.0.0.1:<port>/`, and unknown paths without a file extension fall back to the entry page, so single-page routing works.
+6. **Build with an absolute base** — `base: '/'` in Vite, `paths.base: ''` in SvelteKit. The host owns the whole origin, and it falls back to the entry page at any depth, so a relative asset URL in that page resolves against the request path and 404s: `/profiles/p-1` asks for `/profiles/assets/app.js`. A cold start always loads `/`, so you only see it on a reload or a back gesture onto a nested route, as a blank screen with nothing in the log. `valence bundle` warns if it spots one.
+7. **Bytes do not go through the bridge.** Messages are JSON and capped at 256 KB; a photo or a PDF comes back as a `/_host/` URL from the host instead. See [message size](/docs/reference/bridge-protocol/#message-size).
 
 ## Next
 
