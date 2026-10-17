@@ -43,16 +43,17 @@ It also enforces the additive-only rules against the schema recorded by the last
 Signs the web build.
 
 ```sh
-node valence/valence.mjs bundle [--builtin | --store] [--floor N] [--requires-bridge N] [--urgent] [--key file]
+node valence/valence.mjs bundle [--builtin | --store [--rebaseline]] [--floor N] [--requires-bridge N] [--urgent] [--key file]
 ```
 
 | Flag | Meaning |
 |---|---|
 | *(none)* | Write a signed OTA bundle to `.valence/dist-ota/<appId>/`, ready to upload. |
 | `--builtin` | Write the built-in bundle into the host's `assets/valence/builtin/` instead. |
-| `--store` | Like `--builtin`, for a build you submit to the stores. Also records the reviewed routes and bridge schema in `.valence/baseline.json`. |
+| `--store` | Like `--builtin`, for a build you submit to the stores. Also records the reviewed routes and bridge schema in `.valence/baseline.json`, and prints what it recorded. |
+| `--rebaseline` | With `--store`: record a schema the additive-only check would otherwise refuse. Warns. See [the baseline is the record](#the-baseline-is-the-record-of-what-the-stores-reviewed). |
 | `--floor N` | Set the manifest's floor. Must not be below the current floor. |
-| `--requires-bridge N` | The minimum host bridge version. Defaults to the schema `version`, which is usually **not** what you want for an OTA release — see below. |
+| `--requires-bridge N` | The minimum host bridge version. Defaults to the schema `version`, which is usually **not** what you want for an OTA release — see below. Refused above the schema version on a `--builtin` or `--store` build, because the host would then refuse its own built-in bundle. |
 | `--urgent` | Set `urgent: true` in the manifest. |
 | `--key <file>` | Sign with this private key file instead of the default path. Cannot be combined with `VALENCE_SIGNING_KEY`. |
 
@@ -62,7 +63,36 @@ Output:
 { "seq": 1760611200, "files": 41, "manifest": ".valence/dist-ota/com.example.app/manifests/1760611200.json" }
 ```
 
-`seq` is `max(clock seconds, baseline.lastSeq + 1, baseline.storeSeq + 1, highest local manifest + 1)`, so it stays increasing even with a slow clock or two builds in one second. Warnings go to stderr as `warning: ...`: a new top-level route, an inactive route check, a `.wasm` file, a relative asset URL in the entry page, and `requires.bridge` rising above the shipped store build.
+A `--store` build adds `"recorded": { "bridge": 3, "routes": [...], "added": ["+ method widget.push"] }`, which is the diff it just wrote into the baseline.
+
+`seq` is `max(clock seconds, baseline.lastSeq + 1, baseline.storeSeq + 1, highest local manifest + 1)`, so it stays increasing even with a slow clock or two builds in one second. Warnings go to stderr as `warning: ...`: a new top-level route, an inactive route check, a `.wasm` file, a relative asset URL in the entry page, `requires.bridge` rising above the shipped store build, a channel left pointing below a store build, and `--rebaseline`.
+
+### The baseline is the record of what the stores reviewed
+
+`.valence/baseline.json` is the only thing standing between you and a schema change that breaks every installed app, because the additive-only check is made **against it**. Commit it after every release and treat it as append-only.
+
+`--store` is also the only command that *writes* it, which used to mean the guard was one command away from gone: `codegen` would refuse a method added at an already-shipped `since`, and re-running `bundle --store` would rewrite the record that refusal was made against, with nothing left afterwards to show it had ever been refused.
+
+So `--store` now runs the same three rules against the recorded baseline before replacing it:
+
+```
+valence: methods "widget.pin" is new since the store build, so it needs since > 3
+         (and version bumped to at least that)
+```
+
+`--rebaseline` is the deliberate way through, and it warns. It is only correct when nothing from the old baseline is installed anywhere — a build you never submitted, for instance.
+
+### Cut the OTA release *after* the store build
+
+A store build gets a higher `seq` than the OTA release staged on top of the previous one, and [a newer built-in bundle wins](/docs/reference/update-protocol/). So every `bundle --store` leaves your channel pointing at a release no device will ever install again:
+
+```
+warning: channel "production" points at 1792203270, below this store build's seq 1792227189.
+A newer built-in bundle wins, so no device will take that release again: cut the OTA
+release after the store build, not before it.
+```
+
+Treat "store build" and "release again" as one step. Watch for it in your tests too: an update-path test written as `expect(seq, isNotNull)` goes quietly green while testing nothing.
 
 ### `requires.bridge` is a one-way door
 

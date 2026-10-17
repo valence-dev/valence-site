@@ -75,7 +75,7 @@ node valence/valence.mjs seed --from ./seed-data
 
 - The schema in each file must equal the bucket's number in `valence.config.json` `data`.
 - The build is **atomic**: on any error the previous `seed.db` stays untouched.
-- A bucket in `data` with no seed file produces a warning. It stays empty until the first online sync.
+- A bucket in `data` with no seed file produces a warning. It stays empty until the first online sync — and **that is not only a first-launch inconvenience**. A bundle whose `requires.data` names a pair the phone does not hold cannot activate until the updater pulls it (step 7), and ordinary sync only pulls the pairs the *active* bundle reads, which do not include the new one. So an unseeded new bucket is the same deadlock as a schema bump, and step 7's pull is what breaks it. Offline phones wait, by design.
 
 On first launch, and after a host upgrade, the host attaches the seed and copies the rows whose `usn` is above the local `max_usn` for each `(bucket, schema)` pair. Count the copied rows with `SELECT changes()`: sqflite's `rawInsert` returns a last-insert-rowid, which is meaningless on the `WITHOUT ROWID` table above, so a log line built from it reports 1 for a seed of thousands and looks like a failure.
 
@@ -169,7 +169,7 @@ This works because the data is read-only and you build it. For a **writable** bu
 
 A read-only bucket is stored per `(bucket, schema)`. A schema change never rewrites rows in place, so a UI and its data move together.
 
-- Before an update can become pending, **the updater pulls** every `(bucket, schema)` pair listed in the manifest's `requires.data` that the phone does not have yet, from `since = 0`. If the phone is offline, the update waits and logs the pair it is waiting for. [Step 7 of the update protocol](/docs/reference/update-protocol/#host-update-algorithm) is the normative text; this list is the reasoning behind it.
+- Before an update can become pending, **the updater pulls** every `(bucket, schema)` pair listed in the manifest's `requires.data` that the phone does not have yet, from that pair's own `max_usn` (0 the first time, never a hard-coded `since = 0`). That covers a bumped schema and a **brand-new bucket** in the same sentence. If the phone is offline, the update waits and logs the pair it is waiting for. [Step 7 of the update protocol](/docs/reference/update-protocol/#host-update-algorithm) is the normative text; this list is the reasoning behind it.
 - **A phone holds several schemas of one bucket at once during a bump,** and a requirement for either is satisfied by holding it. Track synced pairs as a set of schemas per bucket: a bucket-to-schema map lets v1 hide v2 and the update never becomes pending.
 - The bridge resolves `data.get(bucket, ...)` against the schema the **active bundle** requires. A trial that fails and reverts therefore still has the data its old UI expects.
 - Old pairs are deleted by garbage collection only once no kept manifest requires them.

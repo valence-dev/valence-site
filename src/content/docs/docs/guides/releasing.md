@@ -30,7 +30,11 @@ For a submission to the stores (the first release, a new native capability or a 
 node valence/valence.mjs bundle --store
 ```
 
-`--store` records the routes and the bridge schema the stores reviewed in `.valence/baseline.json`. From then on `codegen` keeps the schema additive-only and `bundle` warns about routes the stores have not seen. A plain `--builtin` build does not record a baseline, so if your CI builds store releases, have that job run `--store`. Commit `baseline.json` with the release.
+`--store` records the routes and the bridge schema the stores reviewed in `.valence/baseline.json`, and prints what it recorded. From then on `codegen` keeps the schema additive-only and `bundle` warns about routes the stores have not seen. A plain `--builtin` build does not record a baseline, so if your CI builds store releases, have that job run `--store`. Commit `baseline.json` with the release.
+
+**Then release again over the air.** A store build gets a higher `seq` than whatever is staged on your channel, and a newer built-in bundle wins — so the store build leaves the channel pointing at a release no phone will ever install again. `bundle --store` warns when that happens. Treat "store build" and "OTA release" as one step, in that order.
+
+**The baseline is append-only.** It is the only record of what the stores reviewed and the only thing the additive-only check compares against, and `--store` is the only command that writes it. A `--store` build whose schema is not additive against the recorded one is now refused outright; `--rebaseline` forces it through with a warning and is only correct when nothing from the old baseline is installed anywhere. Protect the file in review.
 
 ## OTA release
 
