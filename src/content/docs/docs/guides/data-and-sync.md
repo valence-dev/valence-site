@@ -136,6 +136,7 @@ POST {SYNC_BASE}/{bucket}/push
 - The host deletes the acknowledged outbox rows, then applies the echoed rows, **except for keys that still have outbox entries**. A newer local edit waits for its own acknowledgement.
 - The server keeps the **last write per key**, in arrival order. There are no CRDTs. If your app needs collaborative editing, that is a different product.
 - Push is only for user-scoped, writable buckets.
+- **A writable bucket is pulled as well as pushed**, at schema 1. It can never appear in a bundle's `requires.data` — that field is only for read-only schema co-versioning — so a host that pulls only the pairs `requires.data` names leaves user data **push-only**: a second device never sees a row, and a reinstall comes back empty. The pull happens before the push in the same run, so the outbox is what protects a write that has not been acknowledged yet.
 
 ### Two devices writing the same thing
 
