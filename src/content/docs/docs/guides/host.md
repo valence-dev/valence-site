@@ -11,6 +11,11 @@ The host is the native half of a Valence app. `/valence init` generates it from 
 Valence is in beta at version 0.3 and is skill-first: the Flutter runtime is written into your app against the spec and its test matrix. The plan is to extract it into a `valence` pub package once a first production app has proven it.
 :::
 
+:::caution[Android today, iOS experimental]
+Everything in Valence has been built and run on **Android** — real devices and emulators. The **iOS** paths are specified and implemented but **nobody has run them**, because there is no Apple hardware on the machines Valence is developed and tested on. Keep them; just don't plan around them being proven. If you ship to iOS first, you are the first, and the host tests and [§8 test matrix](/docs/reference/spec/) are what you have.
+:::
+
+
 ## What the host does
 
 | File in `lib/valence/` | Job |

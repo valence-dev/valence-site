@@ -18,6 +18,8 @@ export const GET: APIRoute = async () => {
     '',
     'Valence runs a web app inside a small Flutter host. UI changes ship as signed bundles that phones verify, trial and roll back on their own; data lives in native SQLite and syncs by sequence number. Open source, MIT, in beta (v0.3).',
     '',
+    'Platform support: **Android is tested** — every rule in the spec has been built and run on Android devices and emulators. **iOS is experimental and untested**: its paths (App Groups for the home-screen widget, the backup exclusion, rebinding the loopback port on resume, background sync through BGTaskScheduler) are specified and implemented but have never been run, because there is no Apple hardware on the machines Valence is developed on.',
+    '',
     '## Getting started',
     ...section('docs/getting-started/'),
     '',
