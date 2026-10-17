@@ -20,12 +20,12 @@ These follow an additive-only rule: fields and methods can be added, but an exis
 
 - **CLI commands and flags** of `valence.mjs` and the `create-valence` wizard.
 - **Config fields** in `valence.config.json`, beyond the ones documented today.
-- **How the Flutter host is delivered.** Today `/valence init` generates the host runtime into your app against the spec. The plan is to move it into a `valence` pub package and `client.ts` into an `@valence/bridge` npm package. Expect a migration step when that happens.
+- **The runtime packages' APIs.** The host is [`valence`](https://pub.dev/packages/valence) and the web client is [`@getvalence/bridge`](https://www.npmjs.com/package/@getvalence/bridge). Their *behaviour* is the spec and is meant to stay stable; the Dart and TypeScript surfaces around it may still gain or rename things in beta. Pin a range and read the changelog before upgrading.
 - **The docs**, as real apps find gaps.
 
 ## Not proven yet
 
-- **No production app runs on Valence yet.** The CLI, the spec, code generation and the TypeScript client are covered by tests, and the host is generated against a test matrix, but nothing beats real users on real phones.
+- **No production app runs on Valence yet.** The CLI, the spec, code generation, the host package and the TypeScript client all have test suites — the host package runs the whole §8 matrix — but nothing beats real users on real phones.
 - **App review.** The store rules Valence follows are quoted in the [store policy guide](/docs/guides/store-policy/), but reviewers judge each app. No tool can promise approval.
 
 If you ship with Valence during the beta, start every release at a small rollout, and keep a store build ready as your fallback plan.

@@ -11,7 +11,9 @@ sidebar:
 <root>/
   <web app>/                  your web app (any SPA that builds to static files)
   mobile/                     Flutter host
-    lib/valence/              server.dart  updater.dart  store.dart  sync.dart  bridge.dart  host.dart
+    pubspec.yaml              depends on `valence` (pub.dev): the whole host runtime
+    lib/main.dart             ~20 lines: Valence.open(valenceConfig) + ValenceApp
+    lib/valence/              handlers.dart   your own bridge methods only
                               bridge.g.dart  config.g.dart   (generated, never edited)
     assets/valence/builtin/   built-in bundle: manifest.json, manifest.json.sig, files/<sha256>
     assets/valence/seed.db    bundled SQLite seed
@@ -20,7 +22,8 @@ sidebar:
     bridge.schema.json        the bridge definition
     keyring.json              public keys {keyId: base64 raw Ed25519}, compiled into the host
     valence.mjs               the vendored CLI
-  <web lib>/                  bridge.g.ts (generated) + client.ts (copied, then yours) + shim.ts (yours, if you want one)
+  <web lib>/                  bridge.g.ts (generated) + shim.ts (yours, if you want one)
+  package.json                depends on `@getvalence/bridge` (npm): the whole web client
   .valence/
     baseline.json             committed: the reviewed routes and schema, lastSeq and floor
     dist-ota/                 gitignored: signed output ready to upload
@@ -53,16 +56,29 @@ sidebar:
 | `appId` | yes | Reverse-DNS id such as `com.example.app`. Must match `^[a-zA-Z]\w*(\.[a-zA-Z]\w*)+$`. It is also the OTA path prefix and the Android `applicationId` — see [the note below](#appid-is-not-the-hosts-kotlin-package). |
 | `keyId` | yes | Which key in `keyring.json` signs bundles. Letters, digits, `_` and `-`. |
 | `web.out` | yes | Where your web build writes its static output. |
-| `web.lib` | yes | Where the generated `bridge.g.ts`, `client.ts` and `shim.ts` live. |
+| `web.lib` | yes | Where the generated `bridge.g.ts` and your `shim.ts` live. The wizard also looks upwards from here for the `package.json` to declare `@getvalence/bridge` in. |
 | `web.routes` | no | Your routes directory, scanned for top-level routes. SvelteKit, Next.js app router, Astro and Next.js pages router layouts are understood. |
 | `web.declaredRoutes` | no | Your top-level routes, listed by hand, for an app that routes in JavaScript and so has no directory to scan. Each entry starts with `/`; `/` is always included. It takes precedence over `web.routes`. Without one or the other, `valence bundle` warns that the [new-route store check](/docs/guides/store-policy/#the-rules-valence-enforces) is inactive. |
 | `web.entry` | no | The entry file inside `web.out`. Default `index.html`. |
 | `web.connect` | no | Extra API origins the page may call. Added to the CSP `connect-src` next to `sync.base`. **The CSP is computed by `valence bundle` and signed into the manifest, so these origins are immutable per bundle:** moving an API to a different host or port invalidates every bundle in flight and needs a new release. If the origin is also `sync.base` or `ota.base` it needs a new store build too. Put a stable hostname you control in front of real infrastructure, the same way you would treat the app id. |
 | `host.dir` | yes | The Flutter host directory. |
+| `host.database` | no | The SQLite file name, if it is not `valence.db`. Only needed by an app [migrating from 0.3](/docs/getting-started/migrating-from-0-3/#keeping-your-database) whose generated host chose its own name. Pointing it at the wrong name does not fail: it creates a new empty store beside the full one. |
 | `ota.base` | no | The static host that serves signed bundles. **`codegen` compiles it into `config.g.dart` and therefore into the binary, so changing it needs a store release** — pick a hostname you will control long-term and put it in front of whatever storage you actually use, the same way you would treat the app id. |
 | `sync.base` | no | The sync API base URL. Its origin is added to the CSP. |
 | `data` | no | Read-only buckets and their schema numbers (integers of at least 1). |
 | `writable` | no | Buckets the user can write. They always use schema 1. A bucket cannot also be in `data`. |
+
+### What `codegen` does with this file
+
+It writes one `valenceConfig` constant into `<host.dir>/lib/valence/config.g.dart`, a `ValenceConfig`
+that you pass to `Valence.open`. Everything above becomes a field on it, plus `bridgeVersion`, which is
+wired to the generated `hostBridgeVersion` rather than to a second literal — a host that under-reports its
+bridge version refuses its own built-in bundle at check 5 and has nothing left to serve.
+
+`ValenceConfig` has further fields the package defaults and `valence.config.json` does not cover, because
+they are code-level choices rather than project configuration: `bundleSizeCap`, `dataSizeCap`,
+`readyTimeout`, `updateInterval`, `pullPageLimit`, `builtinAssetDir`, `seedAsset` and `authToken`. Use
+`valenceConfig.copyWith(...)` at the `Valence.open` call if you need to change one.
 
 ### `appId` is not the host's Kotlin package
 

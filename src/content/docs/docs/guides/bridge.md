@@ -7,6 +7,10 @@ sidebar:
 
 The bridge is how your web app calls native code. You describe it once in `valence/bridge.schema.json`. `valence codegen` then writes the Dart interface for the host and the TypeScript types for the web app, so the two cannot drift apart.
 
+The *runtime* on both sides is a package — [`valence`](https://pub.dev/packages/valence) and
+[`@getvalence/bridge`](https://www.npmjs.com/package/@getvalence/bridge) — so what codegen emits is only
+the part that depends on your schema. That is also why the built-in methods below need no code from you.
+
 ## The schema
 
 ```json
@@ -28,7 +32,9 @@ The bridge is how your web app calls native code. You describe it once in `valen
 }
 ```
 
-The wizard writes the full default schema. These are the built-in methods:
+The wizard writes the full default schema. These are the **built-in** methods: the `valence` package
+implements all of them, and the generated `ValenceBuiltins` delegates to it, so a fresh host has them
+working before you write a line.
 
 | Method | Params | Returns |
 |---|---|---|
@@ -44,6 +50,18 @@ The wizard writes the full default schema. These are the built-in methods:
 | `bundle.applyUpdate` | none | `void` |
 
 And the events: `sync.changed` (`buckets`), `bundle.updateReady` (`seq`) and `app.resumed`.
+
+**A built-in may be omitted but not redefined.** An app that never syncs can delete `sync.now` from the
+schema, and `ValenceBuiltins` simply will not have it. An app that keeps the name and changes the params
+or the return shape would compile and then pass the wrong arguments to the runtime — a bug only a device
+would find — so `codegen` refuses it and prints the shape it has to keep:
+
+```
+"data.list" is implemented by the valence package, so its params must stay
+{"bucket":"string","prefix":"string?","limit":"int?"} … Add a new method under a different name instead.
+```
+
+The *name* of a returned type is yours (`Row`, `Entry`, whatever you like); its fields are not.
 
 ### Type language
 
@@ -66,9 +84,18 @@ It writes three files:
 
 | File | Contents |
 |---|---|
-| `<host>/lib/valence/config.g.dart` | `valenceAppId`, `valenceOtaBase`, `valenceSyncBase`, `valenceKeyring`, `valenceWritableBuckets` |
-| `<host>/lib/valence/bridge.g.dart` | `hostBridgeVersion`, strict decoders, the `BridgeHandlers` interface, `bridgeDispatch`, `BridgeEvents` and `bridgeReplyScript` |
-| `<web lib>/bridge.g.ts` | `Methods` and `Events` types, `METHOD_SINCE`, `EVENT_SINCE`, `BRIDGE_VERSION` |
+| `<host>/lib/valence/config.g.dart` | `valenceConfig`, a `ValenceConfig` holding the app id, the keyring, the bridge version, the OTA and sync bases, the writable buckets and the data schemas |
+| `<host>/lib/valence/bridge.g.dart` | `hostBridgeVersion`, strict decoders, the `BridgeHandlers` interface, `bridgeDispatch`, `BridgeEvents`, and `ValenceBuiltins` — the built-in methods, delegating to the package |
+| `<web lib>/bridge.g.ts` | `Methods` and `Events` types, `METHOD_SINCE`, `EVENT_SINCE`, `BRIDGE_VERSION`, `AppShim`, and this app's `call`, `has`, `on`, `ready`, `connect` and `installShim`, bound to `@getvalence/bridge` |
+
+Everything those files *call* comes from the two packages: the decoders and the reply builders from
+`package:valence/codegen.dart`, the transport and the message cap from `@getvalence/bridge`. That is why
+`bridge.g.dart` is a few hundred lines rather than a thousand, and why a fix to a decoder or to the cap
+arrives with `flutter pub upgrade` instead of a regeneration.
+
+**Import from `bridge.g.ts`, not from `@getvalence/bridge`.** The generated file is what binds your
+method table, so `call('data.get', { bucket, key })` is checked against *your* schema. Importing the
+package directly compiles, and type-checks nothing.
 
 **Never edit generated files.** Run `codegen --check` in CI: it fails when the generated files are stale. It ignores whitespace and trailing-comma changes, so `dart format` is fine, but a changed quote style counts as a difference. Keep generated files out of your formatter's scope.
 
@@ -76,7 +103,7 @@ It writes three files:
 
 1. Add the method to `bridge.schema.json`, with `since` set to a bumped `version`.
 2. Run `node valence/valence.mjs codegen`.
-3. Implement the new method of `BridgeHandlers` in `<host>/lib/valence/bridge.dart`.
+3. Implement the new method on your `AppHandlers` class in `<host>/lib/valence/handlers.dart`. The analyzer names it for you: it is the only thing `ValenceBuiltins` does not already provide.
 4. Call it from the web app with `call()`, guarded by `has()` if older hosts are still in use.
 5. Ship it as a **store release**, because the host changed.
 
@@ -86,16 +113,16 @@ Events go the other way: the host pushes, the page listens. Adding one works lik
 
 1. Add it to `events` in `bridge.schema.json`, with `since` set to a bumped `version`.
 2. Run `codegen`. It generates a builder, `BridgeEvents.notifyTapped(...)`, that renders the whole call through `jsonEncode`.
-3. Emit it from the host by running that script in the WebView:
+3. Emit it from the host through the runtime, which buffers it if the page is not live yet:
 
    ```dart
-   controller.runJavaScript(BridgeEvents.notifyTapped(id: id, route: route));
+   valence.emit(BridgeEvents.notifyTapped(id: id, route: route));
    ```
 
 4. Subscribe with `on('notify.tapped', ...)` on the web side.
 
-:::caution[Buffer events until the page is live]
-`window.__valence` does not exist until the entry page has loaded, so an event emitted before that is **silently lost** — and the most interesting events arrive exactly then. A notification tap that cold-starts the app fires while the WebView is still loading; so does a connectivity change during startup. Queue event scripts in the host and flush the queue on `onPageFinished`, and flush it again after every reload, because an update or a reverted trial reloads the page.
+:::caution[Events before the page is live]
+`window.__valence` does not exist until the entry page has loaded, so an event emitted before that would be **silently lost** — and the most interesting events arrive exactly then. A notification tap that cold-starts the app fires while the WebView is still loading; so does a connectivity change during startup. **The package queues event scripts and flushes them on `onPageFinished`, and again after every reload**, because an update or a reverted trial reloads the page. Use `valence.emit` and you get that; a raw `controller.runJavaScript` from your own code does not.
 
 For state rather than one-shot notifications, prefer re-deriving over replaying: the built-in `sync.changed` works this way, by comparing each bucket's `max_usn` against the last value the page was told about.
 :::
@@ -112,7 +139,7 @@ The schema is **additive only**. Once a build has gone to the stores, devices in
 
 To change something, add a new method named `name.v2` with `since = version + 1`, and bump `version`. A plain `--builtin` build for local testing does not record a baseline.
 
-**"Additive" is a wire and store guarantee, not source compatibility.** Old bundles keep working, `has()` degrades gracefully and the stores see a superset — but the new method lands in the generated `BridgeHandlers` abstract interface, so the host and every test double stop compiling until it is implemented:
+**"Additive" is a wire and store guarantee, not source compatibility.** Old bundles keep working, `has()` degrades gracefully and the stores see a superset — but the new method lands in the generated `BridgeHandlers` abstract interface, so your handlers class and every test double stop compiling until it is implemented:
 
 ```
 error - Missing concrete implementation of 'BridgeHandlers.dataListV2'
@@ -131,5 +158,11 @@ The host treats the web side as untrusted input.
 - `open.external` accepts only `https:`, `mailto:` and `tel:` URLs.
 - The `valence.` prefix is reserved. `prefs.get` and `prefs.set` reject `valence.*` keys with `E_DENIED`.
 - `data.put` is allowed only on buckets listed in `writable`.
+
+**Those last three live in the `valence` package**, behind the built-in methods, which is the point of
+not reimplementing them. A hand-written `prefs.set` that forgets the reserved prefix hands the page the
+sync lease; a hand-written `data.put` that forgets `writable` hands it every read-only bucket. Your own
+methods are where you still have to think about this: validate at the boundary, and throw `BridgeError`
+with a code from `BridgeErrorCode` rather than a bare exception.
 
 The wire format is in the [bridge protocol reference](/docs/reference/bridge-protocol/).

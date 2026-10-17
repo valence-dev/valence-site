@@ -1,14 +1,20 @@
 ---
 title: Flutter host guide
-description: What the Valence Flutter host does, how the local server and navigation lock work, and the Android and iOS setup it needs.
+description: What the valence Flutter package does for you, what your app still owns, and the Android and iOS setup a package cannot write.
 sidebar:
   order: 3
 ---
 
-The host is the native half of a Valence app. `/valence init` generates it from the spec, and it goes through store review. It rarely changes, because everything the user sees lives in the web bundle.
+The host is the native half of a Valence app. It goes through store review, and it rarely changes, because everything the user sees lives in the web bundle.
+
+**The host runtime is a package.** [`valence`](https://pub.dev/packages/valence) on pub.dev is all of it:
+
+```sh
+flutter pub add valence
+```
 
 :::note
-Valence is in beta at version 0.3 and is skill-first: the Flutter runtime is written into your app against the spec and its test matrix. The plan is to extract it into a `valence` pub package once a first production app has proven it.
+Valence is in beta. The runtime used to be *generated* into each app — about 1,500 lines of Dart — which meant every app carried its own copy and a fix to a security path reached nobody. It is a published package from 0.4 on. If your app has a generated host, see [Migrating from 0.3](/docs/getting-started/migrating-from-0-3/).
 :::
 
 :::caution[Android today, iOS experimental]
@@ -16,38 +22,107 @@ Everything in Valence has been built and run on **Android** — real devices and
 :::
 
 
-## What the host does
+## What the package does
 
-| File in `lib/valence/` | Job |
+Everything the rest of this page describes. You read it to understand the behaviour and to debug it, not
+to implement it:
+
+| Inside `valence` | Job |
 |---|---|
-| `server.dart` | A loopback HTTP server on `127.0.0.1` that serves the active bundle, with the per-launch nonce and the CSP header |
-| `updater.dart` | Fetches the pointer and manifest, verifies in the canonical order, downloads changed files, runs the trial and rollback state machine |
-| `store.dart` | SQLite: `kv`, `bucket`, `outbox` and `prefs`, with the seed import |
-| `sync.dart` | Incremental pull, local-first push, and the sync lease |
-| `bridge.dart` | Implements the generated `BridgeHandlers` and passes the server's nonce to `bridgeDispatch` |
-| `host.dart` | The WebView widget, the navigation lock, the foreground-only ready timer, and the WebView log capture below |
-| `bridge.g.dart`, `config.g.dart` | Generated. Never edited. |
+| `ValenceServer` | A loopback HTTP server on `127.0.0.1` that serves the active bundle, with the per-launch nonce and the CSP header |
+| `ValenceUpdater` | Fetches the pointer and manifest, verifies in the canonical order, downloads changed files, runs the trial and rollback state machine, collects garbage |
+| `ValenceStore` | SQLite: `kv`, `bucket`, `outbox` and `prefs`, with the seed import and the pragmas that only fail on a device |
+| `ValenceSync` | Incremental pull, local-first push, and the sync lease |
+| `ValenceApp` | The WebView widget, the navigation lock, the foreground-only ready timer, the Android back gesture, and the log capture below |
+| `Valence` | Opens all of the above, and backs the built-in `data.*`, `prefs.*`, `sync.*`, `app.*` and `bundle.*` bridge methods |
 
-The host depends on `webview_flutter`, `sqflite`, `path_provider`, `cryptography`, `crypto`, `http`, `url_launcher`, `connectivity_plus` and `workmanager`. `crypto` is there for `sha256.convert(bytes)` in the download-and-verify loop: `cryptography` only offers an async `hash()`, which is awkward inside the per-file check.
+It brings `webview_flutter`, `sqflite`, `path_provider`, `cryptography`, `crypto`, `http`,
+`url_launcher` and `connectivity_plus` with it, so you do not declare those yourself. `workmanager` is
+deliberately **not** a dependency: it applies the Kotlin Gradle Plugin and warns on every Android build,
+so registering background sync stays your choice (see [background work](#background-work)).
 
-### Capture the WebView's logs
+## What your app owns
 
-Three lines in `host.dart`, and they are the difference between a five-minute fix and an evening. Without them a JavaScript error during your bundle's own bootstrap produces **nothing**: no log, no `onWebResourceError`, just a dark rectangle, while the host is doing its job correctly.
-
-```dart
-controller
-  ..setOnConsoleMessage((m) => log('valence/console: [${m.level.name}] ${m.message}'))
-  ..setNavigationDelegate(NavigationDelegate(
-    onPageStarted: (url) => log('valence/page started $url'),
-    onPageFinished: (url) => log('valence/page finished $url'),
-    onHttpError: (e) => log('valence/http ${e.response?.statusCode} $e'),
-    // ... the navigation lock below
-  ));
+```
+lib/main.dart                ~20 lines: Valence.open + ValenceApp
+lib/valence/handlers.dart    your own bridge methods, extending the generated ValenceBuiltins
+lib/valence/bridge.g.dart    generated. never edited.
+lib/valence/config.g.dart    generated. never edited.
+pubspec.yaml                 the valence dependency and the three asset declarations
+android/, ios/               the platform files below
 ```
 
-This is the first thing to check when a bundle never commits: a throw at startup is the most common cause, and it is invisible until the host forwards it.
+```dart
+// lib/main.dart
+import 'package:flutter/material.dart';
+import 'package:valence/valence.dart';
 
-**Log every bridge error the host returns, too.** `bridgeDispatch` never throws — it turns a handler exception into an error reply, your `await call(...)` rejects inside an effect nobody awaited, and the failure reaches neither a log nor a screen. A handler that throws on every single call then looks exactly like one that works: the UI says the reminder is set, and no alarm exists. One line at the dispatch site, in debug builds at least.
+import 'valence/bridge.g.dart';
+import 'valence/config.g.dart';
+
+Future<void> main() async {
+  final valence = await Valence.open(valenceConfig, hostBuild: 1);
+  final handlers = AppHandlers(valence);
+  runApp(
+    MaterialApp(
+      home: ValenceApp(
+        valence: valence,
+        dispatch: (raw, nonce) => bridgeDispatch(handlers, raw, nonce: nonce),
+      ),
+    ),
+  );
+}
+```
+
+`hostBuild` is your Android `versionCode` or iOS `CFBundleVersion`; it is what `app.info` reports as
+`host`. `ValenceApp` takes an optional `loading` widget and an `onError` builder if you want your own
+first frame and your own "nothing to serve" screen.
+
+Your bridge methods go in one class:
+
+```dart
+class AppHandlers extends ValenceBuiltins implements BridgeHandlers {
+  AppHandlers(super.valence);
+
+  @override
+  Future<void> hapticsTap() async => HapticFeedback.lightImpact();
+}
+```
+
+`ValenceBuiltins` is generated by `valence codegen` and already implements `app.*`, `data.*`, `prefs.*`,
+`sync.*`, `open.external` and `bundle.*` by delegating to the runtime — which is also where the policy
+for them lives: the writable-bucket check, the reserved `valence.` prefs keys, the `open.external` scheme
+allow-list and the `data.list` clamp. **Do not reimplement one of those methods.** A hand-written copy
+silently drops whichever rule it forgot, and `codegen` refuses a schema that keeps a built-in's name and
+changes its shape, because the delegation would then pass the wrong arguments to the runtime.
+
+The analyzer is the checklist: anything still abstract on `BridgeHandlers` is a method the package does
+not implement, which means it is yours.
+
+**Never vendor or patch the package.** A copy under another name, a `dependency_override` pointing at a
+local directory, or an edit inside `.pub-cache` all put you back where 0.3 was: your own fork of the OTA
+verification and the rollback state machine, with the next fix reaching someone else's app and not yours.
+File an issue with the version from `pubspec.lock`.
+
+### Read the WebView's logs
+
+The package forwards the WebView's console, every page transition, every HTTP error and **every bridge
+error it replies with** to its logger. You do not wire any of that up; you decide where it goes:
+
+```dart
+await Valence.open(valenceConfig, hostBuild: 1, log: (line) => myLogger.info(line));
+runApp(MaterialApp(home: ValenceApp(valence: valence, dispatch: …, log: myLogger.info)));
+```
+
+It matters because without it a JavaScript error during your bundle's own bootstrap produces **nothing**:
+no log, no `onWebResourceError`, just a dark rectangle, while the host is doing its job correctly. It is
+the first thing to check when a bundle never commits — a throw at startup is the most common cause.
+
+The bridge half matters for the same reason. `bridgeDispatch` never throws: it turns a handler exception
+into an error reply, your `await call(...)` rejects inside an effect nobody awaited, and the failure
+reaches neither a log nor a screen. A handler that throws on every call then looks exactly like one that
+works — the UI says the reminder is set, and no alarm exists. The package logs those replies, so your own
+handlers should throw `BridgeError` with a code from `BridgeErrorCode` and a message worth reading.
 
 ## The local server
 
@@ -86,7 +161,7 @@ There is deliberately no way in. The server is GET and HEAD only, the nonce is c
 
 ### The Android back gesture
 
-A `Scaffold` holding a `WebViewWidget` has one route, so the system back gesture pops it and **closes the app** from any sub-screen. It is the most common complaint about WebView apps on Android and the first thing a Play reviewer tries. Ask the WebView first:
+**`ValenceApp` handles this; it is here so you know what it is doing.** A `Scaffold` holding a `WebViewWidget` has one route, so the system back gesture pops it and **closes the app** from any sub-screen. It is the most common complaint about WebView apps on Android and the first thing a Play reviewer tries. The package asks the WebView first:
 
 ```dart
 PopScope(
@@ -111,6 +186,8 @@ Two things worth knowing. `onNavigationRequest` never fires for `history.pushSta
 
 ## Platform setup
 
+A Dart package cannot write native project files, so these are yours in every case.
+
 **Android**
 
 - A network security config that permits cleartext traffic to `127.0.0.1` only (`res/xml/network_security_config.xml`).
@@ -119,7 +196,21 @@ Two things worth knowing. `onNavigationRequest` never fires for `history.pushSta
 **iOS**
 
 - The App Transport Security loopback setting. Never `NSAllowsArbitraryLoads`.
-- `isExcludedFromBackup` on the `valence/` directory.
+- `NSURLIsExcludedFromBackupKey` on the `valence/` directory, set from `AppDelegate`.
+
+Plus the asset declarations, in `pubspec.yaml`:
+
+```yaml
+flutter:
+  assets:
+    # Flutter asset directories are NOT recursive, so both builtin lines are needed.
+    - assets/valence/builtin/
+    - assets/valence/builtin/files/
+    - assets/valence/seed.db
+```
+
+A missing `builtin/files/` line is a blank screen on first launch with nothing in the log, because the
+manifest verifies and then every file it names is absent.
 
 Excluding `valence/` from backups means a restored device starts clean from the built-in bundle, with a new install id. That avoids a cloned rollout cohort and a stale trial. The SQLite database lives outside `valence/` and is backed up, because it holds user data.
 
@@ -143,7 +234,7 @@ Apple rejects apps that are only a repackaged website (guideline 4.2). Ship at l
 
 **Every bridge method that sets durable native state needs a matching read.** The page is the only owner of "a reminder is set at 06:00" or "the widget says 6 of 7", it keeps that in a pref it writes non-atomically, and without a read-back it cannot check what it actually armed. One app sat with a card reading 12:00 PM and six alarms at 06:00 and had no way to tell.
 
-**A bridge method that throws is invisible to everybody.** `bridgeDispatch` turns it into an error reply, the page's `await call(...)` rejects inside an effect nobody awaited, and nothing reaches a log or a screen. [Log every bridge error the host returns](#capture-the-webviews-logs), at least in debug builds. Without that line, the timezone bug below costs an afternoon instead of one log line.
+**A bridge method that throws is invisible to everybody.** `bridgeDispatch` turns it into an error reply, the page's `await call(...)` rejects inside an effect nobody awaited, and nothing reaches a log or a screen. The package logs every error reply it sends, so [give it a logger](#read-the-webviews-logs) and throw `BridgeError` with a message worth reading. Without that, the timezone bug below costs an afternoon instead of one log line.
 
 On iOS, never put the SQLite file in a shared container: the system kills an app that suspends while holding a lock on a shared file. Write a small JSON snapshot into the App Group container for the widget instead.
 
@@ -176,13 +267,26 @@ Everything here is silent when it is wrong. The call succeeds, the UI says "Set"
 
 ## Background work
 
-Sync runs on UI start, on resume, when connectivity returns, when the web app calls `sync.now`, and periodically through `workmanager` (at least every 15 minutes on Android, best effort through background tasks on iOS). Note that every Android build warns that future Flutter versions will refuse plugins which apply the Kotlin Gradle Plugin, and `workmanager` does; if that lands, drive `WorkManager` and `BGTaskScheduler` through a platform channel, because what Valence specifies is the triggers, not the package. Update transitions never run from a background isolate, so a background launch cannot consume a trial.
+The package runs sync on UI start, on resume, when connectivity returns, and when the web app calls
+`sync.now`. The **periodic** trigger is yours, because it needs a native scheduler:
 
-**The background isolate shares the UI's database.** sqflite registers open databases by path inside the platform plugin, not per isolate, so a `close()` in the background task invalidates the handle the UI is holding and the next bridge call dies with `database_closed`. Give both entry points one store instance and never close it. The sync lease serialises *syncs*; it does nothing about database lifetimes.
+```dart
+// the callable the package gives you; registering it is your job
+Valence.backgroundSync(valenceConfig);
+```
+
+Drive it from `workmanager` (at least every 15 minutes on Android) or `BGTaskScheduler` (best effort on
+iOS). `valence` does not depend on `workmanager` on purpose: it applies the Kotlin Gradle Plugin, which
+makes every Android build warn that future Flutter versions will refuse such plugins. If that lands,
+drive `WorkManager` and `BGTaskScheduler` through a platform channel — what Valence specifies is the
+triggers, not the package. Update transitions never run from a background isolate, so a background launch
+cannot consume a trial.
+
+**The background isolate shares the UI's database.** sqflite registers open databases by path inside the platform plugin, not per isolate, so a `close()` in a background task invalidates the handle the UI is holding and the next bridge call dies with `database_closed`. The package therefore has no `close` at all, and `backgroundSync` reuses the same instance — which is one of the reasons it is the package's job and not yours. The sync lease serialises *syncs*; it does nothing about database lifetimes.
 
 ## Next
 
-- [The full spec](/docs/reference/spec/), which is what to implement against if you are writing the host yourself
+- [The full spec](/docs/reference/spec/), which is what the package implements and what to read when debugging it
 - [Testing OTA and sync locally](/docs/guides/local-testing/)
 - [Data and sync](/docs/guides/data-and-sync/)
 - [Update protocol](/docs/reference/update-protocol/)

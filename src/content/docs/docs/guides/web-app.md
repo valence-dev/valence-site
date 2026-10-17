@@ -1,20 +1,29 @@
 ---
 title: Web app guide
-description: Call native features from your web code with the Valence client, signal first paint with ready(), and run the same build as a website.
+description: Call native features from your web code with @getvalence/bridge, signal first paint with ready(), and run the same build as a website.
 sidebar:
   order: 1
 ---
 
-Your web app talks to the host through one file, `client.ts`, which the wizard copies into your app. After that file is copied, it is yours to edit. It exports six functions and one error class.
+Your web app talks to the host through [`@getvalence/bridge`](https://www.npmjs.com/package/@getvalence/bridge):
+
+```sh
+npm install @getvalence/bridge
+```
+
+You never import it directly, though. `valence codegen` binds it to *your* schema and re-exports the
+whole surface from `bridge.g.ts`, so that is what you import.
 
 :::note
-Web code should reach native features **only** through `client.ts`. That keeps the typed contract intact and keeps the browser fallbacks in one place.
+Web code should reach native features **only** through `bridge.g.ts`. Importing `@getvalence/bridge`
+yourself compiles and type-checks nothing: the generated file is what makes `call('data.get', …)` know
+your method names, parameters and return types. It also keeps the browser fallbacks in one place.
 :::
 
-## The client API
+## The API
 
 ```ts
-import { BridgeError, call, connect, has, inHost, installShim, on, ready } from './valence/client';
+import { BridgeError, call, connect, has, inHost, installShim, on, ready } from './valence/bridge.g';
 ```
 
 The examples here use a relative import so they work in any project. If you prefer your framework's alias, mind the version: SvelteKit 3 renamed `$lib` to `#lib`, and a build with the old form fails with `module_removed_lib`. Next.js and Vite use whatever you configured in `tsconfig.json`.
@@ -91,7 +100,7 @@ In your root layout: `connect()` first, then load your data, then `ready()` once
 <script lang="ts">
   import { onMount } from 'svelte';
 
-  import { call, connect, on, ready } from './valence/client';
+  import { call, connect, on, ready } from './valence/bridge.g';
 
   let day = $state<unknown>(null);
   const load = async () => (day = await call('data.get', { bucket: 'schedule', key: 'day-1' }));
@@ -111,8 +120,7 @@ When `window.Valence` is absent, `call()` routes to your **shim**. A shim implem
 
 ```ts
 // shim.ts
-import { type Json } from './bridge.g';
-import { installShim } from './client';
+import { installShim, type AppShim, type Json } from './bridge.g';
 
 installShim({
   'prefs.get': async ({ key }) => localStorage.getItem(`prefs:${key}`),
@@ -128,6 +136,7 @@ Two things about the types, both of which `strict` mode will tell you about:
 
 - **A `?` parameter is optional *and* nullable.** `prefs.set`'s `value` is `string?` in the schema, which codegen renders as `value?: string | null`, so narrow with `value == null` — `=== null` leaves `undefined` and `setItem` will not compile. This is a real difference from the Dart side, where a `?` parameter is only nullable.
 - **Return the generated types, not `unknown`.** A handler's return type is checked against the generated signature, so a JSON value needs the generated `Json` type. `fetch(...).json()` is `any`, which compiles by accident until you turn it into something stricter.
+- **`AppShim` is the whole shim's type**, if you want to build it as a value before installing it: `const shim: AppShim = { … }`. Every key is optional and every signature is checked, so a fallback with the wrong parameters is a compile error rather than a runtime `E_PARAMS` on the website only.
 
 Because one build serves both, you ship the website and the app UI from the same code.
 

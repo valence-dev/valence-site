@@ -11,12 +11,17 @@ A Valence app has four parts. Knowing which part carries which kind of change is
 
 | Part | What it is | Changes by |
 |---|---|---|
-| **Flutter host** | The native app. It serves the web build, owns the database, runs the updater and exposes the bridge. | Store release |
+| **Flutter host** | The native app. It serves the web build, owns the database, runs the updater and exposes the bridge. The runtime is the [`valence`](https://pub.dev/packages/valence) package, so your own host code is about twenty lines plus your native methods. | Store release |
 | **Web bundle** | HTML, CSS, JavaScript, images and fonts: your web app's static build. | Signed over-the-air update |
 | **Seed** | `seed.db`, a SQLite file bundled in the app so the first launch has data. | Store release |
 | **Synced data** | Rows in native SQLite, pulled from your sync API or from static chunks on a CDN. | Sync |
 
 The web app and the host talk through a [typed bridge](/docs/guides/bridge/). The host serves the web app from `http://127.0.0.1:<port>/` inside a WebView, so the UI is a real web page that also works as your website.
+
+Both halves of the bridge are packages — [`valence`](https://pub.dev/packages/valence) for the host and
+[`@getvalence/bridge`](https://www.npmjs.com/package/@getvalence/bridge) for the web — and `valence
+codegen` generates only the part that depends on your own schema. So "the host" below means behaviour you
+get, not code you write: read it to understand what the app does, and to debug it.
 
 ## Which change goes where
 
@@ -55,5 +60,6 @@ Rolling back means rolling forward. Release the last good commit again: it gets 
 ## Where to go next
 
 - [Quick start](/docs/getting-started/quick-start/)
+- [Migrating from 0.3](/docs/getting-started/migrating-from-0-3/), if your app has a generated host
 - [Web app guide](/docs/guides/web-app/)
 - [Data and sync](/docs/guides/data-and-sync/)

@@ -29,7 +29,7 @@ export default defineConfig({
         { tag: 'script', attrs: { src: '/consent.js', defer: true, 'data-ga': GA_ID } },
       ],
       sidebar: [
-        { label: 'Getting started', items: ['docs/getting-started/quick-start', 'docs/getting-started/concepts', 'docs/getting-started/beta'] },
+        { label: 'Getting started', items: ['docs/getting-started/quick-start', 'docs/getting-started/concepts', 'docs/getting-started/beta', 'docs/getting-started/migrating-from-0-3'] },
         {
           label: 'Guides',
           items: [

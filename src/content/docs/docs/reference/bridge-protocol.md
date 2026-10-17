@@ -5,7 +5,7 @@ sidebar:
   order: 5
 ---
 
-You normally never touch this format. `client.ts` and the generated Dart code speak it for you. It is documented so you can audit the trust boundary or write a host in another runtime.
+You normally never touch this format. `@getvalence/bridge` and the `valence` package speak it for you, through the code `valence codegen` generates. It is documented so you can audit the trust boundary or write a host in another runtime.
 
 ## Messages
 
@@ -39,11 +39,11 @@ The set is closed. Add to it in the spec rather than inventing one per app — o
 
 ## Message size
 
-**Messages are capped at 256 KB of UTF-8 in each direction,** exported from `client.ts` as `MAX_MESSAGE_BYTES`.
+**Messages are capped at 256 KB of UTF-8 in each direction,** re-exported from your `bridge.g.ts` as `MAX_MESSAGE_BYTES`.
 
 On Android a message travels through Binder, whose transaction buffer is about 1 MB and is shared across the whole process. Overrunning it kills the WebView, with no reply and no error either side can catch.
 
-**Inbound**, `client.ts` refuses before `postMessage`, because that is the only point where a promise still exists to reject with `E_TOO_LARGE`. It measures encoded bytes, not string length: a 100,000-character Japanese note is ~300 KB of UTF-8 and only ~100,000 UTF-16 code units, so a length check waves it through. This check is **cooperative, not a control** — any page can call `window.Valence.postMessage` directly — so treat it as a usability guard. A host that also caps inbound size has to read the `id` before rejecting, or the page's promise never settles: `client.ts` has no per-call timeout.
+**Inbound**, `@getvalence/bridge` refuses before `postMessage`, because that is the only point where a promise still exists to reject with `E_TOO_LARGE`. It measures encoded bytes, not string length: a 100,000-character Japanese note is ~300 KB of UTF-8 and only ~100,000 UTF-16 code units, so a length check waves it through. This check is **cooperative, not a control** — any page can call `window.Valence.postMessage` directly — so treat it as a usability guard. A host that also caps inbound size has to read the `id` before rejecting, or the page's promise never settles: the client has no per-call timeout.
 
 **Outbound is the half that bites.** The generated dispatcher caps the reply, which it can do because it still holds the `id`, and returns `E_TOO_LARGE` instead of sending it. Without that cap one large reply kills the WebView — and if that happens while a trial bundle is on screen, the ready timer times out, the next launch spends the second strike, and a **healthy** bundle lands in `bad`, which is final. A release rolled back for ever with no crash log is the worst outcome in the system, and an unbounded reply is a way to reach it.
 
