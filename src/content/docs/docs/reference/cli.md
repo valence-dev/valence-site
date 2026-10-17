@@ -53,7 +53,7 @@ node valence/valence.mjs bundle [--builtin | --store [--rebaseline]] [--floor N]
 | `--store` | Like `--builtin`, for a build you submit to the stores. Also records the reviewed routes and bridge schema in `.valence/baseline.json`, and prints what it recorded. |
 | `--rebaseline` | With `--store`: record a schema the additive-only check would otherwise refuse. Warns. See [the baseline is the record](#the-baseline-is-the-record-of-what-the-stores-reviewed). |
 | `--floor N` | Set the manifest's floor. Must not be below the current floor. |
-| `--requires-bridge N` | The minimum host bridge version. Defaults to the schema `version`, which is usually **not** what you want for an OTA release — see below. Refused above the schema version on a `--builtin` or `--store` build, because the host would then refuse its own built-in bundle. |
+| `--requires-bridge N` | The minimum host bridge version. Defaults to the schema `version`, which is usually **not** what you want for an OTA release — see below. Refused above the `hostBridgeVersion` in the generated `bridge.g.dart` on a `--builtin` or `--store` build, because the host would then refuse its own built-in bundle. A schema bumped without a `codegen` run is caught here too. |
 | `--urgent` | Set `urgent: true` in the manifest. |
 | `--key <file>` | Sign with this private key file instead of the default path. Cannot be combined with `VALENCE_SIGNING_KEY`. |
 
@@ -80,7 +80,16 @@ valence: methods "widget.pin" is new since the store build, so it needs since > 
          (and version bumped to at least that)
 ```
 
-`--rebaseline` is the deliberate way through, and it warns. It is only correct when nothing from the old baseline is installed anywhere — a build you never submitted, for instance.
+`--rebaseline` is the deliberate way through, and it warns. It is only correct when nothing from the old baseline is installed anywhere — a build you never submitted, for instance. Passing it anywhere other than `bundle --store` is an error, so a release script that loses `--store` cannot drop it silently.
+
+**A `--store` build that raises the bridge version also tells you what to pin OTA releases to.** Recording the new baseline is exactly what silences the [`requires.bridge` warning](#requiresbridge-is-a-one-way-door) for the phones still on the build before it, so the number is printed while it is still known:
+
+```
+warning: this store build takes the bridge from 2 to 3. Until it is live for users,
+every OTA release has to be built with --requires-bridge 2.
+```
+
+A missing `baseline.json` reads as "no store build yet" and silently disables the guard, so restore it from git rather than rebuilding it.
 
 ### Cut the OTA release *after* the store build
 
