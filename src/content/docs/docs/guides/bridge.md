@@ -210,3 +210,7 @@ The wire format is in the [bridge protocol reference](/docs/reference/bridge-pro
 ## Batch reads, status and partial test handlers
 
 Schema 3 adds `data.getMany` (max 500 input keys) and network-free `sync.status`; guard them with `has()`. `SyncResult.pending` is optional for older hosts. Test doubles can use `class Fake with BridgeHandlersDefaults` and override just the methods under test; all others fail with `E_UNSUPPORTED`. Production handlers extend `ValenceBuiltins`, preserving runtime policy. [Examples and semantics](/docs/guides/offline-tooling/).
+
+## Permissions
+
+The schema-9 permissions group uses the same strict dispatcher and nonce. Guard calls with `has()`, request from an explicit user action, and handle denied, permanentlyDenied, restricted and limited as well as granted. See [Permissions](/docs/guides/permissions/).

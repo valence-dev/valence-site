@@ -147,3 +147,7 @@ On the device, update state is kept in `<appSupport>/valence/state.json`, outsid
 | `nativeValue` | Distinct declarations from `offline`, `notifications`, `widget`, `share`, `haptics`, `biometric`. Doctor needs at least two and still warns that device behavior is unverified. |
 
 [Offline tooling](/docs/guides/offline-tooling/) documents seed filenames and doctor evidence.
+
+## Permission allowlist
+
+`permissions: { "kinds": ["camera", "notifications"] }` compiles `ValenceConfig.permissionKinds`. Empty or absent denies every kind. Supported kinds are camera, location, notifications, contacts, bluetooth, microphone and photos. Unknown or duplicate kinds fail codegen. Changing the list requires native declarations, regeneration and a store build. See [setup](/docs/guides/permissions/).

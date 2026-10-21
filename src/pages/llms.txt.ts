@@ -33,6 +33,8 @@ export const GET: APIRoute = async () => {
     '',
     'The database lives at <applicationSupportDirectory>/<databaseName>; host.database names the file and the directory is not configurable. Because 0.3 named no directory, a 0.3 host may have used the application documents directory instead (app_flutter rather than files on Android) — so the host adopts such a database on open, moving the -wal and -shm sidecars with it and the .db last, never overwriting an existing destination, and logging the move. Without it, a documented 0.3 migration silently presented a fresh install to a user whose rows were still on disk. A schema migration takes BEGIN EXCLUSIVE and collides with the WorkManager job the same launch fires, so a locked open is retried, backgroundSync then reports reason "busy" rather than failing the job, Valence.open rethrows because an app with no store cannot start, and a failed open is never cached.',
     '',
+    'Schema 9 adds permissions.check/request/openSettings and permissions.changed resume deltas for camera, foreground location, notifications, contacts, Bluetooth, microphone and images. permissions.kinds is a store-compiled allowlist, empty denies all; native declarations and a store build are required. Requests are serialized and require a foreground attached host. Five status strings preserve denied/restricted/limited outcomes; Android check cannot disambiguate permanent denial. iOS is experimental and untested.',
+    '',
     '## Getting started',
     ...section('docs/getting-started/'),
     '',
