@@ -37,6 +37,7 @@ export default defineConfig({
             'docs/guides/host',
             'docs/guides/data-and-sync',
             'docs/guides/auth',
+            'docs/guides/your-backend',
             'docs/guides/releasing',
             'docs/guides/store-policy',
             'docs/guides/local-testing',

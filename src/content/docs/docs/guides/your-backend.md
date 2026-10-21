@@ -1,0 +1,115 @@
+---
+title: Your own backend
+description: Call an existing API through native HTTP, or adapt REST data into Valence's offline sync protocol.
+sidebar:
+  order: 6
+---
+
+An existing REST API gives you two choices. For an online action, `http.request` calls it from the
+native host without the WebView's CORS restrictions. For records that must work offline, keep using
+SQLite and sync through an adapter that translates your API into Valence's protocol.
+
+## Call an API from the host
+
+Add only API origins you control to `valence/valence.config.json`:
+
+```json
+{ "web": { "connect": ["https://api.example.com"] } }
+```
+
+Merge this into the existing `web` object. Regenerate with `node valence/valence.mjs codegen`, then
+ship a **new store build**. This list compiles into `ValenceConfig.connectOrigins`; changing only
+an OTA bundle's CSP cannot authorize a new native HTTP destination. Empty means deny all, and
+`sync.base` does not implicitly grant access. Use exact origins: no paths, credentials or wildcards.
+
+`http.request` is new at `since: 4`; version 3 is reserved for the offline-tooling additions.
+Existing apps add the method and type below to their schema at a `since` above their shipped
+version (raise the schema version to match), regenerate, and ship a host. Preserve all older entries.
+
+```json
+{
+  "methods": {
+    "http.request": {
+      "since": 4,
+      "params": { "url": "string", "method": "string?", "headers": "json?", "body": "string?" },
+      "returns": "HttpResponse"
+    }
+  },
+  "types": { "HttpResponse": { "status": "int", "headers": "json", "body": "string" } }
+}
+```
+
+```ts
+import { call, connect, has } from '$lib/valence/bridge.g';
+
+await connect();
+if (has('http.request')) {
+  const response = await call('http.request', {
+    url: 'https://api.example.com/chart',
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ place: 'Pokhara' }),
+  });
+  if (response.status === 200) {
+    const chart = JSON.parse(response.body);
+    // Render chart in this app's UI.
+  }
+}
+```
+
+The host reads the token stored by `auth.setToken` for each request and sets `Authorization: Bearer`
+itself. A Dart `ValenceConfig.authToken` callback takes precedence, just as it does for sync.
+The page cannot supply Authorization, cookies, Origin, Host, transport headers, Proxy-* or Sec-*.
+Do not put a shared server secret in a web bundle or APK: native HTTP does not make that secret safe.
+Use user tokens and keep service credentials on your server. Every allowed origin is trusted with
+the user token; an API that reflects credentials in its response can disclose them to the page.
+
+## Responses and limits
+
+| Behavior | Result |
+|---|---|
+| Method omitted | GET; also supports HEAD, POST, PUT, PATCH, DELETE and OPTIONS |
+| GET/HEAD body, malformed URL or headers | `E_PARAMS` |
+| Origin absent from the compiled allowlist, forbidden header | `E_DENIED` |
+| HTTP error status | Returned as `{status, headers, body}`, including 401 and 500 |
+| Redirect | Returned as 3xx, never followed, even to the same origin |
+| 401 with a host bearer token | Also emits `auth.expired` once per request; retains the token |
+| Text body | Strict UTF-8; JSON must be stringified by the caller |
+| Body above 64 KiB, headers above 16 KiB (each direction) | `E_TOO_LARGE` |
+| Network failure, invalid UTF-8, 20-second total deadline | `E_INTERNAL` with no credential or remote exception text |
+
+Set-Cookie headers are omitted and no cookie jar is used. The usual 262144-byte encoded bridge cap
+still applies, including JSON escaping. This method is for bounded text RPC, not binary downloads
+or multipart uploads. It does not queue, retry, populate SQLite or work offline.
+
+Use HTTPS in production. Explicit HTTP origins send tokens in cleartext and are for local tests.
+The Android emulator reaches your machine at `10.0.2.2`; a browser shim instead uses `fetch` and
+still needs normal browser CORS permission. [Android is tested; iOS is experimental and untested.](/docs/getting-started/beta/)
+
+## Adapt REST for offline sync
+
+Pointing `sync.base` at an arbitrary REST service does not translate its endpoints. Valence needs
+the pull and push shapes in [Data and sync](/docs/guides/data-and-sync/). Put an adapter on your
+server when the existing API does not speak that protocol.
+
+The [reference Node adapter](https://github.com/Bishal-Pahari/valence/tree/main/examples/rest-sync-adapter)
+uses only Node's standard library and SQLite. It provides one authenticated user's writable `items`
+bucket at schema 1. Your REST API supplies a complete `GET /items` snapshot and idempotent
+`PUT /items/:id` / `DELETE /items/:id` operations. Its README gives commands and the expected API.
+
+1. Compare a complete REST snapshot with durable rows. Assign monotonically increasing USNs only
+   for changes; retain removed keys as tombstones. Never infer deletions from a partial snapshot.
+2. Return rows ordered by USN. When `more` is true, `max` must be the last row **included**, so the
+   next request cannot skip the rest. Unknown schemas return 404, not an empty successful page.
+3. Forward pushes using the operation id as the upstream idempotency key. Persist the row and id
+   receipt atomically. After a lost reply, a retry must acknowledge without another upstream write
+   and return the **current winning row**, including any newer writer's value.
+4. Keep every read-only schema that a live bundle needs. Writable buckets always stay at schema 1.
+
+Keep the adapter database: deleting it loses cursors, tombstones and idempotency history. This
+example binds to loopback and uses one database for one identity; production must isolate users,
+authorize rows, terminate TLS and set workload and retention policies. Its operation history
+deliberately grows until a retention protocol is designed. Upstream APIs that normalize writes
+need a mapping to their canonical returned values. Requests and snapshots are capped at 1 MiB;
+pushes accept all operations within that cap, including backlogs above 200. Larger workloads need
+a paged snapshot and bounded push design. These are application backend decisions.

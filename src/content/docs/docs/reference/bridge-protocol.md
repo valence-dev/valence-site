@@ -76,8 +76,12 @@ Events travel from the host to the page. The built-in ones:
 | `sync.changed` | `{ "buckets": string[] }` | A sync moved one or more buckets |
 | `bundle.updateReady` | `{ "seq": int }` | An urgent bundle is pending |
 | `app.resumed` | `{}` | The app returned to the foreground |
-| `auth.expired` | `{}` | A sync request carrying the bearer token came back 401. Once per sync run |
+| `auth.expired` | `{}` | A sync request or native HTTP request carrying the bearer token came back 401. Once per sync run or HTTP request |
 
 Background syncs cannot reach the WebView, so on resume the host compares each bucket's `max_usn` with the last value it sent and emits `sync.changed` for the ones that moved.
 
 See the [bridge guide](/docs/guides/bridge/) for how to define your own methods and events.
+
+## Existing APIs in 0.4
+
+[Your own backend](/docs/guides/your-backend/) documents `http.request` (since 4; version 3 reserved), its generated `HttpResponse {status, headers, body}`, and the reference REST sync adapter. Regenerate and ship a store build for the new method and compiled `web.connect` origins; guard calls on older hosts with `has()`. The host attaches the R1 token, returns redirects without following them, caps UTF-8 bodies at 64 KiB and headers at 16 KiB, and applies a 20-second deadline. An authenticated 401 also emits `auth.expired` once per request. Native HTTP is online RPC; offline records still need SQLite and the sync protocol. Android is tested; iOS is experimental and untested.

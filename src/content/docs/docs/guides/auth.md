@@ -187,3 +187,7 @@ handed over — a Firebase ID token, say. Most apps should not need it.
 - **No per-request scoping.** One token, every writable bucket.
 - **No biometric gate on the token.** `flutter_secure_storage` supports one; Valence does not expose it
   yet. Open an issue if you need it.
+
+## Call your API natively
+
+[`http.request`](/docs/guides/your-backend/) uses this same token on every request to an exact origin compiled from `web.connect`. A token-bearing 401 emits `auth.expired` once per HTTP request, independently of sync's once-per-run event. Redirects are never followed. Every allowed API is trusted with the token: do not allow third-party origins or an endpoint that reflects credentials.

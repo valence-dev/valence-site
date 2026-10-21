@@ -24,6 +24,8 @@ export const GET: APIRoute = async () => {
     '',
     'Platform support: **Android is tested** — every rule in the spec has been built and run on Android devices and emulators. **iOS is experimental and untested**: its paths (App Groups for the home-screen widget, the backup exclusion, rebinding the loopback port on resume, background sync through BGTaskScheduler) are specified and implemented but have never been run, because there is no Apple hardware on the machines Valence is developed on.',
     '',
+    'Native HTTP (since 4, with 3 reserved): http.request calls only exact web.connect origins compiled into the host; adding an origin needs codegen and a store build. The host attaches the stored token, never follows redirects, bounds text bodies and headers, and emits auth.expired for authenticated 401s. Online RPC does not sync records: the Your own backend guide links a dependency-free REST-to-sync adapter with durable USNs, tombstones, pagination and idempotent pushes.',
+    '',
     '## Getting started',
     ...section('docs/getting-started/'),
     '',
