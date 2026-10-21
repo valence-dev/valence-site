@@ -2,7 +2,7 @@ import { defineConfig } from 'astro/config';
 import sitemap from '@astrojs/sitemap';
 import starlight from '@astrojs/starlight';
 
-import { DESCRIPTION, DOCS_REPO, GA_ID, REPO, SITE_URL } from './src/site.config.mjs';
+import { DESCRIPTION, GA_ID, REPO, SITE_URL } from './src/site.config.mjs';
 
 export default defineConfig({
   site: SITE_URL,
@@ -15,7 +15,6 @@ export default defineConfig({
       logo: { src: './src/assets/logo.svg', alt: 'Valence' },
       favicon: '/favicon.svg',
       social: [{ icon: 'github', label: 'GitHub', href: REPO }],
-      editLink: { baseUrl: `${DOCS_REPO}/edit/main/` },
       lastUpdated: true,
       // The marketing site has its own branded 404 (src/pages/404.astro).
       disable404Route: true,
