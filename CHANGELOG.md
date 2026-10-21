@@ -4,3 +4,5 @@
 Remote push is opt-in in schema 5: `push.token`, passive/explicit `push.permission`, consuming `push.initial`, `push.received`, `push.tapped` and `push.tokenChanged`. Firebase runs only in configured hosts; exact data-only sync hints use the existing native sync without touching OTA state. Android notification images use FCM background display; foreground messages reach the page. **Device validation is blocked: needs Firebase project. iOS/APNs is experimental and untested.** See [Remote push](/docs/guides/remote-push/).
 
 Firebase dependencies now require iOS 15.0 or later, even with push disabled. Upgrade Runner/extension target settings; iOS remains experimental and untested.
+
+Bridge success and error reply caps now include Unicode separator escaping; oversized errors retain only safe numeric correlation ids.
