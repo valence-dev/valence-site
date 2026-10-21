@@ -118,3 +118,7 @@ The pointer is unsigned, so the rollout can change without re-signing. If your C
 
 - [Bundle format](/docs/reference/manifest/)
 - [Troubleshooting](/docs/reference/troubleshooting/)
+
+## Store bridge baseline and channels
+
+OTA builds now default `requires.bridge` to the newest recorded store baseline, with current schema as fallback before any store build. Built-in/store builds use the current schema. Guard every newer call with `has()`; the warning lists those methods. If an older store build is still supported, pin its version explicitly. Set `ota.channel` before codegen and rebuild the host to follow beta; `pointer --channel beta` publishes there. Bundles remain channel-neutral.

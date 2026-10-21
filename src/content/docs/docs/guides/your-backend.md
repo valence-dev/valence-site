@@ -18,7 +18,7 @@ Add only API origins you control to `valence/valence.config.json`:
 ```
 
 Merge this into the existing `web` object. Regenerate with `node valence/valence.mjs codegen`, then
-ship a **new store build**. This list compiles into `ValenceConfig.connectOrigins`; changing only
+ship a **new store build**. This list compiles into `ValenceConfig.httpOrigins`; changing only
 an OTA bundle's CSP cannot authorize a new native HTTP destination. Empty means deny all, and
 `sync.base` does not implicitly grant access. Use exact origins: no paths, credentials or wildcards.
 
@@ -113,3 +113,7 @@ deliberately grows until a retention protocol is designed. Upstream APIs that no
 need a mapping to their canonical returned values. Requests and snapshots are capped at 1 MiB;
 pushes accept all operations within that cap, including backlogs above 200. Larger workloads need
 a paged snapshot and bounded push design. These are application backend decisions.
+
+A POST can succeed on the server while the page receives `E_TOO_LARGE` or `E_INTERNAL`, for example when reading a response fails after the server writes. Use server-enforced idempotency keys for retried writes. JSON escaping can expand a 64 KiB text response beyond the 256 KiB bridge cap. HEAD, 204 and 304 ignore representation Content-Length during the pre-check; actual streamed bytes remain bounded.
+
+Keep browser-only maps and analytics in `web.connect`. They do not receive the host token. Only the separate `http.origins` list grants native requests and token trust.
