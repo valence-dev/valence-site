@@ -109,6 +109,12 @@ The defaults before the host knows better are `foreground` and `online: true`, d
 only ever runs while the app is on screen, and a UI that refuses to try on a working network is worse
 than one that tries and fails.
 
+**This is not optional politeness — it is the only way to get the value.** Unlike every other host event,
+the two state events are **not buffered**: if no page is loaded when the state changes, the host drops
+the event rather than queueing it. Queueing would mean an unbounded list on a host whose page never
+loads, holding transitions that are stale by the time anything reads them. So read `app.state()` on
+mount and subscribe for what happens after.
+
 ## `sync.done`
 
 ```ts
