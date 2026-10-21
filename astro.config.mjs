@@ -37,6 +37,7 @@ export default defineConfig({
             'docs/guides/host',
             'docs/guides/data-and-sync',
             'docs/guides/offline-tooling',
+            'docs/guides/state-restoration',
             'docs/guides/auth',
             'docs/guides/your-backend',
             'docs/guides/releasing',

@@ -29,6 +29,8 @@ export const GET: APIRoute = async () => {
     '',
     'Sync correctness: pull cursors follow returned rows, never push echoes or a later server-head max. Fresh pairs satisfy OTA activation only after complete paginated or static pulls. Database version 2 preserves queued ids and payloads with durable insertion order. Step 7 waits up to five seconds for the lease and retains it through pending publication; GC protects in-flight publications and retries stale snapshots.',
     '',
+    'Task restoration (since 5): state.save({json}) and state.restore() keep at most 65536 JSON UTF-8 bytes in OS task snapshots. ValenceApp restores local path/query/hash after OS process reclamation; explicit task closure starts empty. Another bundle seq discards UI state. iOS needs a FlutterViewController restoration identifier and remains experimental and untested.',
+    '',
     '## Getting started',
     ...section('docs/getting-started/'),
     '',
