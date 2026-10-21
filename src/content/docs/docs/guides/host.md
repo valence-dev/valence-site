@@ -150,6 +150,14 @@ The WebView loads `http://127.0.0.1:<port>/`. Serving from a local HTTP origin w
 
 iOS can reclaim listening sockets while the app is suspended. On resume the host probes the server and rebinds the same port. If that works, the nonce is kept and the page keeps working. If it fails, the host rotates the port and the nonce and reloads the page, so an old page never runs against a port the host no longer owns.
 
+**If you write your own resume handler, ignore the callback until start-up has finished.** On Android the lifecycle observer fires during the *first* launch, while the start-up sequence is still running, so a handler that touches the server, the store or the active bundle can run before any of them exists:
+
+```
+[valence] resume failed: LateInitializationError: Field '_server' has not been initialized.
+```
+
+It is harmless if you catch it and the next resume succeeds, but "the update check runs on resume" describes steady state and does not say when steady state begins — and the worse version is not the crash: it is a resume running an update check *alongside* the UI-start transition that has not finished. Guard on "has the host finished starting", or register the observer only after the first activation. `ValenceApp` does this for you (it ignores a resume until start-up completes, and runs the same triggers itself at the end of start-up); the rule is for a host that builds its own WebView.
+
 ### Returning a file to the page
 
 The bridge carries JSON strings only, so the local server is the only route from native bytes to the WebView — a photo from the camera, a generated PDF, a downloaded attachment. Serve them under `/_host/`, and get four things right, because each has a wrong answer that fails silently or dangerously:
