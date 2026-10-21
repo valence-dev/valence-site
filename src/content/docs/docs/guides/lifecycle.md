@@ -112,8 +112,8 @@ than one that tries and fails.
 **This is not optional politeness — it is the only way to get the value.** Unlike every other host event,
 the two state events are **not buffered**: if no page is loaded when the state changes, the host drops
 the event rather than queueing it. Queueing would mean an unbounded list on a host whose page never
-loads, holding transitions that are stale by the time anything reads them. So read `app.state()` on
-mount and subscribe for what happens after.
+loads, holding transitions that are stale by the time anything reads them. The host still *records* the
+change, so nothing is lost — read `app.state()` on mount and subscribe for what happens after.
 
 ## `sync.done`
 
@@ -133,6 +133,12 @@ asked for itself, and it went stale while the host was working perfectly.
 
 The two are ordered: `sync.changed` first, so your data is refetched, then `sync.done`. If your schema
 declares `sync.done`, it must also declare the `SyncResult` type.
+
+**One run cannot report itself: the periodic background sync.** It runs in a background isolate with no
+WebView to reach, and no host can change that. Its work is still visible — it moves the data, so the
+next foreground run's `sync.changed` names the buckets, and `sync.status()` has the new
+`lastSyncedAt` — but there is no `sync.done` for it. So don't read "no `sync.done` since I loaded" as
+"nothing has synced"; call `sync.status()` on mount, the same way you call `app.state()`.
 
 ## `bundle.status()`
 
