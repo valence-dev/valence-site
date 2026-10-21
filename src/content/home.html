@@ -134,7 +134,7 @@
           <li><span class="num">01</span><div><h3>Build and sign</h3><p><code>valence bundle</code> hashes every file, writes the manifest with the page’s CSP, and signs it. It refuses any native code.</p></div></li>
           <li><span class="num">02</span><div><h3>Upload, pointer last</h3><p>Files go up first, then the manifest and its <code>.sig</code>, then the pointer. A phone never sees a manifest whose files are missing.</p></div></li>
           <li><span class="num">03</span><div><h3>Verify in a fixed order</h3><p>Signature, then <code>appId</code>, then <code>seq</code> against the pointer, then the floor, then <code>requires</code>, then every path, hash and size. Any failure stops the update.</p></div></li>
-          <li><span class="num">04</span><div><h3>Try it on the next launch</h3><p>The new bundle runs as a trial. Your web app calls <code>ready()</code> after its first paint, and that call commits the update.</p></div></li>
+          <li><span class="num">04</span><div><h3>Try it on the next launch</h3><p>The new bundle runs as a trial. Your web app calls <code>ready()</code> once it has painted — on every path, including a first-run screen — and that call commits the update.</p></div></li>
           <li><span class="num">05</span><div><h3>Commit, or go back</h3><p>No <code>ready()</code> within 15 seconds of foreground time means the phone returns to the last good version. A second failure marks the bundle bad. The bundle built into the app is the final fallback.</p></div></li>
         </ol>
         <div class="reveal">
@@ -283,8 +283,8 @@ Future&lt;String&gt; bridgeDispatch(BridgeHandlers h, String raw, {<span class="
   <span class="kw">const</span> load = <span class="kw">async</span> () =&gt; (day = <span class="kw">await</span> call(<span class="s">'data.get'</span>, { bucket: <span class="s">'schedule'</span>, key: <span class="s">'day-1'</span> }));
 
   onMount(<span class="kw">async</span> () =&gt; {
-    <span class="kw">await</span> load();
-    <span class="kw">await</span> ready(); <span class="c">// first paint is done: this commits a trial bundle</span>
+    <span class="kw">try</span> { <span class="kw">await</span> load(); }
+    <span class="kw">finally</span> { <span class="kw">await</span> ready(); } <span class="c">// every path that paints: this commits a trial bundle</span>
     <span class="kw">return</span> on(<span class="s">'sync.changed'</span>, ({ buckets }) =&gt; buckets.includes(<span class="s">'schedule'</span>) &amp;&amp; load());
   });
 

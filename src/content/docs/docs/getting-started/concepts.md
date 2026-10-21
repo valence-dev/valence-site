@@ -40,7 +40,7 @@ get, not code you write: read it to understand what the app does, and to debug i
 2. It downloads the **manifest** and its signature, and verifies them in a fixed order.
 3. It downloads only the **files whose hash changed**, and checks each one.
 4. The new bundle waits as **pending**. It never replaces the UI in the middle of a session.
-5. On the next launch it runs as a **trial**. Your web app calls `ready()` after its first meaningful paint, and that call **commits** the update.
+5. On the next launch it runs as a **trial**. Your web app calls `ready()` once it has painted — on *every* path that paints, including a first-run gate or an empty state — and that call **commits** the update.
 6. If the app dies, or `ready()` does not arrive within 15 seconds of foreground time, the phone goes back to the last good bundle. A second failure marks the bundle bad on that phone.
 
 The bundle built into the app is always the final fallback. Details are in the [update protocol](/docs/reference/update-protocol/).

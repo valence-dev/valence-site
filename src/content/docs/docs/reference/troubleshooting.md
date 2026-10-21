@@ -97,7 +97,9 @@ The same shape with a host route — a photo or a PDF at an id the host does not
 
 ## A bundle never commits
 
-The page must call `ready()` after its first meaningful paint, from the page that is serving the trial. If it does not arrive within 15 seconds of foreground time, the phone counts a failure. Check that `connect()` and `ready()` run in the root layout, that no startup code throws and that `ready()` is not blocked behind a network request.
+The page must call `ready()` from the page serving the trial. If it does not arrive within 15 seconds of foreground time, the phone counts a failure. Check that `connect()` and `ready()` run in the root layout, that no startup code throws and that `ready()` is not blocked behind a network request.
+
+Then check **which screens** reach the call. The rule is one `ready()` per page load **on every path that paints**, and the usual bug is putting it at the end of the data load — the only path that was being tested. A first-run gate that asks the user a question, an empty state, a permission prompt, an error screen and an offline screen all paint without that load ever finishing, and on a fresh install one of them is the entire first launch. The phone then rolls back code that was never broken, and the symptom points at the update system instead of at the one silent screen. Put the call in a `finally`, or in a mount effect every rendered path reaches.
 
 ## The update says `committed`, but the app is still the old one
 

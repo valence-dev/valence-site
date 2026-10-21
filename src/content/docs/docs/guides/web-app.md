@@ -72,7 +72,9 @@ useEffect(() => on('sync.changed', ({ buckets }) => buckets.includes('schedule')
 
 ### `ready()`
 
-Tells the host the first meaningful paint happened. **This is what commits a trial bundle.** See [the update protocol](/docs/reference/update-protocol/). If a bundle misses `ready()` twice, phones drop it. In a browser it resolves immediately.
+Tells the host your page is on screen. **This is what commits a trial bundle.** See [the update protocol](/docs/reference/update-protocol/). If a bundle misses `ready()` twice, phones drop it. In a browser it resolves immediately.
+
+**Call it once per page load, on every path that paints — including the paths that show no data.** "After the first meaningful paint" is the rule, and the natural way to implement it is at the end of the data load, which is where it usually belongs and where the bug lives. A first-run gate that asks the user a question, an empty state, a permission prompt, an error screen and an offline screen all paint without that load ever finishing, and on a fresh install one of them *is* the whole first launch. Miss it and the phone rolls back code that was never broken, which looks like the OTA failing rather than like one screen staying silent.
 
 ### `inHost()` and `installShim()`
 
@@ -94,7 +96,7 @@ try {
 
 ## Start up in the right order
 
-In your root layout: `connect()` first, then load your data, then `ready()` once the first meaningful content is on screen.
+In your root layout: `connect()` first, then load your data, then `ready()` once there is something on screen. Note the `finally` — a load that throws still paints an error screen, and that screen owes a `ready()` like any other.
 
 ```svelte
 <script lang="ts">
@@ -107,8 +109,11 @@ In your root layout: `connect()` first, then load your data, then `ready()` once
 
   onMount(async () => {
     await connect();
-    await load();
-    await ready();
+    try {
+      await load();
+    } finally {
+      await ready(); // every path that paints owes exactly one of these
+    }
     return on('sync.changed', ({ buckets }) => buckets.includes('schedule') && load());
   });
 </script>
@@ -143,7 +148,7 @@ Because one build serves both, you ship the website and the app UI from the same
 ## Rules for web code
 
 1. **Durable data goes in native SQLite** through `data.*` and `prefs.*`. `localStorage` and IndexedDB are only a cache inside the app.
-2. **Call `ready()` after the first meaningful paint**, on every release.
+2. **Call `ready()` once per page load, on every path that paints**, including a first-run gate, an empty state, a permission prompt and an error screen. Not at the end of the data load.
 3. **No iframes to other origins and no CSP meta tag.** The host sends a strict Content-Security-Policy header taken from the signed manifest. If your app calls API origins other than `sync.base`, list them in `web.connect` in `valence.config.json`.
 4. **Open external links with `open.external`**, which accepts only `https:`, `mailto:` and `tel:`.
 5. **Never put native code in the build output.** `valence bundle` rejects `.so`, `.dex`, `.jar`, `.dylib`, `.framework` and similar files.
