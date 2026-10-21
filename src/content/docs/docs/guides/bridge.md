@@ -41,7 +41,8 @@ working before you write a line.
 | `app.ready` | none | `void` |
 | `app.info` | none | `AppInfo` (`platform`, `host`, `bridge`, `bundle`, `locale`) |
 | `data.get` | `bucket`, `key` | `json?` |
-| `data.list` | `bucket`, `prefix?`, `limit?` | `Row[]` |
+| `data.list` | `bucket`, `prefix?`, `limit?`, `after?` | `Row[]` |
+| `data.count` | `bucket`, `prefix?` | `int` |
 | `data.put` | `bucket`, `key`, `value?` | `void` |
 | `sync.now` | `buckets?` | `SyncResult` (`buckets`, `changed`, `offline`, `reason`) |
 | `prefs.get` | `key` | `string?` |
@@ -55,6 +56,8 @@ working before you write a line.
 | `auth.hasToken` | none | `bool` |
 
 And the events: `sync.changed` (`buckets`), `bundle.updateReady` (`seq`), `app.resumed` and `auth.expired`.
+
+`data.getMany` and `sync.status` arrived at version **3**, `http.request` at **4**, and `data.count` plus `data.list`’s `after` cursor at **5**.
 
 The last five methods and `auth.expired` arrived at schema **version 2**; [Login and secrets](/docs/guides/auth/) covers what they do and how an app on version 1 takes them.
 
@@ -82,6 +85,20 @@ Declaring it at the wrong type is still refused.
 bundle, so an OTA release that reads the new field will land on hosts built before it existed, and those
 hosts do not send it. `string?` makes that the null check it really is. Drop the check only once the store
 build that has the field is the oldest one you support.
+
+**A built-in can grow a *param* the same way.** `data.list` gained `after` in version 5, the key cursor
+that makes a bucket larger than 500 rows readable ([how to page](/docs/guides/data-and-sync/#reading-a-bucket-bigger-than-500-rows)).
+Declare it and the delegation passes it; leave it out and your old three-param `data.list` keeps
+generating code that compiles. It is additive against a method your last `--store` build recorded, so no
+`--rebaseline`. The same narrow rules apply: that param, at that exact type, on that exact built-in — a
+different name, a non-nullable type, the same param on `data.count`, or a change to `since` are all
+refused. Your *own* methods may not grow a param once a store build has recorded them; add `mine.list.v2`.
+
+:::caution[`has()` gates methods, not params]
+A grown param lives on a method that already existed, so `has('data.list')` is true on a host that will
+reject `after` with `E_PARAMS`. Gate on a method that shipped in the same version — `has('data.count')`
+for `after` — or on `app.info().bridge`.
+:::
 
 ### Type language
 

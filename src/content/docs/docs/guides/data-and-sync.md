@@ -152,7 +152,7 @@ Nothing is overwritten, and a review screen can show both numbers side by side a
 
 ### Buckets are key-value, and that is the whole query language
 
-`data.get(bucket, key)` and `data.list(bucket, prefix?, limit?)` are it. There is no filter, no predicate, no secondary index, and no ordering other than by key. The rows are in SQLite and SQLite could answer almost anything about them instantly, but nothing on the bridge can express the question — deliberately, because arbitrary SQL from an untrusted page would undo the whole trust boundary.
+`data.get(bucket, key)`, `data.getMany(bucket, keys)`, `data.list(bucket, prefix?, limit?, after?)` and `data.count(bucket, prefix?)` are it. There is no filter, no predicate, no secondary index, and no ordering other than by key. The rows are in SQLite and SQLite could answer almost anything about them instantly, but nothing on the bridge can express the question — deliberately, because arbitrary SQL from an untrusted page would undo the whole trust boundary.
 
 For an offline-first framework that is the single most important design constraint to know up front, so: **a second access path is your app's job, and the way to build one is to precompute the answer into a key.**
 
@@ -165,6 +165,37 @@ idx/f:lowlight                    [...]
 The page reads one filter row and intersects client-side, which is one round trip for any filter however many records it names. Keeping the index in its own bucket is what makes it cheap to improve: those rows arrive as ordinary sync rows at a `usn` above the seed's top, with no schema bump on the records bucket and no new pair to gate an update on.
 
 This works because the data is read-only and you build it. For a **writable** bucket there is nowhere to precompute — "which of my plants need water this week" is per user and changes as they type — so the UI lists what it needs and filters in JavaScript, against `data.list`'s cap of 500 rows per call. Design the keys so a prefix gets you a page worth of rows: `shelf/<room>/<plant>` beats `shelf/<uuid>`.
+
+### Reading a bucket bigger than 500 rows
+
+`data.list` caps each call at 500 rows ([and why](/docs/reference/bridge-protocol/#message-size)). **Page with `after`:** pass the last key you got back, and the next call resumes strictly after it.
+
+```ts
+async function all(bucket: string, prefix?: string) {
+  const rows = [];
+  for (let after: string | undefined; ; ) {
+    const page = await call('data.list', { bucket, prefix, limit: 500, after });
+    if (!page.length) return rows;
+    rows.push(...page);
+    after = page[page.length - 1].key;
+  }
+}
+```
+
+**Do this rather than relying on the default.** A `data.list` with no `limit` returns 100 rows, and a truncated list looks exactly like a short one — no error, no flag, no count. The failure that follows is not "the list is short": a stored key that falls outside the first page reads as a key the device has never heard of. One test app showed a first-run location chooser to a device configured for days, because the user's saved place was row 600 of 912.
+
+A prefix is not a substitute. Real key spaces are not evenly distributed — those 912 keys were GeoNames ids, and the prefix `np-1` covered about 900 of them.
+
+**`data.count(bucket, prefix?)`** answers "how many does this device hold?" and "is this key space empty?" with one indexed count, instead of paging every row's JSON to find out. Live rows only: a pending delete is not counted.
+
+:::caution[`after` needs a bridge-5 host, and `has()` cannot tell you]
+`after` is a new *parameter* on a method that has existed since version 1, so `has('data.list')` is true on a host that will reject it — the generated decoders are strict, and an unknown field is `E_PARAMS`. Gate on `has('data.count')`, which ships in the same version, or on `app.info().bridge >= 5`:
+
+```ts
+const paged = has('data.count');
+const places = paged ? await all('places') : await call('data.list', { bucket: 'places', limit: 500 });
+```
+:::
 
 ## Schema versions and the UI
 
