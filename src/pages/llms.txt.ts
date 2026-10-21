@@ -24,6 +24,8 @@ export const GET: APIRoute = async () => {
     '',
     'Platform support: **Android is tested** — every rule in the spec has been built and run on Android devices and emulators. **iOS is experimental and untested**: its paths (App Groups for the home-screen widget, the backup exclusion, rebinding the loopback port on resume, background sync through BGTaskScheduler) are specified and implemented but have never been run, because there is no Apple hardware on the machines Valence is developed on.',
     '',
+    'Schema 3 adds data.getMany (500 input keys) and network-free sync.status (outbox operations including deletes, last successful unscoped timestamp, last-attempt offline flag). SyncResult.pending is optional on older hosts. OTA requires.bridge defaults to the recorded store baseline. ota.channel selects the compiled host channel. seedSchemas declares extra seed versions. Generated BridgeHandlersDefaults is opt-in for partial test handlers. The vendored doctor --tests reports missing evidence as WARN and runs mapped unit tests.',
+    '',
     '## Getting started',
     ...section('docs/getting-started/'),
     '',
