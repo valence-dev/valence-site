@@ -166,6 +166,26 @@ The page reads one filter row and intersects client-side, which is one round tri
 
 This works because the data is read-only and you build it. For a **writable** bucket there is nowhere to precompute — "which of my plants need water this week" is per user and changes as they type — so the UI lists what it needs and filters in JavaScript, against `data.list`'s cap of 500 rows per call. Design the keys so a prefix gets you a page worth of rows: `shelf/<room>/<plant>` beats `shelf/<uuid>`.
 
+### Knowing a sync happened
+
+`sync.changed` fires with the buckets a run moved, which is what a refetch wants. It is silent when a
+run moved nothing, and most runs move nothing — so a "last synced" line built on it alone goes stale
+while the host is working perfectly.
+
+`sync.done` (since 6) carries the whole `SyncResult` after **every** completed run the host made on its
+own, `changed: 0` included, along with the runs that were blocked by another sync (`reason: "busy"`) or
+rejected with a 401 (`"unauthorized"`). The two are ordered: `sync.changed` first, so the data is
+refetched, then `sync.done`.
+
+```ts
+on('sync.changed', ({ buckets }) => refetch(buckets));
+on('sync.done', ({ result }) => setFreshness(result));
+```
+
+Pair it with `app.online` rather than replacing one with the other: connectivity says whether to *try*,
+`SyncResult.reason` says whether the last attempt *worked*. [Lifecycle, connectivity and
+updates](/docs/guides/lifecycle/) is the full story.
+
 ### Reading a bucket bigger than 500 rows
 
 `data.list` caps each call at 500 rows ([and why](/docs/reference/bridge-protocol/#message-size)). **Page with `after`:** pass the last key you got back, and the next call resumes strictly after it.
