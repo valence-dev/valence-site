@@ -27,7 +27,7 @@ the part that depends on your schema. That is also why the built-in methods belo
   },
   "types": {
     "Row":        { "key": "string", "value": "json", "usn": "int" },
-    "SyncResult": { "buckets": "string[]", "changed": "int", "offline": "bool", "reason": "string" }
+    "SyncResult": { "buckets": "string[]", "changed": "int", "offline": "bool", "reason": "string?" }
   }
 }
 ```
@@ -66,9 +66,15 @@ The *name* of a returned type is yours (`Row`, `Entry`, whatever you like); its 
 **A built-in can still grow a field.** Redefining is refused; extending is not. When a runtime release adds
 a field to a built-in's return type — `SyncResult.reason` in 0.4 is the first — that field is **optional in
 your schema**. Declare it and `codegen` passes it through; leave it out and your old three-field
-`SyncResult` keeps generating code that compiles, on the new package, with nothing to change. Declaring it
-at the wrong type is still refused. A field that was always there never becomes optional, and an optional
-one never becomes required.
+`SyncResult` keeps generating code that compiles, on the new package, with nothing to change. Adding it to
+a type your last `--store` build already recorded counts as additive, so you do not need `--rebaseline`.
+Declaring it at the wrong type is still refused.
+
+**A grown field is always nullable**, and that is not an accident. A method has `since` and is gated by
+`requires.bridge`; a field on a type has neither. Your host ships in the APK and your page ships in a
+bundle, so an OTA release that reads the new field will land on hosts built before it existed, and those
+hosts do not send it. `string?` makes that the null check it really is. Drop the check only once the store
+build that has the field is the oldest one you support.
 
 ### Type language
 
