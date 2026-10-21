@@ -173,6 +173,33 @@ method table, so `call('data.get', { bucket, key })` is type-checked against *yo
 package directly loses that. Your `shim.ts` can now be typed as the generated `AppShim`, which turns a
 fallback with the wrong signature into a compile error.
 
+## Three things to check in your own web app
+
+The packages fix these for you in the host. These three are in code only you can change.
+
+1. **Does `ready()` run on every screen that can be the first one?** The rule was always "after the first
+   meaningful paint", and the natural place to put it is the end of the data load. A first-run gate, an
+   empty state, a permission prompt and an error screen all paint without that load finishing, and on a
+   fresh install one of them can be the whole first launch — after which the host counts a failed trial
+   and rolls back code that was never broken. Put the call in a `finally`, or in a mount effect every
+   rendered path reaches. [More in the web-app guide](/docs/guides/web-app/#ready).
+2. **Does your build register a service worker?** It will answer from Cache Storage without asking the
+   host's server, which revalidates every bundle file against its hash — so a new release can render as
+   the old one, and the trial will commit on that old page's `ready()`. Inside the app you do not need
+   one: the bundle is already on the device. Register it only when `inHost()` is false. `valence bundle`
+   warns if it sees a registration.
+3. **Do you want to know whether a sync actually ran?** `SyncResult` can now carry
+   `"reason": "string?"` — `"ok"`, `"busy"` or `"offline"`. Without it a run the sync lease refused to
+   start is indistinguishable from "already up to date", so a freshness indicator lies. Add the field to
+   your `SyncResult` type and run `codegen`; it counts as additive even against a schema a `--store`
+   build recorded, so no `--rebaseline`. Keep the null check until the store build that has the field is
+   the oldest one you support — your host ships in the APK, your page ships in a bundle.
+
+If you wrote any part of your own host rather than using the package, also change bundle files from
+`Cache-Control: immutable` to `no-cache` with the file's sha256 as an `ETag`. That one is not optional:
+`immutable` means your updates can silently not happen and your rollback cannot tell.
+[Why](/docs/guides/host/#the-local-server).
+
 ## Keeping your database
 
 The package opens `<appSupport>/valence.db`. If your 0.3 host chose a different file name, say so once in
