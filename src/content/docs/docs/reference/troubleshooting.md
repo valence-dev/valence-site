@@ -99,4 +99,19 @@ The same shape with a host route — a photo or a PDF at an id the host does not
 
 The page must call `ready()` after its first meaningful paint, from the page that is serving the trial. If it does not arrive within 15 seconds of foreground time, the phone counts a failure. Check that `connect()` and `ready()` run in the root layout, that no startup code throws and that `ready()` is not blocked behind a network request.
 
+## The update says `committed`, but the app is still the old one
+
+A bundle file served `Cache-Control: immutable` cannot be replaced. The URL is the same in every release — the path comes from your web build and the host keeps its port across launches — so the WebView uses its stored copy and the new code never runs. The update log is clean, because a trial only needs *some* page to call `ready()`, and the old page does.
+
+Valence 0.4's package serves bundle files `no-cache` with the file's sha256 as an `ETag`, which fixes this. If you wrote your own host, or you are on 0.3, that header is the bug. Content-hashed file names are not a defence: anything copied out of `public/` keeps its name across releases.
+
+To confirm it on a device, fetch the asset from the host's own server and compare it with the screen:
+
+```sh
+adb forward tcp:9999 tcp:<the host's port>
+curl -i http://127.0.0.1:9999/assets/index-Ba1jK_XS.js | head -20
+```
+
+Bytes that contain your change, next to a screen that does not, with `max-age=31536000, immutable` in the headers, is this.
+
 Still stuck? Open an issue in the [Valence repository](https://github.com/Bishal-Pahari/valence/issues).
