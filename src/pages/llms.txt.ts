@@ -29,6 +29,8 @@ export const GET: APIRoute = async () => {
     '',
     'Sync correctness: pull cursors follow returned rows, never push echoes or a later server-head max. Fresh pairs satisfy OTA activation only after complete paginated or static pulls. Database version 2 preserves queued ids and payloads with durable insertion order. Step 7 waits up to five seconds for the lease and retains it through pending publication; GC protects in-flight publications and retries stale snapshots.',
     '',
+    "Schema 5 adds built-in local reminders: notify.schedule/cancel/pending/channels.set, notify.permission, consuming notify.initial, notify.tapped/notify.action and best-effort badge.set/clear. Opt in with notifications.enabled, regenerate, install native receivers/icon/desugaring and ship a store build. Exact requests report downgrades honestly; one-shot epoch times need no device timezone lookup. Images are bounded PNG/JPEG bytes; every action opens the UI. iOS is experimental and untested.",
+    '',
     '## Getting started',
     ...section('docs/getting-started/'),
     '',

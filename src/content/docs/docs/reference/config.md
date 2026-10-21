@@ -147,3 +147,8 @@ On the device, update state is kept in `<appSupport>/valence/state.json`, outsid
 | `nativeValue` | Distinct declarations from `offline`, `notifications`, `widget`, `share`, `haptics`, `biometric`. Doctor needs at least two and still warns that device behavior is unverified. |
 
 [Offline tooling](/docs/guides/offline-tooling/) documents seed filenames and doctor evidence.
+
+
+## Local reminders
+
+Compiled configuration: notifications.enabled defaults to false; notifications.icon is a bundled lowercase drawable name, default ic_stat_valence. Run codegen and ship a store build to change either. [Setup and API details](/docs/guides/local-notifications/).
