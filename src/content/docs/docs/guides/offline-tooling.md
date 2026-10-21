@@ -89,3 +89,5 @@ Map app tests in `.valence/test-matrix.json`:
 Stable IDs are `bridge`, `loopback`, `updater`, `store-sync`, `integration`; every ID gets a row. Paths are relative to the Flutter host and must name existing `test/` or `integration_test/` Dart test files. Package invariants belong to the package suite; app mappings point to app wiring and device evidence. A mapping is an evidence pointer, not proof that its assertions cover every contract clause.
 
 `--tests` executes mapped unit tests. Integration files stay WARN until a separate emulator/device run supplies evidence. Missing or unexecuted checks are WARN, executed failures are FAIL, and any FAIL exits nonzero. A passing doctor cannot establish store compliance or device behavior. Android is tested; iOS remains experimental and untested.
+
+The packaged example combines the schema-3 batch/status demo with the login and secure-storage demo. Both use the generated host capabilities and the same signed built-in bundle.
