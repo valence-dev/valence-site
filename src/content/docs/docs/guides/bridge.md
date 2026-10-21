@@ -27,7 +27,7 @@ the part that depends on your schema. That is also why the built-in methods belo
   },
   "types": {
     "Row":        { "key": "string", "value": "json", "usn": "int" },
-    "SyncResult": { "buckets": "string[]", "changed": "int", "offline": "bool" }
+    "SyncResult": { "buckets": "string[]", "changed": "int", "offline": "bool", "reason": "string" }
   }
 }
 ```
@@ -43,7 +43,7 @@ working before you write a line.
 | `data.get` | `bucket`, `key` | `json?` |
 | `data.list` | `bucket`, `prefix?`, `limit?` | `Row[]` |
 | `data.put` | `bucket`, `key`, `value?` | `void` |
-| `sync.now` | `buckets?` | `SyncResult` |
+| `sync.now` | `buckets?` | `SyncResult` (`buckets`, `changed`, `offline`, `reason`) |
 | `prefs.get` | `key` | `string?` |
 | `prefs.set` | `key`, `value?` | `void` |
 | `open.external` | `url` | `void` |
@@ -62,6 +62,13 @@ would find — so `codegen` refuses it and prints the shape it has to keep:
 ```
 
 The *name* of a returned type is yours (`Row`, `Entry`, whatever you like); its fields are not.
+
+**A built-in can still grow a field.** Redefining is refused; extending is not. When a runtime release adds
+a field to a built-in's return type — `SyncResult.reason` in 0.4 is the first — that field is **optional in
+your schema**. Declare it and `codegen` passes it through; leave it out and your old three-field
+`SyncResult` keeps generating code that compiles, on the new package, with nothing to change. Declaring it
+at the wrong type is still refused. A field that was always there never becomes optional, and an optional
+one never becomes required.
 
 ### Type language
 
