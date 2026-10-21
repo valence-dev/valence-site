@@ -275,9 +275,24 @@ The package runs sync on UI start, on resume, when connectivity returns, and whe
 `sync.now`. The **periodic** trigger is yours, because it needs a native scheduler:
 
 ```dart
-// the callable the package gives you; registering it is your job
-Valence.backgroundSync(valenceConfig);
+@pragma('vm:entry-point')
+void callbackDispatcher() {
+  Workmanager().executeTask((task, data) async {
+    // The plugin is not registered in this isolate until you ask for it (§5.1).
+    DartPluginRegistrant.ensureInitialized();
+    final result = await Valence.backgroundSync(valenceConfig);
+    // `executeTask` wants a `Future<bool>`, and `backgroundSync` returns a `ValenceSyncResult` — so
+    // returning it directly does not compile. `true` means "done, wait for the next period".
+    return true;
+  });
+}
 ```
+
+**Return `true` even for a run that found nothing, or an offline one.** `false` tells WorkManager to
+retry with backoff, and the package already syncs on resume and when connectivity returns — so a failed
+background run has a better trigger waiting for it than an exponential backoff. Return `false` only if
+you have a reason WorkManager's schedule is the right recovery, and look at `result.reason` to decide:
+`offline` and `busy` both mean "nothing is wrong, try later".
 
 Drive it from `workmanager` (at least every 15 minutes on Android) or `BGTaskScheduler` (best effort on
 iOS). `valence` does not depend on `workmanager` on purpose: it applies the Kotlin Gradle Plugin, which
@@ -289,6 +304,29 @@ cannot consume a trial.
 **The seed is extracted once per host build, not on every launch.** `Valence.open` is awaited before `runApp`, so copying a multi-megabyte asset to disk and attaching it belongs on the first launch and after a host upgrade — not in front of every cold start. The package stamps it and skips the copy when the stamp matches; a host that re-extracts unconditionally pays for it on every launch, before the first frame.
 
 **The background isolate shares the UI's database.** sqflite registers open databases by path inside the platform plugin, not per isolate, so a `close()` in a background task invalidates the handle the UI is holding and the next bridge call dies with `database_closed`. The package therefore has no `close` at all, and `backgroundSync` reuses the same instance — which is one of the reasons it is the package's job and not yours. The sync lease serialises *syncs*; it does nothing about database lifetimes.
+
+**The two isolates still race for the *open*, and an app update is when it happens.** A schema migration
+runs in `BEGIN EXCLUSIVE`, and the launch that runs it is the launch WorkManager fires your
+already-registered periodic job on. The loser sees this:
+
+```
+I flutter : error DatabaseException(database is locked (code 5 SQLITE_BUSY))
+            sql 'BEGIN EXCLUSIVE' args [] during open, closing...
+```
+
+The sync lease cannot help, because the lease lives inside the database being opened, and
+`busy_timeout` cannot either, because the lock is refused before the connection that would wait on it
+exists. So the package handles it:
+
+- a locked open is **retried** five times, a second apart;
+- if it is still locked, `backgroundSync` returns `reason: "busy"` rather than throwing — nothing was
+  attempted, and the UI isolate holding the file is itself about to sync, so a WorkManager `FAILURE` would
+  be backoff for a condition that has already cleared;
+- `Valence.open` rethrows instead, because an app with no store cannot start. The retry is what makes
+  that rare.
+
+You do not need to do anything about this, but it is worth knowing that `busy` in a background run's
+`reason` is normal on an upgrade launch and not a bug to chase.
 
 ## Next
 

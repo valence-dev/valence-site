@@ -227,8 +227,8 @@ one more release to reach them, pin it with `valence bundle --requires-bridge 1`
 
 ## Keeping your database
 
-The package opens `<appSupport>/valence.db`. If your 0.3 host chose a different file name, say so once in
-`valence/valence.config.json`:
+The package opens `<applicationSupportDirectory>/valence.db`. If your 0.3 host chose a different file
+name, say so once in `valence/valence.config.json`:
 
 ```json
 {
@@ -238,13 +238,52 @@ The package opens `<appSupport>/valence.db`. If your 0.3 host chose a different 
 
 codegen puts it into `valenceConfig.databaseName`, and the package reads your existing rows.
 
-:::caution[Get this right before you ship]
+:::caution[Get the file name right before you ship]
 Pointing at the wrong name does not fail loudly. It creates a new, empty store next to the full one, and
-the app looks like a fresh install to the user. Check the name that is actually on a device:
+the app looks like a fresh install to the user. Check the name that is actually on a device — both
+directories, because 0.3 allowed either (see below):
 
 ```sh
-adb shell run-as <your applicationId> ls files/../app_flutter
+adb shell run-as <your applicationId> ls files
+adb shell run-as <your applicationId> ls app_flutter
 ```
+:::
+
+### The directory is fixed, and the package moves a 0.3 database into it
+
+`host.database` names the **file**. The directory is not configurable, and in 0.4 it is always the
+application support directory.
+
+That matters because 0.3's spec never named a directory — it said only that the database lives outside
+`valence/` — so a 0.3 host could legitimately have used either `path_provider` directory. On Android they
+are different places:
+
+| `path_provider` call | Android path |
+|---|---|
+| `getApplicationSupportDirectory()` — what 0.4 uses | `/data/user/0/<applicationId>/files` |
+| `getApplicationDocumentsDirectory()` | `/data/user/0/<applicationId>/app_flutter` |
+
+**If your 0.3 host used the documents directory, the package moves the database for you** on the first
+0.4 launch, before it opens anything:
+
+- it moves the `-wal` and `-shm` sidecars with it, and the `.db` last — moving the `.db` alone would
+  discard every commit still in the write-ahead log, which for a syncing app is the last sync;
+- it never overwrites a database already in the support directory, so a device that has run 0.4 before is
+  left alone;
+- it logs one line, which is how you confirm it happened:
+
+  ```
+  I flutter : store: moved the 0.3 database to /data/user/0/dev.example.app/files
+              (valence.db, valence.db-wal, valence.db-shm)
+  ```
+
+The package does this rather than your `main()` because it is the only component that knows nothing else
+holds the file open yet. You do not need `legacy_db.dart`-style code of your own.
+
+:::note[Confirm it on a device, not in a unit test]
+Check the row counts your app shows before and after the upgrade on a device carrying real data. Install
+over the top with `adb install -r` — never uninstall first, because the carry-over is the thing you are
+testing.
 :::
 
 ## What does not change
