@@ -39,6 +39,7 @@ export default defineConfig({
             'docs/guides/offline-tooling',
             'docs/guides/auth',
             'docs/guides/your-backend',
+            'docs/guides/deep-links',
             'docs/guides/releasing',
             'docs/guides/store-policy',
             'docs/guides/local-testing',

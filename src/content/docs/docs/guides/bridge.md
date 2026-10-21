@@ -193,3 +193,7 @@ The wire format is in the [bridge protocol reference](/docs/reference/bridge-pro
 ## Batch reads, status and partial test handlers
 
 Schema 3 adds `data.getMany` (max 500 input keys) and network-free `sync.status`; guard them with `has()`. `SyncResult.pending` is optional for older hosts. Test doubles can use `class Fake with BridgeHandlersDefaults` and override just the methods under test; all others fail with `E_UNSUPPORTED`. Production handlers extend `ValenceBuiltins`, preserving runtime policy. [Examples and semantics](/docs/guides/offline-tooling/).
+
+## Link routing
+
+After `connect()`, `onLink()` from the generated client subscribes to `link.opened` and consumes `link.initial`. It routes locally with the History API, or takes your router callback, and returns cleanup. See [deep links](/docs/guides/deep-links/) for store setup and race handling.

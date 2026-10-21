@@ -147,3 +147,7 @@ On the device, update state is kept in `<appSupport>/valence/state.json`, outsid
 | `nativeValue` | Distinct declarations from `offline`, `notifications`, `widget`, `share`, `haptics`, `biometric`. Doctor needs at least two and still warns that device behavior is unverified. |
 
 [Offline tooling](/docs/guides/offline-tooling/) documents seed filenames and doctor evidence.
+
+## Deep-link origins
+
+`links.origins` is an optional array of exact lowercase HTTPS/custom-scheme origins, default empty. It compiles into `ValenceConfig.linkOrigins` in a store build; OTA manifests cannot extend it. This is independent of `http.origins` and CSP `web.connect`. See [deep-link configuration and platform registration](/docs/guides/deep-links/).
