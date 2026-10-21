@@ -136,3 +136,13 @@ Also keep generated files out of formatters such as Prettier and Biome.
 | Public keys | `valence/keyring.json`, committed. |
 
 On the device, update state is kept in `<appSupport>/valence/state.json`, outside the backup. See the [update protocol](/docs/reference/update-protocol/#state-file).
+
+## Offline tooling fields (0.4)
+
+| Field | Meaning |
+|---|---|
+| `ota.channel` | Compiled host channel, default `production`, letters/digits/underscore/hyphen. Codegen emits `valenceOtaChannel` and `valenceConfig.channel`. Change before a host build. |
+| `seedSchemas` | Extra declared read-only seed schemas, for example `{ "plants": [1, 2] }`. Current `data` pairs are implicit. Buckets must exist in `data` and cannot be writable. |
+| `nativeValue` | Distinct declarations from `offline`, `notifications`, `widget`, `share`, `haptics`, `biometric`. Doctor needs at least two and still warns that device behavior is unverified. |
+
+[Offline tooling](/docs/guides/offline-tooling/) documents seed filenames and doctor evidence.

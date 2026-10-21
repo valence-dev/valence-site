@@ -1,0 +1,91 @@
+---
+title: Offline tooling
+description: Batch reads, pending sync operations, multiple seed schemas, channels, partial handlers and mechanical diagnostics in 0.4.
+sidebar:
+  order: 5
+---
+
+## Read a set of keys
+
+After generating a schema containing the schema-3 built-ins:
+
+```ts
+import { call, connect, has } from './valence/bridge.g';
+
+await connect();
+if (has('data.getMany')) {
+  const rows = await call('data.getMany', {
+    bucket: 'plants', keys: ['fern', 'oak', 'fern'],
+  });
+}
+```
+
+The host reads the active bundle's schema and returns live `Row` objects in first-requested order, with duplicates removed. Missing keys and tombstones are omitted. Empty keys return an empty list. More than 500 input keys returns `E_PARAMS`; split larger reads into batches. A batch crosses the bridge once. The test-app emulator measured roughly 15 ms per individual round trip; that is an observation, not a performance guarantee.
+
+## Show pending sync operations
+
+```ts
+if (has('sync.status')) {
+  const status = await call('sync.status');
+  // status.pending includes deletes and repeated edits to the same key.
+  // status.lastSyncedAt is epoch milliseconds, or null before a full success.
+}
+```
+
+This reads local data without starting sync. `pending` counts operations rather than distinct dirty keys, so counting negative-usn rows is no longer needed. `offline` describes transport failure on the last attempted sync, and is false before an attempt. It does not claim current connectivity. A busy run leaves the observations alone. Only a successful unscoped run advances the persisted `lastSyncedAt`; a scoped run can update `offline` but cannot declare all buckets fresh.
+
+`sync.now` also returns optional nullable `pending`. Treat absence as unknown when an older host replies. These new fields and methods require updating the schema and regenerating; upgrading the package alone does not add them to an existing app's IDL. Guard schema-3 methods on older hosts with `has()`.
+
+## Seed more than one schema
+
+```json
+{
+  "data": { "plants": 2 },
+  "seedSchemas": { "plants": [1] }
+}
+```
+
+Put `{ "schema": 1, "rows": [...] }` in `plants.v1.json` and the schema-2 payload in `plants.v2.json`. Run `node valence/valence.mjs seed --from seed`. Both pairs land in one database. Legacy `plants.json` still works. Current `data` pairs are implicitly declared; `seedSchemas` adds versions for read-only buckets already in `data`. Filename and payload versions must match. Duplicate pairs and undeclared versions fail while preserving the old seed. An old pair alone warns that the current pair is missing.
+
+The seed does not mark a pair synced for the OTA data gate. The host still needs the server pull required by the update protocol. Garbage collection follows bundle requirements and never deletes a writable pair.
+
+## Choose a channel and bridge floor
+
+Set `"ota": { "base": "https://ota.example.com", "channel": "beta" }` before codegen and the host build. Channel names use letters, digits, `_` and `-`; the default is `production`. Codegen emits `valenceOtaChannel` and wires it into `valenceConfig.channel`. The updater reads `channels/beta.json`. Publish the pointer with `pointer --channel beta`; bundles themselves remain channel-neutral.
+
+OTA bundles default `requires.bridge` to the last recorded store schema version. Before any store baseline, they use the current schema. Built-in/store builds use the current schema, and `--requires-bridge N` overrides either. Newer calls need `has()` guards; the build warning names them. If users still have a store build older than the newest recorded one, explicitly pin that older bridge version.
+
+## Partial handler test doubles
+
+```dart
+class FakeHandlers with BridgeHandlersDefaults {
+  @override
+  Future<void> appReady() async {}
+}
+```
+
+Every other generated handler throws `E_UNSUPPORTED` through normal dispatch. Nullable generated constructor fields are optional named parameters. Use these defaults deliberately for tests or partial hosts. Production handlers extend `ValenceBuiltins` and implement app-specific methods; applying the defaults mixin over that base would replace working runtime delegations.
+
+## Mechanical doctor
+
+```sh
+node valence/valence.mjs doctor
+node valence/valence.mjs doctor --tests
+```
+
+The vendored CLI checks generated freshness, store baseline, stack-report presence, declared native value, built-in signature/files and compatibility, seed coverage and resolved Flutter dependencies. The wizard's doctor includes these checks plus installation, signing-key presence and attributes checks. Missing resolution evidence is WARN; failed dependency inspection after resolution is FAIL. It reports the temporary device-tested `path_provider_android` pre-JNI range >=2.2.17 <2.3.0 (resolving 2.2.23) (checked 2026-10-21), rather than claiming that every newer version is broken.
+
+Declare at least two distinct capabilities under `nativeValue`: `offline`, `notifications`, `widget`, `share`, `haptics`, `biometric`. This is a declaration, so the row still warns that native setup and device evidence need review.
+
+Map app tests in `.valence/test-matrix.json`:
+
+```json
+{
+  "bridge": ["test/wiring_test.dart"],
+  "integration": ["integration_test/offline_test.dart"]
+}
+```
+
+Stable IDs are `bridge`, `loopback`, `updater`, `store-sync`, `integration`; every ID gets a row. Paths are relative to the Flutter host and must name existing `test/` or `integration_test/` Dart test files. Package invariants belong to the package suite; app mappings point to app wiring and device evidence. A mapping is an evidence pointer, not proof that its assertions cover every contract clause.
+
+`--tests` executes mapped unit tests. Integration files stay WARN until a separate emulator/device run supplies evidence. Missing or unexecuted checks are WARN, executed failures are FAIL, and any FAIL exits nonzero. A passing doctor cannot establish store compliance or device behavior. Android is tested; iOS remains experimental and untested.

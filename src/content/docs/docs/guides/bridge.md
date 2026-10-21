@@ -186,3 +186,7 @@ methods are where you still have to think about this: validate at the boundary, 
 with a code from `BridgeErrorCode` rather than a bare exception.
 
 The wire format is in the [bridge protocol reference](/docs/reference/bridge-protocol/).
+
+## Batch reads, status and partial test handlers
+
+Schema 3 adds `data.getMany` (max 500 input keys) and network-free `sync.status`; guard them with `has()`. `SyncResult.pending` is optional for older hosts. Test doubles can use `class Fake with BridgeHandlersDefaults` and override just the methods under test; all others fail with `E_UNSUPPORTED`. Production handlers extend `ValenceBuiltins`, preserving runtime policy. [Examples and semantics](/docs/guides/offline-tooling/).

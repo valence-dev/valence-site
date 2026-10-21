@@ -191,3 +191,7 @@ On UI start, on resume, when connectivity returns, when the web app calls `sync.
 - [Testing OTA and sync locally](/docs/guides/local-testing/)
 - [Releasing](/docs/guides/releasing/)
 - [Configuration reference](/docs/reference/config/)
+
+## Batch reads and pending operations
+
+Use `data.getMany` for an index-driven view: one bridge message replaces one per key (roughly 15 ms per round trip in the test-app emulator measurement, not a guarantee). `sync.status` counts outbox operations, including deletes and repeated edits. Its timestamp is the last successful unscoped sync and its offline flag describes the last attempt, not connectivity. Both are schema-3 methods. [Usage and multi-schema seeds](/docs/guides/offline-tooling/).
