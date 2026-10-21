@@ -14,15 +14,15 @@ SQLite and sync through an adapter that translates your API into Valence's proto
 Add only API origins you control to `valence/valence.config.json`:
 
 ```json
-{ "web": { "connect": ["https://api.example.com"] } }
+{ "http": { "origins": ["https://api.example.com"] } }
 ```
 
-Merge this into the existing `web` object. Regenerate with `node valence/valence.mjs codegen`, then
+Merge this into the existing config. Regenerate with `node valence/valence.mjs codegen`, then
 ship a **new store build**. This list compiles into `ValenceConfig.httpOrigins`; changing only
 an OTA bundle's CSP cannot authorize a new native HTTP destination. Empty means deny all, and
 `sync.base` does not implicitly grant access. Use exact origins: no paths, credentials or wildcards.
 
-`http.request` is new at `since: 4`; version 3 is reserved for the offline-tooling additions.
+`http.request` is new at `since: 4`; version 3 includes data.getMany and sync.status.
 Existing apps add the method and type below to their schema at a `since` above their shipped
 version (raise the schema version to match), regenerate, and ship a host. Preserve all older entries.
 
@@ -116,4 +116,4 @@ a paged snapshot and bounded push design. These are application backend decision
 
 A POST can succeed on the server while the page receives `E_TOO_LARGE` or `E_INTERNAL`, for example when reading a response fails after the server writes. Use server-enforced idempotency keys for retried writes. JSON escaping can expand a 64 KiB text response beyond the 256 KiB bridge cap. HEAD, 204 and 304 ignore representation Content-Length during the pre-check; actual streamed bytes remain bounded.
 
-Keep browser-only maps and analytics in `web.connect`. They do not receive the host token. Only the separate `http.origins` list grants native requests and token trust.
+Keep browser-only maps and analytics in `http.origins`. They do not receive the host token. Only the separate `http.origins` list grants native requests and token trust.
