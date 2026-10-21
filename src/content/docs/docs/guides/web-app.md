@@ -159,3 +159,5 @@ Because one build serves both, you ship the website and the app UI from the same
 
 - Define your own native methods in the [bridge guide](/docs/guides/bridge/).
 - Read and write data with the [data and sync guide](/docs/guides/data-and-sync/).
+
+For system bars, large text, dark mode and semantic HTML, follow [Safe areas and accessibility](/docs/guides/accessibility/). Use a device-width viewport, inset CSS variables and flexible text layouts.

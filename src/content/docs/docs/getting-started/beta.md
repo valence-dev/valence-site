@@ -43,3 +43,7 @@ If you ship with Valence during the beta, start every release at a small rollout
 ## Existing APIs in 0.4
 
 [Your own backend](/docs/guides/your-backend/) documents `http.request` (since 4; version 3 provides batch reads and sync status), its generated `HttpResponse {status, headers, body}`, and the reference REST sync adapter. Regenerate and ship a store build for the new method and compiled `http.origins` origins; guard calls on older hosts with `has()`. The host attaches the R1 token, returns redirects without following them, caps UTF-8 bodies at 64 KiB and headers at 16 KiB, and applies a 20-second deadline. An authenticated 401 also emits `auth.expired` once per request. Native HTTP is online RPC; offline records still need SQLite and the sync protocol. Android is tested; iOS is experimental and untested.
+
+## Adaptive UI
+
+The 0.4 host publishes safe-area CSS variables and follows Android system text size. Schema 5 adds app.appearance; optional AppInfo.fontScale can be added without changing old fields. Existing pages need inset padding and flexible text sizing. [Setup and accessibility checks](/docs/guides/accessibility/). iOS remains experimental and untested.

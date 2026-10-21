@@ -69,3 +69,5 @@ The docs restate the Valence spec (`contracts.md` in the code repo) in a friendl
 ## License
 
 MIT, see `LICENSE`. It covers the code and the docs. It does not grant any right to the Valence name, logo or mascot (`brand/`, `public/assets/`): those are © 2026 Bishal Pahari, all rights reserved. The fonts are under the SIL Open Font License, see `src/fonts/OFL.txt`.
+
+Safe-area variables, Android text zoom, schema-5 app.appearance and semantic-HTML checks are documented at /docs/guides/accessibility/. iOS root-font scaling remains experimental and untested.
