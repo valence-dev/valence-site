@@ -303,3 +303,7 @@ cannot consume a trial.
 [Your own backend](/docs/guides/your-backend/) documents `http.request` (since 4; version 3 provides batch reads and sync status), its generated `HttpResponse {status, headers, body}`, and the reference REST sync adapter. Regenerate and ship a store build for the new method and compiled `http.origins` origins; guard calls on older hosts with `has()`. The host attaches the R1 token, returns redirects without following them, caps UTF-8 bodies at 64 KiB and headers at 16 KiB, and applies a 20-second deadline. An authenticated 401 also emits `auth.expired` once per request. Native HTTP is online RPC; offline records still need SQLite and the sync protocol. Android is tested; iOS is experimental and untested.
 
 The database-version-2 upgrade preserves existing queued operations and gives them a durable insertion ordinal. Pull progress is separate from completed pairs, and updater step 7 retains the sync lease until pending publication finishes. See [complete pulls and ordered writes](/docs/guides/data-and-sync/#complete-pulls-and-ordered-writes).
+
+## Live development
+
+[Live development inside the host](/docs/guides/development/) connects a debug build to a Vite-compatible server with the ordinary native bridge and HMR. Profile/release builds exclude the proxy. Use a separate development app id and test accounts. Signed OTA and offline checks run without the dev define.

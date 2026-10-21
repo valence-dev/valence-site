@@ -35,6 +35,7 @@ export default defineConfig({
             'docs/guides/web-app',
             'docs/guides/bridge',
             'docs/guides/host',
+            'docs/guides/development',
             'docs/guides/data-and-sync',
             'docs/guides/offline-tooling',
             'docs/guides/auth',

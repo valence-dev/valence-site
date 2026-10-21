@@ -29,6 +29,8 @@ export const GET: APIRoute = async () => {
     '',
     'Sync correctness: pull cursors follow returned rows, never push echoes or a later server-head max. Fresh pairs satisfy OTA activation only after complete paginated or static pulls. Database version 2 preserves queued ids and payloads with durable insertion order. Step 7 waits up to five seconds for the lease and retains it through pending publication; GC protects in-flight publications and retries stale snapshots.',
     '',
+    'Live development: valence dev --web-dir web starts a Vite-compatible server and prints the Flutter debug VALENCE_DEV_URL command. A debug-only loopback proxy injects the nonce and carries HMR WebSockets. Profile/release exclude the proxy even if the define is supplied. Use a separate development app id and test accounts. Workers and subframes are blocked; native/schema changes need a rebuild. OTA validation runs without the dev define.',
+    '',
     '## Getting started',
     ...section('docs/getting-started/'),
     '',
