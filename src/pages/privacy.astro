@@ -1,6 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
-import { AUTHOR, CONTACT_EMAIL, DOCS_REPO, GA_ID, REPO } from '../site.config.mjs';
+import { AUTHOR, CONTACT_EMAIL, GA_ID, REPO } from '../site.config.mjs';
 
 const updated = '16 October 2026';
 const analytics = GA_ID !== '';
@@ -35,7 +35,7 @@ const analytics = GA_ID !== '';
           </Fragment>
         ) : (
           <Fragment>
-            Questions about this policy can be raised as an issue in the <a class="link" href={`${DOCS_REPO}/issues`}>website repository</a>.
+            Questions about this policy can be raised as an issue in the <a class="link" href={`${REPO}/issues`}>Valence repository</a>.
           </Fragment>
         )}
       </p>
@@ -96,8 +96,7 @@ const analytics = GA_ID !== '';
 
       <h2>Changes</h2>
       <p>
-        When this policy changes, the date above changes with it. The history is public in the{' '}
-        <a class="link" href={`${DOCS_REPO}/commits/main/src/pages/privacy.astro`}>website repository</a>. For the software itself, see the{' '}
+        When this policy changes, the date above changes with it. For the software itself, see the{' '}
         <a class="link" href={REPO}>Valence repository</a>.
       </p>
       <p><a class="link" href="/">Back to the home page</a> · <a class="link" href="/docs/">Read the docs</a></p>
