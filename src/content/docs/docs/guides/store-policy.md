@@ -59,6 +59,12 @@ Read together: Apple's agreement allows downloaded interpreted code and Google e
 
 Apple guideline 4.2 asks for features, content and UI that go beyond a repackaged website. The host must add real native value. Ship at least two of: an offline-first cold start, local notifications, a home-screen widget, native share and haptics, or a biometric lock. The reviewer agent checks this during `/valence init` and `/valence doctor`.
 
+**Two things about those capabilities are worth knowing before you design around them.**
+
+**They are as fresh as your last app launch.** A background sync cannot reach the WebView, and your page owns the data model and the wording — so a background run can pull a fresh week into SQLite and then do nothing with it. It cannot extend a reminder queue past what the last launch scheduled, and it cannot refresh a widget's snapshot. A reminder set once and left alone runs dry; a widget goes stale. Re-arm on every launch and on every `sync.changed`, schedule as far ahead as your data allows rather than as far as the screen shows, and be honest in the UI about what "last updated" means. A host-side template that a background run could fill is the obvious fix, and it is not in 0.4.
+
+**Native state outlives your bundle.** An over-the-air release can change every line of your product *except* what a native plugin has already written: scheduled notifications and their ids, widget storage, granted permissions. The sharp edge is identifiers — change how you derive a notification id between two releases and the old ones become unreachable, while a reboot or an app update faithfully restores both sets, so the user gets every reminder twice a day at a time they never chose. Cancel by difference: ask the plugin what is pending and cancel every id that is neither in the set you are about to schedule nor already on screen. Treat an id scheme like a database schema, not like a constant.
+
 ## What to put on the privacy forms
 
 You cannot submit without answering Apple's App Privacy questionnaire and Google Play's Data safety form, and a Valence app's shape is not obvious to answer. Three answers are the same for every Valence app:
