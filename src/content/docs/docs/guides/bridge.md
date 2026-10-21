@@ -193,3 +193,7 @@ The wire format is in the [bridge protocol reference](/docs/reference/bridge-pro
 ## Batch reads, status and partial test handlers
 
 Schema 3 adds `data.getMany` (max 500 input keys) and network-free `sync.status`; guard them with `has()`. `SyncResult.pending` is optional for older hosts. Test doubles can use `class Fake with BridgeHandlersDefaults` and override just the methods under test; all others fail with `E_UNSUPPORTED`. Production handlers extend `ValenceBuiltins`, preserving runtime policy. [Examples and semantics](/docs/guides/offline-tooling/).
+
+## Remote push
+
+Remote push is opt-in in schema 5: `push.token`, passive/explicit `push.permission`, consuming `push.initial`, `push.received`, `push.tapped` and `push.tokenChanged`. Firebase runs only in configured hosts; exact data-only sync hints use the existing native sync without touching OTA state. Android notification images use FCM background display; foreground messages reach the page. **Device validation is blocked: needs Firebase project. iOS/APNs is experimental and untested.** See [Remote push](/docs/guides/remote-push/) for the required native setup, top-level background callback, images and test checklist.
