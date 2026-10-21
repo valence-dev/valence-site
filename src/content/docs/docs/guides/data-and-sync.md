@@ -16,7 +16,7 @@ CREATE TABLE kv (bucket TEXT NOT NULL, schema INTEGER NOT NULL, key TEXT NOT NUL
                  usn INTEGER NOT NULL, deleted INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (bucket, schema, key)) WITHOUT ROWID;
 CREATE TABLE bucket (name TEXT NOT NULL, schema INTEGER NOT NULL, max_usn INTEGER NOT NULL, synced_at INTEGER,
                      PRIMARY KEY (name, schema));
-CREATE TABLE outbox (id TEXT PRIMARY KEY, bucket TEXT NOT NULL, key TEXT NOT NULL, value TEXT,
+CREATE TABLE outbox (ordinal INTEGER PRIMARY KEY AUTOINCREMENT, id TEXT NOT NULL UNIQUE, bucket TEXT NOT NULL, key TEXT NOT NULL, value TEXT,
                      deleted INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL);
 CREATE TABLE prefs (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 ```
@@ -198,3 +198,13 @@ On UI start, on resume, when connectivity returns, when the web app calls `sync.
 ## Batch reads and pending operations
 
 Use `data.getMany` for an index-driven view: one bridge message replaces one per key (roughly 15 ms per round trip in the test-app emulator measurement, not a guarantee). `sync.status` counts outbox operations, including deletes and repeated edits. Its timestamp is the last successful unscoped sync and its offline flag describes the last attempt, not connectivity. Both are schema-3 methods. [Usage and multi-schema seeds](/docs/guides/offline-tooling/).
+
+## Complete pulls and ordered writes
+
+The pull cursor advances to the last returned row, even when response `max` names a later server head. A push echo updates its row and clears acknowledged operations; it never advances the pull cursor. This keeps changes from other devices reachable.
+
+A fresh pair becomes eligible for OTA activation only after a valid final page or every selected static chunk. A network failure, HTTP error, malformed page, non-progressing page or byte-budget stop preserves page progress without claiming completion. The next check resumes from that progress. Previously completed pairs keep their completion history during incremental refreshes.
+
+Outbox operations use a durable insertion ordinal rather than timestamps and random IDs. The database-version-2 upgrade copies legacy pending operations in their stored insertion order and preserves their ids, payloads and deletes. New writes keep that order even after a clock change or VACUUM. User data and bucket cursors stay in place.
+
+These fixes prevent new cursor omissions. If an older host already skipped records and stored a later cursor, republish the affected records with higher USNs or provide a new read-only schema. Deleting the device database would also discard unsent user edits.

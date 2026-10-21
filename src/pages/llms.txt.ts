@@ -27,6 +27,8 @@ export const GET: APIRoute = async () => {
     'Native HTTP (since 4, following schema-3 batch reads and sync status): http.request calls only exact http.origins origins compiled into the host; adding an origin needs codegen and a store build. The host attaches the stored token, never follows redirects, bounds text bodies and headers, and emits auth.expired for authenticated 401s. Online RPC does not sync records: the Your own backend guide links a dependency-free REST-to-sync adapter with durable USNs, tombstones, pagination and idempotent pushes.',
     'Schema 3 adds data.getMany (500 input keys) and network-free sync.status (outbox operations including deletes, last successful unscoped timestamp, last-attempt offline flag). SyncResult.pending is optional on older hosts. OTA requires.bridge defaults to the recorded store baseline. ota.channel selects the compiled host channel. seedSchemas declares extra seed versions. Generated BridgeHandlersDefaults is opt-in for partial test handlers. The vendored doctor --tests reports missing evidence as WARN and runs mapped unit tests.',
     '',
+    'Sync correctness: pull cursors follow returned rows, never push echoes or a later server-head max. Fresh pairs satisfy OTA activation only after complete paginated or static pulls. Database version 2 preserves queued ids and payloads with durable insertion order. Step 7 waits up to five seconds for the lease and retains it through pending publication; GC protects in-flight publications and retries stale snapshots.',
+    '',
     '## Getting started',
     ...section('docs/getting-started/'),
     '',
