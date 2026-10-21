@@ -20,7 +20,7 @@ These follow an additive-only rule: fields and methods can be added, but an exis
 
 - **CLI commands and flags** of `valence.mjs` and the `create-valence` wizard.
 - **Config fields** in `valence.config.json`, beyond the ones documented today.
-- **How the Flutter host is delivered.** Today `/valence init` generates the host runtime into your app against the spec. The plan is to move it into a `valence` pub package and `client.ts` into an `@valence/bridge` npm package. Expect a migration step when that happens.
+- **How the Flutter host is delivered.** Today `/valence init` generates the host runtime into your app against the spec. The plan is to move it into a `valence` pub package and `client.ts` into an `@getvalence/bridge` npm package. That move is done and ships in 0.4, with a migration guide.
 - **The docs**, as real apps find gaps.
 
 ## Not proven yet
@@ -29,6 +29,26 @@ These follow an additive-only rule: fields and methods can be added, but an exis
 - **App review.** The store rules Valence follows are quoted in the [store policy guide](/docs/guides/store-policy/), but reviewers judge each app. No tool can promise approval.
 
 If you ship with Valence during the beta, start every release at a small rollout, and keep a store build ready as your fallback plan.
+
+## What's coming in 0.4
+
+0.4 is being built now and will be the first public beta, aimed at November 2026. It ships only once four reference apps have been built on it end to end.
+
+- **Packages instead of generated code:** the host becomes the `valence` package on pub.dev and the web client becomes `@getvalence/bridge` on npm, so a fix reaches every app with an update.
+- **Fixes found by building real apps,** including automatic rollback, data upgrades and the Android back gesture.
+- **Native features built in:**
+  - local and remote push notifications (FCM);
+  - deep links and App Links;
+  - permissions;
+  - secure storage with bring-your-own-token login;
+  - lifecycle and connectivity events;
+  - state restoration;
+  - safe areas and accessibility;
+  - hot reload during development;
+  - a plugin API for your own native code.
+- **Android first.** iOS stays experimental until it has been tested on real hardware.
+
+After 0.4: **Valence Playground**, a ready-made Android app that runs your signed web bundle, so you can try Valence on a phone without installing Flutter.
 
 ## Report a problem
 
