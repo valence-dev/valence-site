@@ -103,7 +103,7 @@ GET {SYNC_BASE}/{bucket}?since={max_usn}&schema={n}&limit=500
 - Rows whose key has pending outbox entries are skipped: the local write wins until the server acknowledges it.
 - **A correction to bundled data is just a row with a higher `usn`.** There is no separate patch system.
 
-Private buckets send `Authorization: Bearer <token>`.
+Writable buckets send `Authorization: Bearer <token>`, from the token the page gave the host with `auth.setToken` — public read-only buckets send no header at all, so a CDN can serve them. A 401 fires `auth.expired` and makes the run report `reason: "unauthorized"`. See [Login and secrets](/docs/guides/auth/).
 
 ### No backend: static chunks
 
@@ -184,7 +184,7 @@ To change a read-only bucket's shape: bump its number in `data`, publish the new
 
 On UI start, on resume, when connectivity returns, when the web app calls `sync.now`, and periodically in the background. The background isolate shares the UI's database handle, so both go through one store instance and neither closes it (see [the model](#the-model)). Only **one sync runs at a time**, across the UI and background isolates. The lease below serialises *syncs*; it says nothing about database lifetimes. A lease row in `prefs` guards it: it is held for at most 2 minutes, renewed after every applied page, and a lease timestamp in the future counts as expired. A lease recorded by **another process** is expired too, whatever its timestamp says — the lease only ever separates isolates of one process, so a foreign owner means a launch that crashed or was force-stopped, and waiting out its two minutes would block every sync of the launch that replaced it.
 
-**`sync.now` tells you whether the run happened at all.** `SyncResult.reason` is `"busy"` when the lease blocked it, `"offline"` when it ran and could not reach the server, and `"ok"` otherwise. Without it, "I was not allowed to try" and "you are already up to date" are both `{changed: 0, offline: false}` — so a freshness indicator shows a confident "up to date" over stale data, and a page that retries on an empty result cannot tell there is anything to retry. Use `reason` for the indicator and keep `offline` for what it always meant. On resume, the host compares each bucket's `max_usn` with what the page last saw and emits `sync.changed` for the buckets that moved.
+**`sync.now` tells you whether the run happened at all.** `SyncResult.reason` is `"busy"` when the lease blocked it, `"offline"` when it ran and could not reach the server, `"unauthorized"` when the server rejected the bearer token, and `"ok"` otherwise. It is an **open set**: compare against `"ok"` and treat anything else as stale, rather than listing the failures you know about, because a later version may add a value. Without it, "I was not allowed to try" and "you are already up to date" are both `{changed: 0, offline: false}` — so a freshness indicator shows a confident "up to date" over stale data, and a page that retries on an empty result cannot tell there is anything to retry. Use `reason` for the indicator and keep `offline` for what it always meant. On resume, the host compares each bucket's `max_usn` with what the page last saw and emits `sync.changed` for the buckets that moved.
 
 ## Next
 

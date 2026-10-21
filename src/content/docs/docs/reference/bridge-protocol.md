@@ -65,7 +65,7 @@ If a host method does take bytes, validate in this order, because the page is un
 - Scripts sent to the page are built only by generated helpers that use `jsonEncode`. Raw strings are never concatenated into a script.
 - **Awkward characters round-trip, but not by escaping them.** `jsonEncode` emits a raw U+2028 (line separator) inside the string literal it builds, and that is safe because **ES2019 made U+2028 and U+2029 legal inside string literals**. The guarantee is therefore a floor on the WebView's JavaScript engine, not an escaping step: iOS 13+ / WKWebView and Chrome 66+ / Android System WebView all qualify, which is well below the versions `webview_flutter` needs anyway. Audit the payload as round-tripping, not as escaped.
 - `open.external` accepts only `https:`, `mailto:` and `tel:` URLs. It rejects `javascript:` and `file:`.
-- The `valence.` prefix is reserved for the host. `prefs.get` and `prefs.set` reject `valence.*` keys.
+- The `valence.` prefix is reserved for the host. `prefs.get`, `prefs.set`, `secure.get`, `secure.set` and `secure.delete` all reject `valence.*` keys. That is also what makes the stored bearer token unreadable by the page: it lives at `valence.auth.token`, so `secure.get` refuses it. See [Login and secrets](/docs/guides/auth/).
 
 ## Events
 
@@ -76,6 +76,7 @@ Events travel from the host to the page. The built-in ones:
 | `sync.changed` | `{ "buckets": string[] }` | A sync moved one or more buckets |
 | `bundle.updateReady` | `{ "seq": int }` | An urgent bundle is pending |
 | `app.resumed` | `{}` | The app returned to the foreground |
+| `auth.expired` | `{}` | A sync request carrying the bearer token came back 401. Once per sync run |
 
 Background syncs cannot reach the WebView, so on resume the host compares each bucket's `max_usn` with the last value it sent and emits `sync.changed` for the ones that moved.
 

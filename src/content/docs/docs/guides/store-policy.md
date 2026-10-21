@@ -2,7 +2,7 @@
 title: Store policy guide
 description: What Apple and Google allow for downloaded JavaScript in a WebView, the rejection traps to avoid, and the rules Valence enforces on every release.
 sidebar:
-  order: 6
+  order: 7
 ---
 
 Shipping UI over the air is allowed on both stores, within limits. This page quotes the policy text (Apple's agreement retrieved 2026-10-14, the rest 2026-10-16), lists the common rejection traps, and shows which checks Valence runs for you. It is not legal advice. Policies change, so check the current text before you submit.

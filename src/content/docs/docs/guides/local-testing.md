@@ -2,7 +2,7 @@
 title: Testing OTA and sync locally
 description: Exercise the update protocol and the sync protocol against servers on your own machine, with adb reverse on Android and localhost on the iOS simulator.
 sidebar:
-  order: 7
+  order: 8
 ---
 
 The [releasing guide](/docs/guides/releasing/) uploads to a real CDN, and the [beta page](/docs/getting-started/beta/) asks you to start every release at a small rollout. Both assume you already trust the update path. This page is how you earn that trust first, with nothing leaving your machine.

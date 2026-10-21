@@ -15,7 +15,7 @@ the part that depends on your schema. That is also why the built-in methods belo
 
 ```json
 {
-  "version": 1,
+  "version": 2,
   "methods": {
     "app.ready":    { "since": 1, "params": {}, "returns": "void" },
     "data.get":     { "since": 1, "params": { "bucket": "string", "key": "string" }, "returns": "json?" },
@@ -48,8 +48,15 @@ working before you write a line.
 | `prefs.set` | `key`, `value?` | `void` |
 | `open.external` | `url` | `void` |
 | `bundle.applyUpdate` | none | `void` |
+| `secure.get` | `key` | `string?` |
+| `secure.set` | `key`, `value` | `void` |
+| `secure.delete` | `key` | `void` |
+| `auth.setToken` | `token?` | `void` |
+| `auth.hasToken` | none | `bool` |
 
-And the events: `sync.changed` (`buckets`), `bundle.updateReady` (`seq`) and `app.resumed`.
+And the events: `sync.changed` (`buckets`), `bundle.updateReady` (`seq`), `app.resumed` and `auth.expired`.
+
+The last five methods and `auth.expired` arrived at schema **version 2**; [Login and secrets](/docs/guides/auth/) covers what they do and how an app on version 1 takes them.
 
 **A built-in may be omitted but not redefined.** An app that never syncs can delete `sync.now` from the
 schema, and `ValenceBuiltins` simply will not have it. An app that keeps the name and changes the params

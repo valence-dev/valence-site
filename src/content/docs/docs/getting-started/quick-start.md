@@ -100,7 +100,7 @@ class AppHandlers extends ValenceBuiltins implements BridgeHandlers {
 ```
 
 `valenceConfig`, `bridgeDispatch`, `BridgeHandlers` and `ValenceBuiltins` all come from `valence codegen`.
-`ValenceBuiltins` already implements `app.*`, `data.*`, `prefs.*`, `sync.*`, `open.external` and
+`ValenceBuiltins` already implements `app.*`, `data.*`, `prefs.*`, `sync.*`, `secure.*`, `auth.*`, `open.external` and
 `bundle.*` by delegating to the package, so the analyzer names exactly what is still yours.
 
 Three things a package cannot write, which the [host guide](/docs/guides/host/) spells out: the asset

@@ -127,7 +127,7 @@ class AppHandlers extends ValenceBuiltins implements BridgeHandlers {
 ```
 
 Delete your implementations of `app.ready`, `app.info`, `data.get`, `data.list`, `data.put`, `sync.now`,
-`prefs.get`, `prefs.set`, `open.external` and `bundle.applyUpdate`. The generated `ValenceBuiltins`
+`prefs.get`, `prefs.set`, `open.external`, `bundle.applyUpdate` and, from 0.4, `secure.*` and `auth.*`. The generated `ValenceBuiltins`
 implements all of them by delegating to the runtime — and **that is where the policy for them lives**: the
 writable-bucket check, the reserved `valence.` prefs keys, the `open.external` scheme allow-list and the
 `data.list` clamp. Keeping your own copies is exactly how those drift.
@@ -199,6 +199,31 @@ If you wrote any part of your own host rather than using the package, also chang
 `Cache-Control: immutable` to `no-cache` with the file's sha256 as an `ETag`. That one is not optional:
 `immutable` means your updates can silently not happen and your rollback cannot tell.
 [Why](/docs/guides/host/#the-local-server).
+
+## Optional: take the 0.4 auth methods
+
+Nothing in the migration requires this, but if your app has a login, 0.4 is the release that gives it
+somewhere to keep a token. Add five methods and one event to `valence/bridge.schema.json`, bump
+`version` to `2`, and run `codegen` again:
+
+```json
+"secure.get":     { "since": 2, "params": { "key": "string" }, "returns": "string?" },
+"secure.set":     { "since": 2, "params": { "key": "string", "value": "string" }, "returns": "void" },
+"secure.delete":  { "since": 2, "params": { "key": "string" }, "returns": "void" },
+"auth.setToken":  { "since": 2, "params": { "token": "string?" }, "returns": "void" },
+"auth.hasToken":  { "since": 2, "params": {}, "returns": "bool" }
+```
+
+```json
+"auth.expired":   { "since": 2, "payload": {} }
+```
+
+They are built-ins, so there is no handler to write — `ValenceBuiltins` delegates them to the package.
+What they do and what they deliberately do not do is [Login and secrets](/docs/guides/auth/).
+
+**The bump has one consequence:** `requires.bridge` follows the schema version, so your next OTA release
+declares `2` and the hosts already in the field stop taking it until your store build lands. If you need
+one more release to reach them, pin it with `valence bundle --requires-bridge 1`.
 
 ## Keeping your database
 

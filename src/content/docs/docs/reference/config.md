@@ -80,6 +80,11 @@ they are code-level choices rather than project configuration: `bundleSizeCap`, 
 `readyTimeout`, `updateInterval`, `pullPageLimit`, `builtinAssetDir`, `seedAsset` and `authToken`. Use
 `valenceConfig.copyWith(...)` at the `Valence.open` call if you need to change one.
 
+`authToken` is the one worth a sentence: leave it unset and the host uses the token the page stored with
+`auth.setToken`, which is what most apps want ([Login and secrets](/docs/guides/auth/)). Set it and your
+callback wins on every request — the escape hatch for a token your Dart code derives rather than
+receives, such as a Firebase ID token.
+
 ### `appId` is not the host's Kotlin package
 
 `appId` becomes the Android `applicationId`. The host's Kotlin package is Flutter's `namespace`, taken from the Flutter project name, so a wizard-built host ends up with `applicationId = com.example.app` and `namespace = com.example.example_host`. That is an ordinary Android arrangement, but plenty of Flutter plugins assume the two match and build class names as `<applicationId>.<ClassName>`.

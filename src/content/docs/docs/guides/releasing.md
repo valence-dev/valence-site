@@ -2,7 +2,7 @@
 title: Releasing guide
 description: Sign a Valence bundle, upload files before the pointer, ramp the rollout from 10% to 100%, and roll back by releasing the last good commit again.
 sidebar:
-  order: 5
+  order: 6
 ---
 
 There are two kinds of release. A **store release** ships the host and the built-in bundle. An **OTA release** ships only a new web bundle: fixes, content and changes to features the reviewed build already has. New features go out with a store release. Most releases are OTA.
