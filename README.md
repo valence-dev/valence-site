@@ -58,6 +58,9 @@ scripts/check-seo.mjs     the build-time SEO check
 
 ## Keeping the docs true
 
+Native extension authors start at [Writing a Valence plugin](src/content/docs/docs/guides/plugins.md):
+schema fragments, the `ValencePlugin` contract, native setup and matching web types.
+
 The docs restate the Valence spec (`contracts.md` in the code repo) in a friendlier order, and the release console on the home page models its update algorithm. When behaviour changes in the code repo, update the matching docs page here in the same sitting. The pages name the spec section they come from.
 
 ## Notes

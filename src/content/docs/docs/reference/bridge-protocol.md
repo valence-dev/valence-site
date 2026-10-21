@@ -5,6 +5,12 @@ sidebar:
   order: 5
 ---
 
+Native [plugins](/docs/guides/plugins/) use this same wire protocol. The generated
+dispatcher checks the nonce and parameters before invoking a registered plugin;
+an unlisted method is `E_UNKNOWN`, a missing plugin is `E_UNSUPPORTED`, and a
+malformed typed result fails decoding with `E_PARAMS`. The built-in `open.external`
+uses this API while preserving its existing scheme restrictions.
+
 You normally never touch this format. `@getvalence/bridge` and the `valence` package speak it for you, through the code `valence codegen` generates. It is documented so you can audit the trust boundary or write a host in another runtime.
 
 ## Messages

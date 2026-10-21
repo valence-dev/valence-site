@@ -25,6 +25,8 @@ export const GET: APIRoute = async () => {
     'Platform support: **Android is tested** — every rule in the spec has been built and run on Android devices and emulators. **iOS is experimental and untested**: its paths (App Groups for the home-screen widget, the backup exclusion, rebinding the loopback port on resume, background sync through BGTaskScheduler) are specified and implemented but have never been run, because there is no Apple hardware on the machines Valence is developed on.',
     '',
     '## Getting started',
+    'Native plugins (contracts §4.5) are store-compiled Dart packages with schema fragments and matching npm types. List fragment paths in config.plugins, run codegen, register ValencePlugin instances in ValenceBuiltins, and follow native setup notes. Namespace conflicts and changes to shipped definitions are rejected. Plugins use the normal nonce, strict decoding and message caps. See /docs/guides/plugins/.',
+    '',
     ...section('docs/getting-started/'),
     '',
     '## Guides',

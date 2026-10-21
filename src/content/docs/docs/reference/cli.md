@@ -5,6 +5,11 @@ sidebar:
   order: 1
 ---
 
+`codegen` and `bundle` resolve config `plugins` before validating the schema.
+`codegen --check` detects fragment edits as stale output; a shipped definition
+cannot be removed or changed through a fragment. See the
+[plugin guide](/docs/guides/plugins/) for packaging and registration.
+
 Valence has two command-line entry points. The **wizard** (`create-valence`) sets up a project and passes any other command through to the **CLI** (`valence.mjs`), which the wizard also copies into your repo so CI needs no install. Both need Node.js 22.13 or later, and the CLI has no dependencies.
 
 ```sh
