@@ -62,6 +62,8 @@ The docs restate the Valence spec (`contracts.md` in the code repo) in a friendl
 
 ## Notes
 
+[Mechanical doctor](src/content/docs/docs/guides/offline-tooling.md#mechanical-doctor) covers bridge and OTA compatibility, database location limits, private-key scanning and connection URL checks. Both CLI entry points fail with a fix; device evidence remains separate.
+
 - **Fonts:** Google Sans and Reddit Mono are self-hosted from `public/fonts/` (the latin, latin-ext and symbols subsets, downloaded from Google Fonts), so visitors never contact Google. The TTFs in `src/fonts/` are only used to render share images at build time. Both families are under the SIL Open Font License; `OFL.txt` sits next to the files.
 - **`npm audit`** reports moderate advisories in build-time dependencies of Starlight (PostCSS selector parsing). They matter when parsing untrusted CSS, which this site does not do. Its suggested fix is a downgrade, so it is not applied; update Starlight when a release addresses them.
 - **Images on the home page** are plain `<img>` tags in `home.html` with explicit sizes and alt text. The mascot files are already small WebP.

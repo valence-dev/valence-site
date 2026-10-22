@@ -70,6 +70,19 @@ Every other generated handler throws `E_UNSUPPORTED` through normal dispatch. Nu
 
 ## Mechanical doctor
 
+Both CLI entry points run the checks in contracts section 7. Every FAIL includes `Fix:` and exits nonzero:
+
+| Check | Failure and fix |
+|---|---|
+| Bridge version | Schema and generated `hostBridgeVersion` disagree. Run codegen and rebuild the host. |
+| Store baseline | Invalid recorded schema or incompatible changes. Restore the committed baseline; do not rebaseline to silence a failure. |
+| Local OTA | Signature/files fail, or `requires.bridge` exceeds the recorded store bridge. Rebuild with `--requires-bridge <store-version>` and `has()` guards, or ship the new host first. Historical local manifests are checked too: archive obsolete releases outside `dist-ota`. |
+| Database directory | `host.database` contains a path or invalid filename. Set the existing file name and regenerate. The row reports `<appSupport>/<name>` as WARN: installed location and legacy adoption require a device check. Doctor never moves or opens the user's database. |
+| Signing keys in Git | A PEM private-key header appears in tracked or non-ignored files, or the configured key directory resolves inside Git, including through a link. Move keys outside Git, remove exposed files from the index, rotate keys and audit history. Contents are withheld. Ignored files and history are outside the scan; unavailable Git is WARN. |
+| Connection origins | `web.connect` contains invalid HTTP(S) URLs, credentials, whitespace or CSP source syntax. URL paths remain supported. `http.origins` uses the stricter exact-origin rule and needs codegen plus a store build when changed; browser permission never grants native token access. |
+
+Missing baseline or OTA evidence is WARN, so a new project can be diagnosed before its first release. A passing static check cannot prove hand-written host wiring reports the generated bridge version; retain the fresh-install device test.
+
 ```sh
 node valence/valence.mjs doctor
 node valence/valence.mjs doctor --tests
