@@ -35,6 +35,7 @@ These are the decisions the tests exercise:
 - Same-origin routes navigate. Reserved host documents and off-origin subframes are refused; external
   main-frame URLs pass through the native scheme allowlist.
 - Bridge dispatch receives the bound server's nonce and its reply reaches the JavaScript channel.
+  The back callback consumes WebView history before asking the OS to close the app.
   Strict decoders and invalid nonce rejection remain covered by their own lower-layer tests.
 - One-shot events flush once and buffer again on reload; lifecycle state is re-derived.
 - A ready trial commits. A foreground timeout counts one failure and reloads current without spending
