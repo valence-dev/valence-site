@@ -149,6 +149,12 @@ const { serving, pending, trial, reason, offered, checkedAt } = await call('bund
 Why an update declined, and what is waiting. It reads state the host already keeps and **never starts a
 network request**, so a page may poll it.
 
+Subscribe to `bundle.updateReady` and reread `bundle.status()` when it arrives. The event fires for
+every verified pending bundle, including non-urgent releases. Its completed status is published and
+the sync lease released before notification, so the read sees `ready` with the offered sequence and
+timestamp. The event offers an update; the page decides when reloading with `bundle.applyUpdate`
+will preserve the user's work.
+
 | Field | Meaning |
 |---|---|
 | `serving` | the seq of the bundle on screen; `0` before one is served |
