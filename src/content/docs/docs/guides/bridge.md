@@ -54,14 +54,15 @@ working before you write a line.
 | `secure.get` | `key` | `string?` |
 | `secure.set` | `key`, `value` | `void` |
 | `secure.delete` | `key` | `void` |
-| `auth.setToken` | `token?` | `void` |
+| `auth.setToken` | `token?`, `account?`, `discardPending?` | `void` |
 | `auth.hasToken` | none | `bool` |
+| `auth.account` | none | `string?` |
 
 And the events: `sync.changed` (`buckets`), `sync.done` (`result`), `bundle.updateReady` (`seq`), `app.resumed`, `app.lifecycle` (`state`), `app.online` (`online`) and `auth.expired`.
 
 `data.getMany` and `sync.status` arrived at version **3**, `http.request` at **4**, `data.count` plus `data.list`’s `after` cursor at **5**, and `app.state`, `bundle.status`, `sync.done`, `app.lifecycle` and `app.online` at **6** — see [Lifecycle, connectivity and updates](/docs/guides/lifecycle/).
 
-The last five methods and `auth.expired` arrived at schema **version 2**; [Login and secrets](/docs/guides/auth/) covers what they do and how an app on version 1 takes them.
+`secure.*`, `auth.setToken`, `auth.hasToken` and `auth.expired` arrived at schema **version 2**; [Login and secrets](/docs/guides/auth/) covers what they do and how an app on version 1 takes them. `auth.account` and `auth.setToken`'s two account params are newer still, at **13** — [Signing users in and out](/docs/guides/accounts/).
 
 **A built-in may be omitted but not redefined.** An app that never syncs can delete `sync.now` from the
 schema, and `ValenceBuiltins` simply will not have it. An app that keeps the name and changes the params
