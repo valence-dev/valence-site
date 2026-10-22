@@ -63,7 +63,7 @@ if (has('app.lifecycle')) on('app.lifecycle', ({ state }) => state === 'backgrou
 else refreshWidgetOnEverySave();
 ```
 
-`has()` gates *names*. A new **parameter** on a method that already existed has no `since` of its own, so gate that on the sibling name that shipped in the same version — see [the bridge guide](/docs/guides/bridge/).
+`has()` gates *names*. A new **parameter** on a method that already existed has no `since` of its own, so gate that on the sibling name that shipped in the same version — see [the bridge guide](/docs/guides/bridge/), which also covers the two things `codegen` now refuses: a grown param without its sibling, and one name declared as both a method and an event (`has()` resolves a name to one answer, so it would report `false` for an event your host does emit).
 
 ### `on(event, handler)`
 

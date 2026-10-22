@@ -100,7 +100,10 @@ refused. Your *own* methods may not grow a param once a store build has recorded
 A grown param lives on a method that already existed, so `has('data.list')` is true on a host that will
 reject `after` with `E_PARAMS`. Gate on the **sibling** that shipped in the same version —
 `has('data.count')` for `after`. A built-in that grows a param always ships alongside a method or an
-event at that version, precisely so that there is a name to gate on.
+event at that version, precisely so that there is a name to gate on — and **`codegen` refuses the param
+without its sibling**, because the sibling *is* the gate. Declare `after` and leave out `data.count` and
+`has('data.count')` is false on every host you will ever ship, including the ones that accept the
+cursor, so a page following this advice never pages at all.
 
 **Not on `app.info().bridge`.** That is your app's *own* schema `version`, which you number yourself —
 not Valence's built-in version. An app with six of its own methods reports `bridge: 6` while its host
