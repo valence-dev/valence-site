@@ -6,7 +6,7 @@ description: Package store-compiled native handlers with a schema fragment, matc
 A plugin is a Dart package that owns native bridge handlers and a schema fragment,
 plus a matching npm package for web types. It is compiled into the store build.
 Adding native code or permissions still needs a store release. This guide follows
-contracts §4.5. Android is tested; iOS is experimental and untested.
+contracts §4.7. Android is tested; iOS is experimental and untested.
 
 ## Install a plugin
 
