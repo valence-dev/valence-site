@@ -40,6 +40,7 @@ working before you write a line.
 |---|---|---|
 | `app.ready` | none | `void` |
 | `app.info` | none | `AppInfo` (`platform`, `host`, `bridge`, `bundle`, `locale`) |
+| `app.state` | none | `AppState` (`lifecycle`, `online`) |
 | `data.get` | `bucket`, `key` | `json?` |
 | `data.list` | `bucket`, `prefix?`, `limit?`, `after?` | `Row[]` |
 | `data.count` | `bucket`, `prefix?` | `int` |
@@ -49,15 +50,16 @@ working before you write a line.
 | `prefs.set` | `key`, `value?` | `void` |
 | `open.external` | `url` | `void` |
 | `bundle.applyUpdate` | none | `void` |
+| `bundle.status` | none | `BundleStatus` (`serving`, `pending`, `trial`, `reason`, `offered`, `checkedAt`) |
 | `secure.get` | `key` | `string?` |
 | `secure.set` | `key`, `value` | `void` |
 | `secure.delete` | `key` | `void` |
 | `auth.setToken` | `token?` | `void` |
 | `auth.hasToken` | none | `bool` |
 
-And the events: `sync.changed` (`buckets`), `bundle.updateReady` (`seq`), `app.resumed` and `auth.expired`.
+And the events: `sync.changed` (`buckets`), `sync.done` (`result`), `bundle.updateReady` (`seq`), `app.resumed`, `app.lifecycle` (`state`), `app.online` (`online`) and `auth.expired`.
 
-`data.getMany` and `sync.status` arrived at version **3**, `http.request` at **4**, and `data.count` plus `data.list`’s `after` cursor at **5**.
+`data.getMany` and `sync.status` arrived at version **3**, `http.request` at **4**, `data.count` plus `data.list`’s `after` cursor at **5**, and `app.state`, `bundle.status`, `sync.done`, `app.lifecycle` and `app.online` at **6** — see [Lifecycle, connectivity and updates](/docs/guides/lifecycle/).
 
 The last five methods and `auth.expired` arrived at schema **version 2**; [Login and secrets](/docs/guides/auth/) covers what they do and how an app on version 1 takes them.
 

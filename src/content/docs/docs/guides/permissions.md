@@ -3,7 +3,7 @@ title: Permissions
 description: Check and request OS permissions through a store-compiled allowlist, handle denial and limited access, and observe settings changes on resume.
 ---
 
-Contracts §4.6. Schema 9 adds `permissions.check`, `permissions.request`,
+Contracts §4.7. Schema 10 adds `permissions.check`, `permissions.request`,
 `permissions.openSettings` and `permissions.changed`. iOS is experimental and untested.
 
 ## Enable only what your app uses
@@ -18,7 +18,7 @@ Run `valence codegen`, add the matching native declarations below, and ship a ne
 store build. Older hosts need the schema additions too; `codegen` does not overwrite
 an existing schema. Copy the three methods, event and `PermissionState` type from
 the starter schema, assigning the next reserved version for your app. The template's
-framework version is 9; your app's version history is independent. Keep older
+framework version is 10; your app's version history is independent. Keep older
 methods unchanged. An empty or absent allowlist denies all kinds. An OTA cannot
 expand it, even when Android already declares a permission for another native feature.
 
