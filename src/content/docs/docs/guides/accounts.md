@@ -30,11 +30,14 @@ When it is a **different** id — or when you sign out — the host does three t
 
 1. **It refuses if the outbox is not empty.** The call throws `E_PENDING` and nothing changes: not the
    token, not the recorded id, not a row.
-2. **It clears every writable bucket:** its rows, its `max_usn` cursor and the whole outbox, in one
-   transaction. Read-only buckets are untouched — they are the same public rows for everybody, and they
-   are what your app shows while nobody is signed in.
-3. **Then it stores the new token.** In that order, so a failure in between leaves a device with no
-   token and no data, which is a login screen, rather than user B's token sitting over user A's rows.
+2. **It clears every writable bucket:** its rows, its `max_usn` cursor, the whole outbox and the
+   host's own freshness record, in one transaction. Read-only buckets are untouched — they are the same
+   public rows for everybody, and they are what your app shows while nobody is signed in.
+3. **Then it stores the new token,** still holding the sync lease it took for the clear. That matters
+   as much as the clear does: a sync starting in the gap would pull the previous account's rows straight
+   back, under the previous account's token, because the host builds the header when it makes the
+   request. Clearing before storing is the safe order the other way too — if the token write fails, the
+   device keeps the old token over no data, and the next attempt is simply another switch.
 
 It also emits [`sync.changed`](/docs/guides/data-and-sync/) for the cleared buckets, so a page that is
 showing the previous user's list redraws instead of waiting for a sync.
@@ -76,6 +79,17 @@ any app a data wipe it did not ask for. The first call that names an id when non
 it and clears nothing, which is what makes the upgrade safe: your current user is signed in on the
 device right now, and wiping there would destroy the data of the person holding the phone.
 
+:::caution[Check your 401 handler before you adopt `account`]
+`null` is the sign-out, and once an id is recorded it deletes local data. If your
+[`auth.expired`](/docs/guides/auth/#when-the-token-expires) handler calls `auth.setToken({token: null})`
+to bounce the user to a login screen, that call becomes a wipe — of the same user, who is about to log
+back in. Leave the token in place and refresh it, which is what the host expects you to do.
+
+An **empty string** is not a sign-out: `auth.setToken({token: ''})` clears the token and nothing else,
+exactly as before. A refresh loop that yields `''` on failure is not evidence that a different person is
+holding the phone.
+:::
+
 So the adoption path for an app that already shipped is simply: start passing `account` on your next
 sign-in, and the switch is armed from then on.
 
@@ -113,6 +127,7 @@ Add them to your schema like any other growth, at the version they arrive in —
   them from their next device; no tombstone is pushed. A "delete my account" feature is your API's.
 - **It does not touch read-only buckets, prefs or secure storage.** Your own
   `secure.set` keys survive a switch — if one of them is user-scoped, clear it yourself when
-  `auth.account()` changes.
+  `auth.account()` changes. A bucket you have since removed from `writable` is not cleared either: the
+  host is only told about the current set. It logs those rows; move them or clear them yourself.
 - **It is not a second user profile.** There is one database and one signed-in user at a time. A device
   that must hold two accounts at once needs the account in your bucket keys, not here.
