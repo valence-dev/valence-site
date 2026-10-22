@@ -40,21 +40,26 @@ working before you write a line.
 |---|---|---|
 | `app.ready` | none | `void` |
 | `app.info` | none | `AppInfo` (`platform`, `host`, `bridge`, `bundle`, `locale`) |
+| `app.state` | none | `AppState` (`lifecycle`, `online`) |
 | `data.get` | `bucket`, `key` | `json?` |
-| `data.list` | `bucket`, `prefix?`, `limit?` | `Row[]` |
+| `data.list` | `bucket`, `prefix?`, `limit?`, `after?` | `Row[]` |
+| `data.count` | `bucket`, `prefix?` | `int` |
 | `data.put` | `bucket`, `key`, `value?` | `void` |
 | `sync.now` | `buckets?` | `SyncResult` (`buckets`, `changed`, `offline`, `reason`) |
 | `prefs.get` | `key` | `string?` |
 | `prefs.set` | `key`, `value?` | `void` |
 | `open.external` | `url` | `void` |
 | `bundle.applyUpdate` | none | `void` |
+| `bundle.status` | none | `BundleStatus` (`serving`, `pending`, `trial`, `reason`, `offered`, `checkedAt`) |
 | `secure.get` | `key` | `string?` |
 | `secure.set` | `key`, `value` | `void` |
 | `secure.delete` | `key` | `void` |
 | `auth.setToken` | `token?` | `void` |
 | `auth.hasToken` | none | `bool` |
 
-And the events: `sync.changed` (`buckets`), `bundle.updateReady` (`seq`), `app.resumed` and `auth.expired`.
+And the events: `sync.changed` (`buckets`), `sync.done` (`result`), `bundle.updateReady` (`seq`), `app.resumed`, `app.lifecycle` (`state`), `app.online` (`online`) and `auth.expired`.
+
+`data.getMany` and `sync.status` arrived at version **3**, `http.request` at **4**, `data.count` plus `data.list`’s `after` cursor at **5**, and `app.state`, `bundle.status`, `sync.done`, `app.lifecycle` and `app.online` at **6** — see [Lifecycle, connectivity and updates](/docs/guides/lifecycle/).
 
 The last five methods and `auth.expired` arrived at schema **version 2**; [Login and secrets](/docs/guides/auth/) covers what they do and how an app on version 1 takes them.
 
@@ -82,6 +87,20 @@ Declaring it at the wrong type is still refused.
 bundle, so an OTA release that reads the new field will land on hosts built before it existed, and those
 hosts do not send it. `string?` makes that the null check it really is. Drop the check only once the store
 build that has the field is the oldest one you support.
+
+**A built-in can grow a *param* the same way.** `data.list` gained `after` in version 5, the key cursor
+that makes a bucket larger than 500 rows readable ([how to page](/docs/guides/data-and-sync/#reading-a-bucket-bigger-than-500-rows)).
+Declare it and the delegation passes it; leave it out and your old three-param `data.list` keeps
+generating code that compiles. It is additive against a method your last `--store` build recorded, so no
+`--rebaseline`. The same narrow rules apply: that param, at that exact type, on that exact built-in — a
+different name, a non-nullable type, the same param on `data.count`, or a change to `since` are all
+refused. Your *own* methods may not grow a param once a store build has recorded them; add `mine.list.v2`.
+
+:::caution[`has()` gates methods, not params]
+A grown param lives on a method that already existed, so `has('data.list')` is true on a host that will
+reject `after` with `E_PARAMS`. Gate on a method that shipped in the same version — `has('data.count')`
+for `after` — or on `app.info().bridge`.
+:::
 
 ### Type language
 
@@ -196,4 +215,4 @@ Schema 3 adds `data.getMany` (max 500 input keys) and network-free `sync.status`
 
 ## Task restoration
 
-Schema 5 adds `state.save({json})` and `state.restore()` for a task-local UI blob (65,536 JSON UTF-8 bytes). ValenceApp restores the local path/query/hash after OS process reclamation. Explicit task closure starts fresh; a different bundle seq clears the snapshot. Save promptly and keep durable records in SQLite. iOS is experimental and untested. [Setup and limits](/docs/guides/state-restoration/).
+Schema 8 adds `state.save({json})` and `state.restore()` for a task-local UI blob (65,536 JSON UTF-8 bytes). ValenceApp restores the local path/query/hash after OS process reclamation. Explicit task closure starts fresh; a different bundle seq clears the snapshot. Save promptly and keep durable records in SQLite. iOS is experimental and untested. [Setup and limits](/docs/guides/state-restoration/).
