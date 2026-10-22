@@ -38,6 +38,7 @@ export const GET: APIRoute = async () => {
     ...section('docs/getting-started/'),
     '',
     '## Guides',
+    'Runtime host widget coverage is documented in Testing the host widget: the real ValenceApp with a stub native WebView, signed bundles, SQLite and a loopback socket. It covers startup/resume, navigation, nonce forwarding, event buffering, ready timing and disposal; it does not replace Android device evidence or verify iOS.',
     ...section('docs/guides/'),
     '',
     '## Reference',

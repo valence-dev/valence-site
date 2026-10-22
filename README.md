@@ -58,6 +58,9 @@ scripts/check-seo.mjs     the build-time SEO check
 
 ## Keeping the docs true
 
+[Testing the host widget](src/content/docs/docs/guides/host-widget-tests.md) explains the runtime's
+stub-WebView coverage and why Android device checks remain separate.
+
 The docs restate the Valence spec (`contracts.md` in the code repo) in a friendlier order, and the release console on the home page models its update algorithm. When behaviour changes in the code repo, update the matching docs page here in the same sitting. The pages name the spec section they come from.
 
 ## Notes

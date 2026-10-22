@@ -1,0 +1,58 @@
+---
+title: Testing the host widget
+description: Run ValenceApp widget tests with a stub native WebView, real signed bundles, SQLite and a loopback server, while keeping device evidence separate.
+sidebar:
+  order: 9
+---
+
+The runtime package owns the host's lifecycle, navigation lock and trial-ready timer. Its
+`test/app_widget_test.dart` pumps the real `ValenceApp`; apps test their own handlers and generated
+wiring instead of copying these tests. This is the host-widget row of contracts §8.
+
+## Run the cases
+
+From `packages/valence` in the Valence source repository:
+
+```sh
+flutter test test/app_widget_test.dart
+```
+
+The command is also included in `flutter test`. Run the full suite and `dart analyze --fatal-infos .`
+before handing off a runtime change.
+
+## What stays real
+
+The fixture verifies signed bundles, opens a temporary SQLite database and binds a loopback socket.
+`test/webview_stub.dart` replaces only the native WebView platform: it captures navigation callbacks,
+page loads, JavaScript channels and scripts. Unsupported operations throw. OTA/sync requests use an
+in-memory HTTP client; connectivity and external URL launches use platform-channel stubs. The fixture
+generates its signing key and restores platform handlers after each case.
+
+These are the decisions the tests exercise:
+
+- Resume during held-open startup updates lifecycle state without running an update check, sync or
+  resumed event. Completing startup starts its normal triggers (I-61).
+- Same-origin routes navigate. Reserved host documents and off-origin subframes are refused; external
+  main-frame URLs pass through the native scheme allowlist.
+- Bridge dispatch receives the bound server's nonce and its reply reaches the JavaScript channel.
+  The back callback consumes WebView history before asking the OS to close the app.
+  Strict decoders and invalid nonce rejection remain covered by their own lower-layer tests.
+- One-shot events flush once and buffer again on reload; lifecycle state is re-derived.
+- A ready trial commits. A foreground timeout counts one failure and reloads current without spending
+  the next UI start's retry. Time in the background counts nothing; late/current ready calls cannot
+  commit a trial.
+- Disposal cancels timers, connectivity and lifecycle triggers, closes the socket and keeps SQLite
+  usable.
+
+## Timing and limits
+
+Production measures foreground time with a Dart `Stopwatch`, which Flutter's fake clock cannot
+advance. Page-start callbacks run through `tester.runAsync` with short configured deadlines and real
+ticker waits. Disposal waits beyond the configured update interval. Do not replace those waits with
+`pump(Duration(...))`: the fake clock could let a broken cancellation pass. File/socket/SQLite work
+drains between frames with bounded polling. The fixture temporarily removes Flutter's default HTTP
+stub so the resume liveness probe reaches the real socket, then restores it.
+
+The stub does not render HTML, execute JavaScript or prove the native WebView's isolation. Keep the
+[Android offline and rollback checks](/docs/guides/local-testing/) as separate evidence. Android is
+tested; **iOS remains experimental and untested**. A passing widget suite does not change that status.
