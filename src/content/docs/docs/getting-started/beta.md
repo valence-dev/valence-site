@@ -44,7 +44,8 @@ If you ship with Valence during the beta, start every release at a small rollout
 
 Bridge version 6 adds `app.lifecycle`, `app.online` and `sync.done` as events, and `app.state` and
 `bundle.status` as methods. All five are additive: an app that never declares them keeps working, and
-`has()` or `app.info().bridge >= 6` is the gate on a store build older than this.
+`has()` is the gate on a store build older than this — `has()` on the name itself, since all five are
+names rather than grown params. Not `app.info().bridge >= 6`: that is your app's own schema version.
 
 Two of them answer a question the page could not previously ask at all. `app.lifecycle` fires on the way
 *out* as well as in, so a page can persist on `background`; `bundle.status` names which of eleven reasons

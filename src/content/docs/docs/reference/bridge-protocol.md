@@ -88,7 +88,7 @@ Events travel from the host to the page. The built-in ones:
 | Event | Payload | When |
 |---|---|---|
 | `sync.changed` | `{ "buckets": string[] }` | A sync moved one or more buckets |
-| `bundle.updateReady` | `{ "seq": int }` | An urgent bundle is pending |
+| `bundle.updateReady` | `{ "seq": int }` | A verified bundle became pending. Every pending bundle, not only an `urgent` one; emitting it is not applying it |
 | `sync.done` | `{ "result": SyncResult }` | Every completed sync run, `changed: 0` included. Since 6 |
 | `app.resumed` | `{}` | The app returned to the foreground |
 | `app.lifecycle` | `{ "state": "foreground" \| "background" \| "inactive" \| "detached" }` | The app changed lifecycle state. Since 6 |
