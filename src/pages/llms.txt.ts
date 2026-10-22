@@ -14,6 +14,8 @@ export const GET: APIRoute = async () => {
   const body = [
     `# ${SITE_NAME}`,
     '',
+    'Both doctor entry points check schema/generated bridge agreement, recorded store baselines, verified local OTA bridge requirements, database file names, PEM signing keys in Git and browser/native connection origins. Failures include a fix and exit nonzero. Database adoption requires device evidence; key scanning excludes ignored files and history. See the mechanical doctor section of Offline tooling.',
+    '',
     `> ${DESCRIPTION}`,
     '',
     'Valence runs a web app inside a small Flutter host. UI changes ship as signed bundles that phones verify, trial and roll back on their own; data lives in native SQLite and syncs by sequence number. Open source, MIT, in beta.',
