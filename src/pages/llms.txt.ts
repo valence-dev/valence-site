@@ -37,7 +37,7 @@ export const GET: APIRoute = async () => {
     '## Getting started',
     ...section('docs/getting-started/'),
     '',
-    'Adaptive layout (contracts §4.6): ValenceApp publishes logical system-bar/cutout insets as --valence-inset-top/right/bottom/left, refreshed on load, rotation, resize and resume. The WebView resizes for the keyboard. Android native textZoom follows system font size; do not double-scale CSS. AppInfo may add fontScale: num?; schema 5 adds app.appearance (darkMode, highContrast, reducedMotion). Subscribe before ready(). Semantic HTML and TalkBack tests belong to each app. iOS root-font scaling is experimental and untested.',
+    'Adaptive layout (contracts §4.7): ValenceApp publishes logical system-bar/cutout insets as --valence-inset-top/right/bottom/left, refreshed on load, rotation, resize and resume. The WebView resizes for the keyboard. Android native textZoom follows system font size; do not double-scale CSS. AppInfo may add fontScale: num?; schema 7 adds app.appearance (darkMode, highContrast, reducedMotion). Subscribe before ready(). Semantic HTML and TalkBack tests belong to each app. iOS root-font scaling is experimental and untested.',
     '',
     '## Guides',
     ...section('docs/guides/'),

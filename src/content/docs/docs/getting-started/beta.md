@@ -59,4 +59,4 @@ See [Lifecycle, connectivity and updates](/docs/guides/lifecycle/).
 
 ## Adaptive UI
 
-The 0.4 host publishes safe-area CSS variables and follows Android system text size. Schema 5 adds app.appearance; optional AppInfo.fontScale can be added without changing old fields. Existing pages need inset padding and flexible text sizing. [Setup and accessibility checks](/docs/guides/accessibility/). iOS remains experimental and untested.
+The 0.4 host publishes safe-area CSS variables and follows Android system text size. Schema 7 adds app.appearance; optional AppInfo.fontScale can be added without changing old fields. Existing pages need inset padding and flexible text sizing. [Setup and accessibility checks](/docs/guides/accessibility/). iOS remains experimental and untested.
