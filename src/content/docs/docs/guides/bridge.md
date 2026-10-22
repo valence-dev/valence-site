@@ -212,3 +212,7 @@ The wire format is in the [bridge protocol reference](/docs/reference/bridge-pro
 ## Batch reads, status and partial test handlers
 
 Schema 3 adds `data.getMany` (max 500 input keys) and network-free `sync.status`; guard them with `has()`. `SyncResult.pending` is optional for older hosts. Test doubles can use `class Fake with BridgeHandlersDefaults` and override just the methods under test; all others fail with `E_UNSUPPORTED`. Production handlers extend `ValenceBuiltins`, preserving runtime policy. [Examples and semantics](/docs/guides/offline-tooling/).
+
+## Share an image
+
+`share.image` (since 14) accepts exactly one of base64 `bytes` (128 KiB decoded) or active signed bundle `path` (5 MiB), plus optional `fileName` and `caption`, and returns `selected`, `dismissed` or `unavailable`. Guard with `has()` and add it through a store build. Selection does not prove delivery. [Image sharing and legacy custom methods](/docs/guides/image-sharing/).

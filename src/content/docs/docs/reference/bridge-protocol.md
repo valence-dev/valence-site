@@ -110,3 +110,7 @@ See the [bridge guide](/docs/guides/bridge/) for how to define your own methods 
 ## Existing APIs in 0.4
 
 [Your own backend](/docs/guides/your-backend/) documents `http.request` (since 4; version 3 provides batch reads and sync status), its generated `HttpResponse {status, headers, body}`, and the reference REST sync adapter. Regenerate and ship a store build for the new method and compiled `http.origins` origins; guard calls on older hosts with `has()`. The host attaches the R1 token, returns redirects without following them, caps UTF-8 bodies at 64 KiB and headers at 16 KiB, and applies a 20-second deadline. An authenticated 401 also emits `auth.expired` once per request. Native HTTP is online RPC; offline records still need SQLite and the sync protocol. Android is tested; iOS is experimental and untested.
+
+## Image sharing (contracts §4.7)
+
+Schema 14 adds `share.image({bytes?: string, path?: string, fileName?: string, caption?: string}): string`. Exactly one source is required. Inline data is canonical padded base64 up to 128 KiB decoded; active-manifest PNG/JPEG files are capped at 5 MiB and rehashed before sharing a copy. The envelope remains capped at 256 KiB. Captions are capped at 4096 UTF-8 bytes; names must be plain leaves with a matching PNG/JPEG extension. Unsafe/off-bundle paths and concurrent calls are denied. Returns `selected`, `dismissed`, or `unavailable`, never a delivery receipt. Pre-14 custom declarations retain their handlers. [Full contract and error cases](/docs/guides/image-sharing/). iOS is experimental and untested.

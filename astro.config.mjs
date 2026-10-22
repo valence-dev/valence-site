@@ -40,6 +40,7 @@ export default defineConfig({
             'docs/guides/auth',
             'docs/guides/lifecycle',
             'docs/guides/your-backend',
+            'docs/guides/image-sharing',
             'docs/guides/releasing',
             'docs/guides/store-policy',
             'docs/guides/local-testing',
