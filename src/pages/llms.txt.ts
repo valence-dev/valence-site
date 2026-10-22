@@ -14,6 +14,8 @@ export const GET: APIRoute = async () => {
   const body = [
     `# ${SITE_NAME}`,
     '',
+    'Both doctor entry points check schema/generated bridge agreement, recorded store baselines, verified local OTA bridge requirements, database file names, PEM signing keys in Git and browser/native connection origins. Failures include a fix and exit nonzero. Database adoption requires device evidence; key scanning excludes ignored files and history. See the mechanical doctor section of Offline tooling.',
+    '',
     `> ${DESCRIPTION}`,
     '',
     'Valence runs a web app inside a small Flutter host. UI changes ship as signed bundles that phones verify, trial and roll back on their own; data lives in native SQLite and syncs by sequence number. Open source, MIT, in beta.',
@@ -40,6 +42,7 @@ export const GET: APIRoute = async () => {
     'Adaptive layout (contracts §4.7): ValenceApp publishes logical system-bar/cutout insets as --valence-inset-top/right/bottom/left, refreshed on load, rotation, resize and resume. The WebView resizes for the keyboard. Android native textZoom follows system font size; do not double-scale CSS. AppInfo may add fontScale: num?; schema 7 adds app.appearance (darkMode, highContrast, reducedMotion). Subscribe before ready(). Semantic HTML and TalkBack tests belong to each app. iOS root-font scaling is experimental and untested.',
     '',
     '## Guides',
+    'Runtime host widget coverage is documented in Testing the host widget: the real ValenceApp with a stub native WebView, signed bundles, SQLite and a loopback socket. It covers startup/resume, navigation, nonce forwarding, event buffering, ready timing and disposal; it does not replace Android device evidence or verify iOS.',
     ...section('docs/guides/'),
     '',
     '## Reference',
