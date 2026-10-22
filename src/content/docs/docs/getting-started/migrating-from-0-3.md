@@ -25,6 +25,11 @@ This is not a reinstall. The SQLite file, the outbox, every bucket's `max_usn`, 
 exactly as your 0.3 host wrote them. A device mid-trial is not re-trialled, a bundle in `bad` stays
 refused, a queued write keeps its original op id, and no bucket re-pulls from zero. The package's test
 suite covers each of those.
+
+Two things to know before you ship it, both covered below: if your 0.3 host put the database in the
+application *documents* directory, the package has to move it — [the directory is
+fixed](#the-directory-is-fixed-and-the-package-moves-a-0-3-database-into-it) — and `sync.status`'s
+`lastSyncedAt` is the one piece of sync state that does **not** carry over.
 :::
 
 ## Before you start
@@ -58,6 +63,28 @@ from your own `pubspec.yaml` **only if nothing else in your app uses them direct
 `workmanager` is not one of them. The package deliberately does not depend on it — it applies the Kotlin
 Gradle Plugin and warns on every Android build — so if you register background sync, keep it, and point
 it at `Valence.backgroundSync(valenceConfig)`.
+
+:::caution[`pub add` can refuse outright, and the error names neither Valence nor the fix]
+If your app uses **`flutter_local_notifications`**, `pub get` fails here over two Linux-only transitive
+packages your Android build never compiles:
+
+```
+Because connectivity_plus >=7.0.0 depends on nm ^0.6.0 which depends on dbus ^0.8.0,
+and flutter_local_notifications depends on flutter_local_notifications_linux ^6.0.0
+which depends on dbus ^0.7.8, version solving failed.
+```
+
+Valence asks for `connectivity_plus` for the "connectivity came back" sync trigger. Resolve the pair and
+pin whichever gives way — both sides are Linux-only, so on Android and iOS the override is inert:
+
+```yaml
+dependency_overrides:
+  dbus: ^0.8.0
+```
+
+Check the live constraints before copying that: [resolving the stack together](/docs/guides/host/#native-value)
+has the longer version, and the versions above are what was current on 2026-10-17.
+:::
 
 ## 3. Delete the generated runtime
 
@@ -118,13 +145,31 @@ Future<void> main() async {
 `lib/valence/handlers.dart` keeps **only the methods your 0.3 `bridge.dart` wrote itself**:
 
 ```dart
+import 'package:flutter/services.dart';
+// BridgeError and BridgeErrorCode come from here, not from bridge.g.dart.
+import 'package:valence/valence.dart';
+
+import 'bridge.g.dart';
+
 class AppHandlers extends ValenceBuiltins implements BridgeHandlers {
   AppHandlers(super.valence);
 
   @override
   Future<void> hapticsTap() async => HapticFeedback.lightImpact();
+
+  @override
+  Future<String> somethingThatCanFail() async {
+    throw BridgeError(BridgeErrorCode.unsupported, 'not on this platform');
+  }
 }
 ```
+
+:::note[`BridgeError` needs the package import]
+0.3 generated `BridgeError` into your `bridge.g.dart`, so every file that threw one already had it. 0.4's
+`bridge.g.dart` imports it from the package without re-exporting it, so those files now fail to compile
+with *"The name 'BridgeError' isn't a class"*. Add `import 'package:valence/valence.dart';` to each one —
+not `package:valence/codegen.dart`, which fails the same way.
+:::
 
 Delete your implementations of `app.ready`, `app.info`, `data.get`, `data.list`, `data.put`, `sync.now`,
 `prefs.get`, `prefs.set`, `open.external`, `bundle.applyUpdate` and, from 0.4, `secure.*` and `auth.*`. The generated `ValenceBuiltins`
@@ -227,8 +272,8 @@ one more release to reach them, pin it with `valence bundle --requires-bridge 1`
 
 ## Keeping your database
 
-The package opens `<appSupport>/valence.db`. If your 0.3 host chose a different file name, say so once in
-`valence/valence.config.json`:
+The package opens `<applicationSupportDirectory>/valence.db`. If your 0.3 host chose a different file
+name, say so once in `valence/valence.config.json`:
 
 ```json
 {
@@ -238,17 +283,63 @@ The package opens `<appSupport>/valence.db`. If your 0.3 host chose a different 
 
 codegen puts it into `valenceConfig.databaseName`, and the package reads your existing rows.
 
-:::caution[Get this right before you ship]
+:::caution[Get the file name right before you ship]
 Pointing at the wrong name does not fail loudly. It creates a new, empty store next to the full one, and
-the app looks like a fresh install to the user. Check the name that is actually on a device:
+the app looks like a fresh install to the user. Check the name that is actually on a device — both
+directories, because 0.3 allowed either (see below):
 
 ```sh
-adb shell run-as <your applicationId> ls files/../app_flutter
+adb shell run-as <your applicationId> ls files
+adb shell run-as <your applicationId> ls app_flutter
 ```
+:::
+
+### The directory is fixed, and the package moves a 0.3 database into it
+
+`host.database` names the **file**. The directory is not configurable, and in 0.4 it is always the
+application support directory.
+
+That matters because 0.3's spec never named a directory — it said only that the database lives outside
+`valence/` — so a 0.3 host could legitimately have used either `path_provider` directory. On Android they
+are different places:
+
+| `path_provider` call | Android path |
+|---|---|
+| `getApplicationSupportDirectory()` — what 0.4 uses | `/data/user/0/<applicationId>/files` |
+| `getApplicationDocumentsDirectory()` | `/data/user/0/<applicationId>/app_flutter` |
+
+**If your 0.3 host used the documents directory, the package moves the database for you** on the first
+0.4 launch, before it opens anything:
+
+- it moves the `-wal` and `-shm` sidecars with it, and the `.db` last — moving the `.db` alone would
+  discard every commit still in the write-ahead log, which for a syncing app is the last sync;
+- it never overwrites a database already in the support directory, so a device that has run 0.4 before is
+  left alone;
+- it logs one line, which is how you confirm it happened:
+
+  ```
+  I flutter : store: moved the 0.3 database to /data/user/0/dev.example.app/files
+              (valence.db, valence.db-wal, valence.db-shm)
+  ```
+
+The package does this rather than your `main()` because it is the only component that knows nothing else
+holds the file open yet. You do not need `legacy_db.dart`-style code of your own.
+
+:::note[Confirm it on a device, not in a unit test]
+Check the row counts your app shows before and after the upgrade on a device carrying real data. Install
+over the top with `adb install -r` — never uninstall first, because the carry-over is the thing you are
+testing.
 :::
 
 ## What does not change
 
+- **`lastSyncedAt` is the exception, and it reads `null` on the first launch.** `sync.status` is new in
+  0.4, so no 0.3 host ever wrote its timestamp. A migrated device therefore reports `lastSyncedAt: null`
+  while holding a complete, current database — and the honest rendering of `null` is "Never synced",
+  under data that is anything but. It self-corrects on the first 0.4 sync, which is usually seconds after
+  launch, and there is no setter to seed it. If your UI shows freshness, treat `null` as *"not known
+  yet"* rather than *"never"*: say nothing instead of saying something false. `pending` and the
+  last-attempt `offline` flag are correct from the first call.
 - **`state.json` stays at `<appSupport>/valence/state.json`** and is read as written. 0.4 adds one field,
   `builtinRefused`; an absent field reads as null, and an older host ignores a field it does not know.
 - **Your CAS files and manifests carry over.** The package re-verifies a manifest on disk before serving
