@@ -49,6 +49,20 @@ On Android a message travels through Binder, whose transaction buffer is about 1
 
 So **`data.list`'s `limit` has a default of 100 and a hard maximum of 500**, clamped by the host rather than trusted from the page. `data.list({ bucket })` over a few thousand rows is precisely that failure.
 
+**`after` is what makes that cap survivable.** Pass the last key of the previous page and the scan resumes strictly after it, so a bucket of any size has a complete read; `key` is the leading column of the primary key, so it stays an index range scan, and paging by key rather than by offset means a concurrent sync cannot shift rows across a page boundary. A cursor key deleted between pages still resumes in the right place. **`data.count(bucket, prefix?)`** reports how many live rows there are without reading any of them. Both arrived in version 5 — see [reading a bucket bigger than 500 rows](/docs/guides/data-and-sync/#reading-a-bucket-bigger-than-500-rows), including why `has('data.list')` cannot gate `after`.
+
+## State the host answers for
+
+Three of the built-ins return state rather than doing work, and neither of the two added in version 6 starts a network request — so a page may poll them.
+
+| Method | Returns | Notes |
+|---|---|---|
+| `app.state` | `AppState { lifecycle, online }` | The current values of `app.lifecycle` and `app.online`. Since 6 |
+| `bundle.status` | `BundleStatus { serving, pending, trial, reason, offered, checkedAt }` | Why the last update check ended as it did. Since 6 |
+| `sync.status` | `SyncStatus { pending, lastSyncedAt, offline }` | Outbox depth and the last attempt. Since 3 |
+
+`BundleStatus.reason` is a closed set, like the error codes above: `idle`, `unconfigured`, `uptodate`, `rollout`, `bad`, `offline`, `rejected`, `toobig`, `waitingForData`, `busy`, `ready`. A page must treat a value it does not recognise as "no update right now" rather than an error, because a newer host can return one that did not exist when the bundle was built. [Lifecycle, connectivity and updates](/docs/guides/lifecycle/) maps each value to the sentence to show.
+
 **The bridge is not the path for bytes.** There is no blob, no file handle and no shared scratch directory, and base64 adds a third again on top of whatever you are sending. Native bytes reach the page over the local server's reserved `/_host/` prefix — see [returning a file to the page](/docs/guides/host/#returning-a-file-to-the-page). Bytes going the other way are regenerated host-side from parameters: the page says what to draw, and the host draws it. There is deliberately no inbound HTTP path, because nothing authenticates HTTP and the port is not a secret.
 
 If a host method does take bytes, validate in this order, because the page is untrusted and a share method is otherwise a way to write attacker-chosen bytes to disk under an attacker-chosen name:
@@ -75,10 +89,21 @@ Events travel from the host to the page. The built-in ones:
 |---|---|---|
 | `sync.changed` | `{ "buckets": string[] }` | A sync moved one or more buckets |
 | `bundle.updateReady` | `{ "seq": int }` | An urgent bundle is pending |
+| `sync.done` | `{ "result": SyncResult }` | Every completed sync run, `changed: 0` included. Since 6 |
 | `app.resumed` | `{}` | The app returned to the foreground |
+| `app.lifecycle` | `{ "state": "foreground" \| "background" \| "inactive" \| "detached" }` | The app changed lifecycle state. Since 6 |
+| `app.online` | `{ "online": bool }` | The OS reported a change in network interfaces — not reachability. Since 6 |
 | `auth.expired` | `{}` | A sync request or native HTTP request carrying the bearer token came back 401. Once per sync run or HTTP request |
 
 Background syncs cannot reach the WebView, so on resume the host compares each bucket's `max_usn` with the last value it sent and emits `sync.changed` for the ones that moved.
+
+**`sync.changed` and `sync.done` are both needed, and they are ordered.** `sync.changed` names the buckets that moved, so it is what a refetch listens to; it says nothing when a run moved nothing, and most runs move nothing. `sync.done` carries the whole result after every run — including the push a `data.put` fires, and the ones blocked by another sync (`busy`) or rejected with a 401 (`unauthorized`) — which is what a freshness line needs. The host emits `sync.changed` first so the data is refetched before the page is told the run finished. The periodic **background** run is the exception and cannot emit either: it has no WebView to reach, so read `sync.status()` on mount rather than assuming nothing synced while you were away.
+
+**`app.lifecycle` emits only changes, and the four states are the host's, not the platform's.** Flutter's `hidden` and `paused` are both `background`: Android delivers both for one backgrounding, and a page counting events would count two. `inactive` is the transient state behind a notification shade or a permission dialog and is *not* backgrounded. `detached` is reported for completeness and usually never arrives, because the engine is tearing down and there may be no WebView left to run the script — persist on `background`, which is the last state with a live page. `app.resumed` still fires and is unchanged.
+
+**`app.lifecycle` and `app.online` are also the only events that are not buffered.** Every other event queues until the entry page has loaded and flushes on `onPageFinished`; these two are state, so a change with no page to receive it is dropped and the page that loads next calls `app.state()`. The host records the change either way.
+
+A schema that declares `sync.done` must also declare the `SyncResult` type. See [Lifecycle, connectivity and updates](/docs/guides/lifecycle/).
 
 See the [bridge guide](/docs/guides/bridge/) for how to define your own methods and events.
 
@@ -86,6 +111,6 @@ See the [bridge guide](/docs/guides/bridge/) for how to define your own methods 
 
 [Your own backend](/docs/guides/your-backend/) documents `http.request` (since 4; version 3 provides batch reads and sync status), its generated `HttpResponse {status, headers, body}`, and the reference REST sync adapter. Regenerate and ship a store build for the new method and compiled `http.origins` origins; guard calls on older hosts with `has()`. The host attaches the R1 token, returns redirects without following them, caps UTF-8 bodies at 64 KiB and headers at 16 KiB, and applies a 20-second deadline. An authenticated 401 also emits `auth.expired` once per request. Native HTTP is online RPC; offline records still need SQLite and the sync protocol. Android is tested; iOS is experimental and untested.
 
-## Link messages (schema 5)
+## Link messages (schema 9)
 
 `link.initial {}` returns `Link?`, where `Link` has `url:string` and `path:string`. It consumes the latest accepted pending startup link once. Afterwards `link.opened {url,path}` reports live intents. The nonce and strict generated decoding apply unchanged. See [deep links](/docs/guides/deep-links/).
