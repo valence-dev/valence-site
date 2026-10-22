@@ -24,6 +24,7 @@ The pages in these docs restate it in a friendlier order and with more explanati
 | §3 Loopback server, port, nonce, resume, platform setup | [Flutter host guide](/docs/guides/host/#the-local-server) |
 | §4.1 Bridge IDL, §4.3 codegen | [Typed bridge guide](/docs/guides/bridge/) |
 | §4.2 Wire protocol | [Bridge protocol](/docs/reference/bridge-protocol/) |
+| §4.4 Secure storage, the bearer token, the account switch | [Login and secrets](/docs/guides/auth/), [Signing users in and out](/docs/guides/accounts/) |
 | §5 Data layer: schema, seed, pull, push, co-versioning, sync triggers | [Data and sync guide](/docs/guides/data-and-sync/) |
 | §6 Native value | [Flutter host guide](/docs/guides/host/#native-value) |
 | §7 Store-policy rules | [Store policy guide](/docs/guides/store-policy/) |
@@ -124,3 +125,5 @@ Each of these has cost someone a day.
 [Your own backend](/docs/guides/your-backend/) documents `http.request` (since 4; version 3 provides batch reads and sync status), its generated `HttpResponse {status, headers, body}`, and the reference REST sync adapter. Regenerate and ship a store build for the new method and compiled `http.origins` origins; guard calls on older hosts with `has()`. The host attaches the R1 token, returns redirects without following them, caps UTF-8 bodies at 64 KiB and headers at 16 KiB, and applies a 20-second deadline. An authenticated 401 also emits `auth.expired` once per request. Native HTTP is online RPC; offline records still need SQLite and the sync protocol. Android is tested; iOS is experimental and untested.
 
 Contracts §4.7 is restated in [Safe areas and accessibility](/docs/guides/accessibility/): edge-to-edge system insets, Android text zoom and schema-7 appearance snapshots.
+
+[Signing users in and out](/docs/guides/accounts/) documents `auth.setToken`'s `account` and `discardPending` params and `auth.account` (since 13). Recording a different account id, or signing out with one recorded, clears every writable bucket's rows, cursor and outbox before the new token is stored, and refuses with `E_PENDING` while the outbox is not empty. A refresh of the same id, a first id with none recorded, and an app that never passes one all clear nothing. Gate the params on `has('auth.account')`: they have no `since` of their own, and an older host rejects them with `E_PARAMS`.

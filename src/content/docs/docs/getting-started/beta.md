@@ -22,7 +22,7 @@ These follow an additive-only rule: fields and methods can be added, but an exis
 - **Config fields** in `valence.config.json`, beyond the ones documented today.
 - **The runtime packages' APIs.** The host is [`valence`](https://pub.dev/packages/valence) and the web client is [`@getvalence/bridge`](https://www.npmjs.com/package/@getvalence/bridge). Their *behaviour* is the spec and is meant to stay stable; the Dart and TypeScript surfaces around it may still gain or rename things in beta. Pin a range and read the changelog before upgrading.
 - **The docs**, as real apps find gaps.
-- **The auth surface.** `auth.setToken`, `auth.hasToken` and `secure.*` are new in 0.4 and no app has run them in production yet. The *shape* — you log the user in, the host carries the token — is settled; the method set may grow (per-request scoping and a biometric gate are both missing).
+- **The auth surface.** `auth.setToken` (with its account switch), `auth.hasToken`, `auth.account` and `secure.*` are new in 0.4 and no app has run them in production yet. The *shape* — you log the user in, the host carries the token — is settled; the method set may grow (per-request scoping and a biometric gate are both missing).
 
 ## Not proven yet
 
