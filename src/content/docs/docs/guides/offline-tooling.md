@@ -34,6 +34,8 @@ if (has('sync.status')) {
 
 This reads local data without starting sync. `pending` counts operations rather than distinct dirty keys, so counting negative-usn rows is no longer needed. `offline` describes transport failure on the last attempted sync, and is false before an attempt. It does not claim current connectivity. A busy run leaves the observations alone. Only a successful unscoped run advances the persisted `lastSyncedAt`; a scoped run can update `offline` but cannot declare all buckets fresh.
 
+**`lastSyncedAt: null` means "not known", not "never".** It is null before this host's first successful sync — including on a device that just migrated from 0.3 with a full database, because no 0.3 host wrote the timestamp. Rendering it as "Never synced" is therefore wrong on exactly the launch where it matters most, under data that is complete and current. Say nothing rather than something false, and let the first sync (usually seconds after launch) fill it in. `pending` and `offline` are correct from the first call.
+
 `sync.now` also returns optional nullable `pending`. Treat absence as unknown when an older host replies. These new fields and methods require updating the schema and regenerating; upgrading the package alone does not add them to an existing app's IDL. Guard schema-3 methods on older hosts with `has()`.
 
 ## Seed more than one schema

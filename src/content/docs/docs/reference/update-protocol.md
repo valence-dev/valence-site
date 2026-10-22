@@ -139,6 +139,26 @@ This is the only transition that runs mid-session: the web app calls it after an
 
 An urgent release must not become a rollback blind spot. The method is reachable only from the page the host is already serving, so it cannot be used to skip a check.
 
+## `bundle.status`
+
+Every stop in the algorithm above is a decision the page cannot otherwise see: `pending` stays null and nothing else moves, so step 2's rollout gate, step 7's data wait and a manifest that failed check 1 are one answer. `bundle.status` (since 6) returns `{ serving, pending, trial, reason, offered, checkedAt }`, where `reason` names the step:
+
+| `reason` | The step |
+|---|---|
+| `idle` | no check has finished in this process yet |
+| `unconfigured` | no `ota.base`, so the algorithm never runs |
+| `uptodate` | step 1 — the pointer is not above `current`, `pending` or `trial` |
+| `rollout` | step 2 — this install is outside the pointer's rollout percentage |
+| `bad` | step 1 — the offered seq is on this install's `bad` list |
+| `offline` | a fetch failed: the pointer, the manifest, the signature or a file |
+| `rejected` | step 4 or check 7 — the manifest or a file's bytes failed verification |
+| `toobig` | step 5, or step 7's data cap |
+| `waitingForData` | step 7 — the `requires.data` pairs are not synced yet |
+| `busy` | step 7 could not take the sync lease within its bounded wait |
+| `ready` | step 8 — a `pending` is waiting for `bundle.applyUpdate` |
+
+It reads state the host already keeps and never starts a request, so a page may poll it. `rejected` is the value to alert on in your own telemetry: it means a published release is unservable on every device, not just this one. `waitingForData` is the one to show a user, because it is a healthy state that can last for days on an offline device.
+
 ## Rollback
 
 Rolling back means rolling forward. Release the last good commit with `valence bundle` so it gets a new, higher `seq`, then point the channel at it. Pointing the channel at an older `seq` only cancels pending downloads, as in step 1 of the algorithm. Phones still trying a bad bundle revert on their own.

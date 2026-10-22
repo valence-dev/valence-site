@@ -40,10 +40,23 @@ If you ship with Valence during the beta, start every release at a small rollout
 
 1.0 means a reference app has shipped through both stores on Valence, the host runtime is a versioned package, and the CLI and config are frozen under the same additive-only rule as the bundle format.
 
+## Lifecycle, connectivity and update status in 0.4
+
+Bridge version 6 adds `app.lifecycle`, `app.online` and `sync.done` as events, and `app.state` and
+`bundle.status` as methods. All five are additive: an app that never declares them keeps working, and
+`has()` or `app.info().bridge >= 6` is the gate on a store build older than this.
+
+Two of them answer a question the page could not previously ask at all. `app.lifecycle` fires on the way
+*out* as well as in, so a page can persist on `background`; `bundle.status` names which of eleven reasons
+an update check ended on, where before a healthy rollout gate, a release still pulling its data and a
+release signed with the wrong key were one indistinguishable silence. `app.online` is interface state
+and deliberately **not** reachability, so pair it with `SyncResult.reason` rather than replacing it.
+See [Lifecycle, connectivity and updates](/docs/guides/lifecycle/).
+
 ## Existing APIs in 0.4
 
 [Your own backend](/docs/guides/your-backend/) documents `http.request` (since 4; version 3 provides batch reads and sync status), its generated `HttpResponse {status, headers, body}`, and the reference REST sync adapter. Regenerate and ship a store build for the new method and compiled `http.origins` origins; guard calls on older hosts with `has()`. The host attaches the R1 token, returns redirects without following them, caps UTF-8 bodies at 64 KiB and headers at 16 KiB, and applies a 20-second deadline. An authenticated 401 also emits `auth.expired` once per request. Native HTTP is online RPC; offline records still need SQLite and the sync protocol. Android is tested; iOS is experimental and untested.
 
 ## Push validation
 
-Remote push is opt-in in schema 5: `push.token`, passive/explicit `push.permission`, consuming `push.initial`, `push.received`, `push.tapped` and `push.tokenChanged`. Firebase runs only in configured hosts; exact data-only sync hints use the existing native sync without touching OTA state. Android notification images use FCM background display; foreground messages reach the page. **Device validation is blocked: needs Firebase project. iOS/APNs is experimental and untested.** See [Remote push](/docs/guides/remote-push/) for the required native setup, top-level background callback, images and test checklist.
+Remote push is opt-in in schema 12: `push.token`, passive/explicit `push.permission`, consuming `push.initial`, `push.received`, `push.tapped` and `push.tokenChanged`. Firebase runs only in configured hosts; exact data-only sync hints use the existing native sync without touching OTA state. Android notification images use FCM background display; foreground messages reach the page. **Device validation is blocked: needs Firebase project. iOS/APNs is experimental and untested.** See [Remote push](/docs/guides/remote-push/) for the required native setup, top-level background callback, images and test checklist.
