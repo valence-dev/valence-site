@@ -45,21 +45,26 @@ working before you write a line.
 |---|---|---|
 | `app.ready` | none | `void` |
 | `app.info` | none | `AppInfo` (`platform`, `host`, `bridge`, `bundle`, `locale`) |
+| `app.state` | none | `AppState` (`lifecycle`, `online`) |
 | `data.get` | `bucket`, `key` | `json?` |
-| `data.list` | `bucket`, `prefix?`, `limit?` | `Row[]` |
+| `data.list` | `bucket`, `prefix?`, `limit?`, `after?` | `Row[]` |
+| `data.count` | `bucket`, `prefix?` | `int` |
 | `data.put` | `bucket`, `key`, `value?` | `void` |
 | `sync.now` | `buckets?` | `SyncResult` (`buckets`, `changed`, `offline`, `reason`) |
 | `prefs.get` | `key` | `string?` |
 | `prefs.set` | `key`, `value?` | `void` |
 | `open.external` | `url` | `void` |
 | `bundle.applyUpdate` | none | `void` |
+| `bundle.status` | none | `BundleStatus` (`serving`, `pending`, `trial`, `reason`, `offered`, `checkedAt`) |
 | `secure.get` | `key` | `string?` |
 | `secure.set` | `key`, `value` | `void` |
 | `secure.delete` | `key` | `void` |
 | `auth.setToken` | `token?` | `void` |
 | `auth.hasToken` | none | `bool` |
 
-And the events: `sync.changed` (`buckets`), `bundle.updateReady` (`seq`), `app.resumed` and `auth.expired`.
+And the events: `sync.changed` (`buckets`), `sync.done` (`result`), `bundle.updateReady` (`seq`), `app.resumed`, `app.lifecycle` (`state`), `app.online` (`online`) and `auth.expired`.
+
+`data.getMany` and `sync.status` arrived at version **3**, `http.request` at **4**, `data.count` plus `data.list`’s `after` cursor at **5**, and `app.state`, `bundle.status`, `sync.done`, `app.lifecycle` and `app.online` at **6** — see [Lifecycle, connectivity and updates](/docs/guides/lifecycle/).
 
 The last five methods and `auth.expired` arrived at schema **version 2**; [Login and secrets](/docs/guides/auth/) covers what they do and how an app on version 1 takes them.
 
@@ -87,6 +92,20 @@ Declaring it at the wrong type is still refused.
 bundle, so an OTA release that reads the new field will land on hosts built before it existed, and those
 hosts do not send it. `string?` makes that the null check it really is. Drop the check only once the store
 build that has the field is the oldest one you support.
+
+**A built-in can grow a *param* the same way.** `data.list` gained `after` in version 5, the key cursor
+that makes a bucket larger than 500 rows readable ([how to page](/docs/guides/data-and-sync/#reading-a-bucket-bigger-than-500-rows)).
+Declare it and the delegation passes it; leave it out and your old three-param `data.list` keeps
+generating code that compiles. It is additive against a method your last `--store` build recorded, so no
+`--rebaseline`. The same narrow rules apply: that param, at that exact type, on that exact built-in — a
+different name, a non-nullable type, the same param on `data.count`, or a change to `since` are all
+refused. Your *own* methods may not grow a param once a store build has recorded them; add `mine.list.v2`.
+
+:::caution[`has()` gates methods, not params]
+A grown param lives on a method that already existed, so `has('data.list')` is true on a host that will
+reject `after` with `E_PARAMS`. Gate on a method that shipped in the same version — `has('data.count')`
+for `after` — or on `app.info().bridge`.
+:::
 
 ### Type language
 
@@ -191,3 +210,10 @@ methods are where you still have to think about this: validate at the boundary, 
 with a code from `BridgeErrorCode` rather than a bare exception.
 
 The wire format is in the [bridge protocol reference](/docs/reference/bridge-protocol/).
+
+## Existing APIs in 0.4
+
+[Your own backend](/docs/guides/your-backend/) documents `http.request` (since 4; version 3 provides batch reads and sync status), its generated `HttpResponse {status, headers, body}`, and the reference REST sync adapter. Regenerate and ship a store build for the new method and compiled `http.origins` origins; guard calls on older hosts with `has()`. The host attaches the R1 token, returns redirects without following them, caps UTF-8 bodies at 64 KiB and headers at 16 KiB, and applies a 20-second deadline. An authenticated 401 also emits `auth.expired` once per request. Native HTTP is online RPC; offline records still need SQLite and the sync protocol. Android is tested; iOS is experimental and untested.
+## Batch reads, status and partial test handlers
+
+Schema 3 adds `data.getMany` (max 500 input keys) and network-free `sync.status`; guard them with `has()`. `SyncResult.pending` is optional for older hosts. Test doubles can use `class Fake with BridgeHandlersDefaults` and override just the methods under test; all others fail with `E_UNSUPPORTED`. Production handlers extend `ValenceBuiltins`, preserving runtime policy. [Examples and semantics](/docs/guides/offline-tooling/).

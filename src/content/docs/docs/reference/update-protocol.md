@@ -22,7 +22,7 @@ Run it on UI start, on resume and every 30 minutes in the foreground. **Never bl
 5. **Check the total size.** If the files not already in the content-addressed store add up to more than the app's cap (default 50 MB), stop.
 6. **Download each missing file** to a temporary name, verify its sha256 and size (check 7), then rename it to `cas/<hash>`.
 7. **Data requirements — the updater *pulls* here. This is not a passive check.**
-   - **Take the sync lease first.** This is a second sync path on the same triggers as the ordinary one, so without the lease a host runs two concurrent syncs over the same `(bucket, schema)`: interleaved page transactions, racing `max_usn` writes and racing outbox-skip decisions. Renew it after every applied page and release it at the end. **If the lease cannot be taken, stop and log** — the next check retries, and this is not a failure, because the sync holding it was very likely fired by the same trigger.
+   - **Take the sync lease first.** This is a second sync path on the same triggers as the ordinary one, so without the lease a host runs two concurrent syncs over the same `(bucket, schema)`: interleaved page transactions, racing `max_usn` writes and racing outbox-skip decisions. Renew it after every applied page and retain it through durable step-8 publication. **If the lease is busy, retry every 25 ms for up to five seconds, then stop and log** — the next check retries, and this is not a failure, because the sync holding it was very likely fired by the same trigger.
    - For each `requires.data` `(bucket, schema)` pair the phone does not already hold, pull it from **that pair's own `max_usn`**, which is 0 the first time. Phrased that way it covers both cases: a bumped schema, and a **bucket that is new** and has no version on the phone at all. A new bucket is the worse of the two — with a bump there is at least an older pair and an obvious "fetch the other schema" story, while a new bucket has nothing anywhere and nothing in the algorithm would ever create one. Never a hard-coded `since = 0`: `synced_at` only becomes non-null once a pull completes, so on a flaky link a restart-from-zero re-applies everything it already has on every UI start, every resume and every 30-minute check, for ever.
    - **Budget it like step 5.** Stop and log once this check has applied more than the app's data cap (default 50 MB across all pairs), and back off. A manifest can require many pairs and a pair can be large.
    - **A step 7 written as "make sure the pairs are synced" can never pass.** Ordinary sync pulls only the pairs the **active** bundle reads, which during a bump are the *old* schemas, so a newly required pair has no other route onto the phone. Nothing else in the system will unpark the bundle: `pending` stays `null` for ever and the app silently stops updating — the whole read-only schema-bump feature, disabled, with no user-visible symptom.
@@ -139,6 +139,26 @@ This is the only transition that runs mid-session: the web app calls it after an
 
 An urgent release must not become a rollback blind spot. The method is reachable only from the page the host is already serving, so it cannot be used to skip a check.
 
+## `bundle.status`
+
+Every stop in the algorithm above is a decision the page cannot otherwise see: `pending` stays null and nothing else moves, so step 2's rollout gate, step 7's data wait and a manifest that failed check 1 are one answer. `bundle.status` (since 6) returns `{ serving, pending, trial, reason, offered, checkedAt }`, where `reason` names the step:
+
+| `reason` | The step |
+|---|---|
+| `idle` | no check has finished in this process yet |
+| `unconfigured` | no `ota.base`, so the algorithm never runs |
+| `uptodate` | step 1 — the pointer is not above `current`, `pending` or `trial` |
+| `rollout` | step 2 — this install is outside the pointer's rollout percentage |
+| `bad` | step 1 — the offered seq is on this install's `bad` list |
+| `offline` | a fetch failed: the pointer, the manifest, the signature or a file |
+| `rejected` | step 4 or check 7 — the manifest or a file's bytes failed verification |
+| `toobig` | step 5, or step 7's data cap |
+| `waitingForData` | step 7 — the `requires.data` pairs are not synced yet |
+| `busy` | step 7 could not take the sync lease within its bounded wait |
+| `ready` | step 8 — a `pending` is waiting for `bundle.applyUpdate` |
+
+It reads state the host already keeps and never starts a request, so a page may poll it. `rejected` is the value to alert on in your own telemetry: it means a published release is unservable on every device, not just this one. `waitingForData` is the one to show a user, because it is a healthy state that can last for days on an offline device.
+
 ## Rollback
 
 Rolling back means rolling forward. Release the last good commit with `valence bundle` so it gets a new, higher `seq`, then point the channel at it. Pointing the channel at an older `seq` only cancels pending downloads, as in step 1 of the algorithm. Phones still trying a bad bundle revert on their own.
@@ -146,3 +166,7 @@ Rolling back means rolling forward. Release the last good commit with `valence b
 ## Backups
 
 Exclude all of `<appSupport>/valence/` from device backups, so a restore starts clean from the built-in bundle with a new `installId`. The SQLite database lives outside it and is backed up.
+
+Concurrent update checks share one in-flight check. Step 7 reads completion evidence under the sync lease and holds that lease through durable pending publication. It waits up to five seconds for a competing ordinary sync, then defers without a trial failure. Required pairs remain incomplete after a partial page/chunk pull, including HTTP errors and byte-budget stops.
+
+GC keeps in-flight publication manifests as well as hashes. If publication changes while a kept-set signature or asset verification awaits, GC rebuilds its snapshot before deleting files or manifests. It also validates that snapshot under the data lease before deleting read-only pairs. A newly pending bundle therefore retains both its code and its required data.

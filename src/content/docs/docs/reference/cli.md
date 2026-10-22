@@ -110,7 +110,7 @@ Treat "store build" and "release again" as one step. Watch for it in your tests 
 
 ### `requires.bridge` is a one-way door
 
-It defaults to the bridge schema's `version`. That is right for `--store`, and wrong for most OTA releases. Check 5 means a host below that number refuses the bundle — and refuses **every later release too**, including a one-word copy fix or a security patch, because each one inherits the same default. The `has()` guard exists precisely so one bundle can serve old and new hosts; this default undoes it.
+OTA builds default to `baseline.storeSchema.version`. Built-in/store builds use the current schema version. Before a store baseline exists, OTA also uses the current version. The default keeps guarded web releases reachable by hosts on the newest recorded store build.
 
 So on an OTA build, pass the bridge version of the oldest store build you still support:
 
@@ -142,14 +142,15 @@ Both flags are required. It checks the signature, the `appId`, the `seq` and flo
 
 ## `doctor`
 
-There is no `doctor` in `valence/valence.mjs`. The static health check is in the wizard, and the full audit is a Claude Code command:
+Run mechanical diagnostics without an AI session:
 
 ```sh
-npx create-valence@latest doctor      # config, vendored CLI version, skill, codegen freshness, built-in bundle, key, .gitattributes
-claude "/valence doctor"              # the full read-only audit, including the policy and security checks
+node valence/valence.mjs doctor
+node valence/valence.mjs doctor --tests
+npx create-valence@latest doctor --tests
 ```
 
-Running `doctor` against the vendored CLI tells you this rather than failing as an unknown command. Note that the wizard's checks are static — they assert that strings appear in files — so a green run is not evidence that the host's update state machine is correct. That is what the spec's test matrix is for.
+Checks cover generated freshness, built-in compatibility, current seed coverage, baseline and stack report, native-value declarations, resolved Flutter dependencies and §8 mappings. The wizard adds its installation/key/attributes checks. Any FAIL exits nonzero. Missing or unexecuted evidence is WARN. See [Offline tooling](/docs/guides/offline-tooling/#mechanical-doctor) for the test matrix format and limits.
 
 ## `pointer`
 
@@ -177,11 +178,13 @@ Builds the SQLite seed from JSON files.
 node valence/valence.mjs seed --from <dir>
 ```
 
-Each `<bucket>.json` in the directory holds `{ "schema": n, "rows": [{ "k", "v", "u", "d" }] }`. The output is the host's `assets/valence/seed.db`. See [Data and sync](/docs/guides/data-and-sync/#seed-the-first-launch).
+Each `<bucket>.json` or `<bucket>.v<N>.json` in the directory holds `{ "schema": n, "rows": [{ "k", "v", "u", "d" }] }`. The output is the host's `assets/valence/seed.db`. See [Data and sync](/docs/guides/data-and-sync/#seed-the-first-launch).
 
 ```json
 { "out": "mobile/assets/valence/seed.db", "counts": { "schedule": 120 } }
 ```
+
+Additional schemas must be declared under `seedSchemas`; current `data` schemas are implicit. Versioned filenames must match the payload. Duplicate pairs fail atomically. Multiple schemas coexist; missing current pairs warn.
 
 ## The wizard: `create-valence`
 

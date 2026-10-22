@@ -67,7 +67,8 @@ store compatibility rules.
 | `web.routes` | no | Your routes directory, scanned for top-level routes. SvelteKit, Next.js app router, Astro and Next.js pages router layouts are understood. |
 | `web.declaredRoutes` | no | Your top-level routes, listed by hand, for an app that routes in JavaScript and so has no directory to scan. Each entry starts with `/`; `/` is always included. It takes precedence over `web.routes`. Without one or the other, `valence bundle` warns that the [new-route store check](/docs/guides/store-policy/#the-rules-valence-enforces) is inactive. |
 | `web.entry` | no | The entry file inside `web.out`. Default `index.html`. |
-| `web.connect` | no | Extra API origins the page may call. Added to the CSP `connect-src` next to `sync.base`. **The CSP is computed by `valence bundle` and signed into the manifest, so these origins are immutable per bundle:** moving an API to a different host or port invalidates every bundle in flight and needs a new release. If the origin is also `sync.base` or `ota.base` it needs a new store build too. Put a stable hostname you control in front of real infrastructure, the same way you would treat the app id. |
+| `web.connect` | no | Extra browser connection URLs added to the signed CSP `connect-src` alongside `sync.base`. This is CSP-only: it does not grant native HTTP access or send a token. Paths and third-party services remain supported. Changing it requires a new signed bundle. |
+| `http.origins` | no | Exact HTTP(S) origins trusted with the user token for native `http.request`, compiled as `ValenceConfig.httpOrigins`. Empty denies every native request; `sync.base` is not implicit permission. No credentials, paths, query, fragments or wildcards. Run codegen and ship a store build when adding an origin. See [Your own backend](/docs/guides/your-backend/). |
 | `host.dir` | yes | The Flutter host directory. |
 | `host.database` | no | The SQLite file name, if it is not `valence.db`. Only needed by an app [migrating from 0.3](/docs/getting-started/migrating-from-0-3/#keeping-your-database) whose generated host chose its own name. Pointing it at the wrong name does not fail: it creates a new empty store beside the full one. |
 | `ota.base` | no | The static host that serves signed bundles. **`codegen` compiles it into `config.g.dart` and therefore into the binary, so changing it needs a store release** — pick a hostname you will control long-term and put it in front of whatever storage you actually use, the same way you would treat the app id. |
@@ -143,3 +144,13 @@ Also keep generated files out of formatters such as Prettier and Biome.
 | Public keys | `valence/keyring.json`, committed. |
 
 On the device, update state is kept in `<appSupport>/valence/state.json`, outside the backup. See the [update protocol](/docs/reference/update-protocol/#state-file).
+
+## Offline tooling fields (0.4)
+
+| Field | Meaning |
+|---|---|
+| `ota.channel` | Compiled host channel, default `production`, letters/digits/underscore/hyphen. Codegen emits `valenceOtaChannel` and `valenceConfig.channel`. Change before a host build. |
+| `seedSchemas` | Extra declared read-only seed schemas, for example `{ "plants": [1, 2] }`. Current `data` pairs are implicit. Buckets must exist in `data` and cannot be writable. |
+| `nativeValue` | Distinct declarations from `offline`, `notifications`, `widget`, `share`, `haptics`, `biometric`. Doctor needs at least two and still warns that device behavior is unverified. |
+
+[Offline tooling](/docs/guides/offline-tooling/) documents seed filenames and doctor evidence.

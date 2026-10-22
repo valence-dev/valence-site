@@ -155,6 +155,16 @@ The WebView loads `http://127.0.0.1:<port>/`. Serving from a local HTTP origin w
 
 iOS can reclaim listening sockets while the app is suspended. On resume the host probes the server and rebinds the same port. If that works, the nonce is kept and the page keeps working. If it fails, the host rotates the port and the nonce and reloads the page, so an old page never runs against a port the host no longer owns.
 
+**If you write your own resume handler, ignore the callback until start-up has finished.** On Android the lifecycle observer fires during the *first* launch, while the start-up sequence is still running, so a handler that touches the server, the store or the active bundle can run before any of them exists:
+
+```
+[valence] resume failed: LateInitializationError: Field '_server' has not been initialized.
+```
+
+It is harmless if you catch it and the next resume succeeds, but "the update check runs on resume" describes steady state and does not say when steady state begins — and the worse version is not the crash: it is a resume running an update check *alongside* the UI-start transition that has not finished. Guard on "has the host finished starting", or register the observer only after the first activation. `ValenceApp` does this for you (it ignores a resume until start-up completes, and runs the same triggers itself at the end of start-up); the rule is for a host that builds its own WebView.
+
+**The guard covers the resume *work*, not the `app.lifecycle` event.** The same observer feeds the four-state event the page sees ([Lifecycle, connectivity and updates](/docs/guides/lifecycle/)), and a page that exists must be told the app went to the background during start-up — otherwise the first transition it hears about is the second one. `ValenceApp` emits the event unconditionally and suppresses only the port reclaim, the update check and the sync.
+
 ### Returning a file to the page
 
 The bridge carries JSON strings only, so the local server is the only route from native bytes to the WebView — a photo from the camera, a generated PDF, a downloaded attachment. Serve them under `/_host/`, and get four things right, because each has a wrong answer that fails silently or dangerously:
@@ -280,9 +290,24 @@ The package runs sync on UI start, on resume, when connectivity returns, and whe
 `sync.now`. The **periodic** trigger is yours, because it needs a native scheduler:
 
 ```dart
-// the callable the package gives you; registering it is your job
-Valence.backgroundSync(valenceConfig);
+@pragma('vm:entry-point')
+void callbackDispatcher() {
+  Workmanager().executeTask((task, data) async {
+    // The plugin is not registered in this isolate until you ask for it (§5.1).
+    DartPluginRegistrant.ensureInitialized();
+    final result = await Valence.backgroundSync(valenceConfig);
+    // `executeTask` wants a `Future<bool>`, and `backgroundSync` returns a `ValenceSyncResult` — so
+    // returning it directly does not compile. `true` means "done, wait for the next period".
+    return true;
+  });
+}
 ```
+
+**Return `true` even for a run that found nothing, or an offline one.** `false` tells WorkManager to
+retry with backoff, and the package already syncs on resume and when connectivity returns — so a failed
+background run has a better trigger waiting for it than an exponential backoff. Return `false` only if
+you have a reason WorkManager's schedule is the right recovery, and look at `result.reason` to decide:
+`offline` and `busy` both mean "nothing is wrong, try later".
 
 Drive it from `workmanager` (at least every 15 minutes on Android) or `BGTaskScheduler` (best effort on
 iOS). `valence` does not depend on `workmanager` on purpose: it applies the Kotlin Gradle Plugin, which
@@ -295,6 +320,29 @@ cannot consume a trial.
 
 **The background isolate shares the UI's database.** sqflite registers open databases by path inside the platform plugin, not per isolate, so a `close()` in a background task invalidates the handle the UI is holding and the next bridge call dies with `database_closed`. The package therefore has no `close` at all, and `backgroundSync` reuses the same instance — which is one of the reasons it is the package's job and not yours. The sync lease serialises *syncs*; it does nothing about database lifetimes.
 
+**The two isolates still race for the *open*, and an app update is when it happens.** A schema migration
+runs in `BEGIN EXCLUSIVE`, and the launch that runs it is the launch WorkManager fires your
+already-registered periodic job on. The loser sees this:
+
+```
+I flutter : error DatabaseException(database is locked (code 5 SQLITE_BUSY))
+            sql 'BEGIN EXCLUSIVE' args [] during open, closing...
+```
+
+The sync lease cannot help, because the lease lives inside the database being opened, and
+`busy_timeout` cannot either, because the lock is refused before the connection that would wait on it
+exists. So the package handles it:
+
+- a locked open is **retried** five times, a second apart;
+- if it is still locked, `backgroundSync` returns `reason: "busy"` rather than throwing — nothing was
+  attempted, and the UI isolate holding the file is itself about to sync, so a WorkManager `FAILURE` would
+  be backoff for a condition that has already cleared;
+- `Valence.open` rethrows instead, because an app with no store cannot start. The retry is what makes
+  that rare.
+
+You do not need to do anything about this, but it is worth knowing that `busy` in a background run's
+`reason` is normal on an upgrade launch and not a bug to chase.
+
 ## Next
 
 - [The full spec](/docs/reference/spec/), which is what the package implements and what to read when debugging it
@@ -302,3 +350,9 @@ cannot consume a trial.
 - [Data and sync](/docs/guides/data-and-sync/)
 - [Update protocol](/docs/reference/update-protocol/)
 - [Store policy](/docs/guides/store-policy/)
+
+## Existing APIs in 0.4
+
+[Your own backend](/docs/guides/your-backend/) documents `http.request` (since 4; version 3 provides batch reads and sync status), its generated `HttpResponse {status, headers, body}`, and the reference REST sync adapter. Regenerate and ship a store build for the new method and compiled `http.origins` origins; guard calls on older hosts with `has()`. The host attaches the R1 token, returns redirects without following them, caps UTF-8 bodies at 64 KiB and headers at 16 KiB, and applies a 20-second deadline. An authenticated 401 also emits `auth.expired` once per request. Native HTTP is online RPC; offline records still need SQLite and the sync protocol. Android is tested; iOS is experimental and untested.
+
+The database-version-2 upgrade preserves existing queued operations and gives them a durable insertion ordinal. Pull progress is separate from completed pairs, and updater step 7 retains the sync lease until pending publication finishes. See [complete pulls and ordered writes](/docs/guides/data-and-sync/#complete-pulls-and-ordered-writes).
