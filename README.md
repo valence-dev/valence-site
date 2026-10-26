@@ -58,9 +58,14 @@ scripts/check-seo.mjs     the build-time SEO check
 
 ## Keeping the docs true
 
+[Testing the host widget](src/content/docs/docs/guides/host-widget-tests.md) explains the runtime's
+stub-WebView coverage and why Android device checks remain separate.
+
 The docs restate the Valence spec (`contracts.md` in the code repo) in a friendlier order, and the release console on the home page models its update algorithm. When behaviour changes in the code repo, update the matching docs page here in the same sitting. The pages name the spec section they come from.
 
 ## Notes
+
+[Mechanical doctor](src/content/docs/docs/guides/offline-tooling.md#mechanical-doctor) covers bridge and OTA compatibility, database location limits, private-key scanning and connection URL checks. Both CLI entry points fail with a fix; device evidence remains separate.
 
 - **Fonts:** Google Sans and Reddit Mono are self-hosted from `public/fonts/` (the latin, latin-ext and symbols subsets, downloaded from Google Fonts), so visitors never contact Google. The TTFs in `src/fonts/` are only used to render share images at build time. Both families are under the SIL Open Font License; `OFL.txt` sits next to the files.
 - **`npm audit`** reports moderate advisories in build-time dependencies of Starlight (PostCSS selector parsing). They matter when parsing untrusted CSS, which this site does not do. Its suggested fix is a downgrade, so it is not applied; update Starlight when a release addresses them.
@@ -71,3 +76,5 @@ The docs restate the Valence spec (`contracts.md` in the code repo) in a friendl
 MIT, see `LICENSE`. It covers the code and the docs. It does not grant any right to the Valence name, logo or mascot (`brand/`, `public/assets/`): those are © 2026 Bishal Pahari, all rights reserved. The fonts are under the SIL Open Font License, see `src/fonts/OFL.txt`.
 
 Schema-8 task restoration: /docs/guides/state-restoration/.
+
+Task snapshots are bound to the native account as well as the signed bundle: switching or signing out clears the route and draft, including stale OS snapshots. Refresh and first-account adoption retain the live draft.

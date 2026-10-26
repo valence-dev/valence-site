@@ -91,7 +91,7 @@ Files are content-addressed, so uploading an unchanged file again is harmless. `
 |---|---|
 | `--floor N` | Raise the lowest `seq` a phone may run after this release. Use it only when a release fixes a security bug. It can never go back down. |
 | `--requires-bridge N` | Set the minimum host bridge version this UI needs. Defaults to the schema `version`, which strands every host older than your last store build — **on this release and on every release after it.** Pass the bridge version of the oldest store build you still support. [Why](/docs/reference/cli/#requiresbridge-is-a-one-way-door). |
-| `--urgent` | Tell the host to emit `bundle.updateReady` so the web app can offer to apply the update now. Otherwise it applies at the next launch. |
+| `--urgent` | Mark the release as one the web app should offer to apply now, rather than waiting for the next launch. `bundle.updateReady` fires either way, so this is a hint to your own page, not a switch on the event. |
 | `--key <file>` | Sign with a specific private key file. |
 
 ## What phones do with it
