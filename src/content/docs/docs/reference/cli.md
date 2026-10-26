@@ -197,7 +197,7 @@ Additional schemas must be declared under `seedSchemas`; current `data` schemas 
 |---|---|
 | `npx create-valence@latest [init]` | Detect the project, write config, keys and generated code, declare `@getvalence/bridge` in the web app, install the Claude skill, and offer to launch Claude Code. |
 | `npx create-valence@latest update` | Update the vendored CLI, skill and agents to this version. Edits you made are kept, with backups. |
-| `npx create-valence@latest doctor` | Quick health check. The full audit is `claude "/valence doctor"`. |
+| `npx create-valence@latest doctor` | Shared mechanical diagnostics plus installation checks; every failure includes a fix and exits nonzero. Device and policy evidence still needs review. See [doctor checks](/docs/guides/offline-tooling/#mechanical-doctor). |
 | `npx create-valence@latest <command>` | Any CLI command above. |
 
 Options for `init` are listed in the [quick start](/docs/getting-started/quick-start/#wizard-options).

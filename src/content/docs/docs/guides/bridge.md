@@ -54,14 +54,15 @@ working before you write a line.
 | `secure.get` | `key` | `string?` |
 | `secure.set` | `key`, `value` | `void` |
 | `secure.delete` | `key` | `void` |
-| `auth.setToken` | `token?` | `void` |
+| `auth.setToken` | `token?`, `account?`, `discardPending?` | `void` |
 | `auth.hasToken` | none | `bool` |
+| `auth.account` | none | `string?` |
 
 And the events: `sync.changed` (`buckets`), `sync.done` (`result`), `bundle.updateReady` (`seq`), `app.resumed`, `app.lifecycle` (`state`), `app.online` (`online`) and `auth.expired`.
 
 `data.getMany` and `sync.status` arrived at version **3**, `http.request` at **4**, `data.count` plus `data.list`’s `after` cursor at **5**, and `app.state`, `bundle.status`, `sync.done`, `app.lifecycle` and `app.online` at **6** — see [Lifecycle, connectivity and updates](/docs/guides/lifecycle/).
 
-The last five methods and `auth.expired` arrived at schema **version 2**; [Login and secrets](/docs/guides/auth/) covers what they do and how an app on version 1 takes them.
+`secure.*`, `auth.setToken`, `auth.hasToken` and `auth.expired` arrived at schema **version 2**; [Login and secrets](/docs/guides/auth/) covers what they do and how an app on version 1 takes them. `auth.account` and `auth.setToken`'s two account params are newer still, at **13** — [Signing users in and out](/docs/guides/accounts/).
 
 **A built-in may be omitted but not redefined.** An app that never syncs can delete `sync.now` from the
 schema, and `ValenceBuiltins` simply will not have it. An app that keeps the name and changes the params
@@ -96,10 +97,18 @@ generating code that compiles. It is additive against a method your last `--stor
 different name, a non-nullable type, the same param on `data.count`, or a change to `since` are all
 refused. Your *own* methods may not grow a param once a store build has recorded them; add `mine.list.v2`.
 
-:::caution[`has()` gates methods, not params]
+:::caution[`has()` gates names, not params]
 A grown param lives on a method that already existed, so `has('data.list')` is true on a host that will
-reject `after` with `E_PARAMS`. Gate on a method that shipped in the same version — `has('data.count')`
-for `after` — or on `app.info().bridge`.
+reject `after` with `E_PARAMS`. Gate on the **sibling** that shipped in the same version —
+`has('data.count')` for `after`. A built-in that grows a param always ships alongside a method or an
+event at that version, precisely so that there is a name to gate on — and **`codegen` refuses the param
+without its sibling**, because the sibling *is* the gate. Declare `after` and leave out `data.count` and
+`has('data.count')` is false on every host you will ever ship, including the ones that accept the
+cursor, so a page following this advice never pages at all.
+
+**Not on `app.info().bridge`.** That is your app's *own* schema `version`, which you number yourself —
+not Valence's built-in version. An app with six of its own methods reports `bridge: 6` while its host
+still rejects `after`, so `app.info().bridge >= 5` is true exactly where it must be false.
 :::
 
 ### Type language
