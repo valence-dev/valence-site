@@ -37,8 +37,9 @@ Two reasons, and both of them bite in production.
 
 | Method | Params | Returns | What it does |
 |---|---|---|---|
-| `auth.setToken` | `token: string?` | `void` | Stores the token. `null` or `''` clears it. |
+| `auth.setToken` | `token: string?`, `account: string?`, `discardPending: bool?` | `void` | Stores the token. `null` or `''` clears it. The last two are the [account switch](/docs/guides/accounts/). |
 | `auth.hasToken` | none | `bool` | Whether a token is stored. |
+| `auth.account` | none | `string?` | The account id last passed to `auth.setToken`, or `null`. |
 
 There is deliberately **no `auth.getToken`**. The token is kept under the host's reserved `valence.`
 namespace, which `secure.get` refuses, so the page can set it, replace it and clear it — and never read
@@ -50,10 +51,15 @@ if (await call('auth.hasToken')) goto('/today');
 else goto('/login');
 ```
 
-**Logging out** is `await call('auth.setToken', { token: null })`. That clears the credential and nothing
-else: the rows already synced to this device stay in SQLite, because only your app knows which buckets
-are the user's and whether the device is shared. If you must forget a user, delete those rows yourself
-with `data.put(bucket, key, null)` — and know that the tombstones then push to your server.
+**Logging out** is `await call('auth.setToken', { token: null })`. On its own that clears the credential
+and nothing else: the rows already synced to this device stay in SQLite, because only your app knows
+which buckets are the user's and whether the device is shared.
+
+That is the right default for one-user apps, and the wrong one for a shared phone. Pass an `account` id
+with the token and the host takes over both halves — it refuses to sign a new user in over the previous
+one's unsent writes, and clears the writable buckets when the user really does change. See
+[Signing users in and out](/docs/guides/accounts/). Without it, forgetting a user is yours to do with
+`data.put(bucket, key, null)` — and know that the tombstones then push to your server.
 
 ## When the token expires
 
@@ -160,6 +166,9 @@ shipped version 1 adds them like any other new method: paste the lines, bump `ve
 "auth.hasToken":  { "since": 2, "params": {}, "returns": "bool" }
 ```
 
+(The two account params and `auth.account` arrived later, at the template's version 13; they are
+[their own page](/docs/guides/accounts/#gate-it-on-authaccount).)
+
 ```json
 "auth.expired":   { "since": 2, "payload": {} }
 ```
@@ -185,6 +194,8 @@ handed over — a Firebase ID token, say. Most apps should not need it.
 - **No identity provider, no session management, no refresh-token rotation.** Those are your API's job.
   Valence carries a string you give it.
 - **No per-request scoping.** One token, every writable bucket.
+- **No two signed-in users at once.** One database, one account; switching clears the last one's rows
+  ([Signing users in and out](/docs/guides/accounts/)).
 - **No biometric gate on the token.** `flutter_secure_storage` supports one; Valence does not expose it
   yet. Open an issue if you need it.
 
