@@ -36,6 +36,34 @@ This reads local data without starting sync. `pending` counts operations rather 
 
 **`lastSyncedAt: null` means "not known", not "never".** It is null before this host's first successful sync — including on a device that just migrated from 0.3 with a full database, because no 0.3 host wrote the timestamp. Rendering it as "Never synced" is therefore wrong on exactly the launch where it matters most, under data that is complete and current. Say nothing rather than something false, and let the first sync (usually seconds after launch) fill it in. `pending` and `offline` are correct from the first call.
 
+**`sync.status()` has three fields and no last *reason*, so an error banner must be yours to keep.**
+`pending`, `lastSyncedAt` and `offline` describe where the data stands, not why the last run ended as it
+did. An authenticated 401 is the case that bites: `offline` is false (the request arrived and was
+answered), `lastSyncedAt` still holds the older success, and `pending` is whatever is queued — so a page
+that redraws its status line purely from `sync.status()` erases its own "sign in again" warning on the
+next navigation or cold start. A test app lost a backup-rejected warning twice this way.
+
+Persist the rejection yourself, and clear it only on a success you asked for:
+
+```ts
+// Register before the first route, so a 401 during startup is not missed.
+on('auth.expired', () => call('prefs.set', { key: 'authRejected', value: '1' }));
+on('sync.done', ({ result }) => {
+  if (result.reason === 'unauthorized') call('prefs.set', { key: 'authRejected', value: '1' });
+});
+
+// And clear it only from an explicit, successful retry — not from a background run that happened to
+// work against a public bucket.
+async function retry() {
+  const r = await call('sync.now', {});
+  if (!r.offline && r.reason !== 'unauthorized') await call('prefs.set', { key: 'authRejected', value: null });
+}
+```
+
+`sync.done`'s `SyncResult.reason` is the push half of the same information, and it is the one that
+carries the outcome — pair it with `sync.status()` on mount rather than choosing between them. A future
+schema will add the last completed reason to `sync.status()` itself; until then this is the pattern.
+
 `sync.now` also returns optional nullable `pending`. Treat absence as unknown when an older host replies. These new fields and methods require updating the schema and regenerating; upgrading the package alone does not add them to an existing app's IDL. Guard schema-3 methods on older hosts with `has()`.
 
 ## Seed more than one schema
@@ -69,6 +97,19 @@ class FakeHandlers with BridgeHandlersDefaults {
 Every other generated handler throws `E_UNSUPPORTED` through normal dispatch. Nullable generated constructor fields are optional named parameters. Use these defaults deliberately for tests or partial hosts. Production handlers extend `ValenceBuiltins` and implement app-specific methods; applying the defaults mixin over that base would replace working runtime delegations.
 
 ## Mechanical doctor
+
+Both CLI entry points run the checks in contracts section 7. Every FAIL includes `Fix:` and exits nonzero:
+
+| Check | Failure and fix |
+|---|---|
+| Bridge version | Schema and generated `hostBridgeVersion` disagree. Run codegen and rebuild the host. |
+| Store baseline | Invalid recorded schema or incompatible changes. Restore the committed baseline; do not rebaseline to silence a failure. |
+| Local OTA | Signature/files fail, or `requires.bridge` exceeds the recorded store bridge. Rebuild with `--requires-bridge <store-version>` and `has()` guards, or ship the new host first. Historical local manifests are checked too: archive obsolete releases outside `dist-ota`. |
+| Database directory | `host.database` contains a path or invalid filename. Set the existing file name and regenerate. The row reports `<appSupport>/<name>` as WARN: installed location and legacy adoption require a device check. Doctor never moves or opens the user's database. |
+| Signing keys in Git | A PEM private-key header appears in tracked or non-ignored files, or the configured key directory resolves inside Git, including through a link. Move keys outside Git, remove exposed files from the index, rotate keys and audit history. Contents are withheld. Ignored files and history are outside the scan; unavailable Git is WARN. |
+| Connection origins | `web.connect` contains invalid HTTP(S) URLs, credentials, whitespace or CSP source syntax. URL paths remain supported. `http.origins` uses the stricter exact-origin rule and needs codegen plus a store build when changed; browser permission never grants native token access. |
+
+Missing baseline or OTA evidence is WARN, so a new project can be diagnosed before its first release. A passing static check cannot prove hand-written host wiring reports the generated bridge version; retain the fresh-install device test.
 
 ```sh
 node valence/valence.mjs doctor
