@@ -59,7 +59,7 @@ An attacker who controls the CDN can freeze phones on their current bundle, by n
 | `requires.data` | The `(bucket, schema)` pairs this UI reads. See [Data and sync](/docs/guides/data-and-sync/#schema-versions-and-the-ui). |
 | `entry` | The entry page inside `files`. |
 | `csp` | The Content-Security-Policy for the entry page: the hashes of its inline scripts, plus `connect-src` from `sync.base` and `web.connect`. The host sends it as a header. |
-| `urgent` | When `true`, the host emits `bundle.updateReady` so the web app can apply the update now. |
+| `urgent` | When `true`, this release asks to be offered mid-session rather than at the next launch. It does **not** control `bundle.updateReady`, which fires for every pending bundle, nor `bundle.applyUpdate`, which promotes any `pending`. |
 | `routes` | The top-level routes, compared with the last store-reviewed baseline. |
 | `files` | Each path maps to `h` (the sha256 in lowercase hex) and `n` (the size in bytes). |
 | `keyId` | Which key in the keyring signed this manifest. |

@@ -35,6 +35,11 @@ the plugin's `since`, and supply an `installShim` fallback for the browser.
 Registration alone exposes no methods: dispatch has only the cases in the schema.
 A declared method whose native plugin is absent returns `E_UNSUPPORTED`.
 
+After upgrading the tooling or bridge package, regenerate and run your web
+TypeScript build. The generated client supplies both method and event capability
+tables; a matching CLI/bridge snapshot pair is required. An unchanged version
+string alone does not establish that the snapshots are compatible.
+
 ## Publish a fragment
 
 The app owns its combined schema version. Bump it for a new plugin capability and
@@ -63,7 +68,7 @@ such as `app`, `data`, `secure`, `open`, `notify` and `http` are reserved; the f
 list is `ValencePluginRegistry.reservedNamespaces`. Unknown fragment fields fail
 validation. Package and setup metadata are descriptions, not executed imports.
 
-Codegen and bundle both merge fragments before checking the recorded store
+Codegen, bundle and doctor merge fragments before checking the recorded store
 baseline. Editing or removing shipped definitions fails the additive-only guard.
 Introduce a new method instead. A plugin's `since` is an **app bridge version**,
 not its pub/npm package version; coordinate it when adding the fragment to an app.

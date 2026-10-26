@@ -345,6 +345,7 @@ You do not need to do anything about this, but it is worth knowing that `busy` i
 
 ## Next
 
+- [Testing the host widget](/docs/guides/host-widget-tests/), the runtime's lifecycle, navigation and ready-timer harness
 - [The full spec](/docs/reference/spec/), which is what the package implements and what to read when debugging it
 - [Testing OTA and sync locally](/docs/guides/local-testing/)
 - [Data and sync](/docs/guides/data-and-sync/)

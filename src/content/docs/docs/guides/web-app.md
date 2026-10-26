@@ -46,17 +46,28 @@ If the host is older than the method, the promise rejects with `E_UNSUPPORTED` b
 
 Call once at startup, before `has()`. It asks the host for its bridge version with `app.info`. In a plain browser it does nothing.
 
-### `has(method)`
+### `has(name)`
 
-Returns `true` when the method is available. In the host, that means the host's bridge version is at least the method's `since`. In a browser, it means a shim implements it.
+Returns `true` when this host can serve that method **or emit that event**. In the host, that means the host's bridge version is at least the name's `since`. In a browser, a method is available when a shim implements it, and no event ever is — there is no host to emit one. An unknown name returns `false` rather than throwing.
 
 ```ts
 if (has('open.external')) await call('open.external', { url: 'https://example.com/help' });
 ```
 
+**Gate the feature behind an event, not the subscription.** `on()` for an event an older host has never heard of subscribes happily and then never fires. Nothing breaks, which is the problem: the feature behind it quietly stops happening and your page has no way to know it should do something else.
+
+```ts
+// This app refreshes its home-screen widget on the way out. An older host cannot tell it when that is,
+// so it falls back to refreshing on every save instead of silently never refreshing at all.
+if (has('app.lifecycle')) on('app.lifecycle', ({ state }) => state === 'background' && refreshWidget());
+else refreshWidgetOnEverySave();
+```
+
+`has()` gates *names*. A new **parameter** on a method that already existed has no `since` of its own, so gate that on the sibling name that shipped in the same version — see [the bridge guide](/docs/guides/bridge/), which also covers the two things `codegen` now refuses: a grown param without its sibling, and one name declared as both a method and an event (`has()` resolves a name to one answer, so it would report `false` for an event your host does emit).
+
 ### `on(event, handler)`
 
-Subscribes to a host event and returns an unsubscribe function. The built-in events are `sync.changed` (with the buckets that moved), `bundle.updateReady` (with the new `seq`) and `app.resumed`.
+Subscribes to a host event and returns an unsubscribe function. The built-in events are `sync.changed` (with the buckets that moved), `sync.done` (with the whole `SyncResult`), `bundle.updateReady` (with the `seq` of a bundle that just became pending — every pending bundle, not only an urgent one), `app.lifecycle`, `app.online`, `app.resumed` and `auth.expired`.
 
 ```ts
 const stop = on('sync.changed', ({ buckets }) => {
