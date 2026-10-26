@@ -39,6 +39,7 @@ export default defineConfig({
             'docs/guides/offline-tooling',
             'docs/guides/auth',
             'docs/guides/local-notifications',
+            'docs/guides/accounts',
             'docs/guides/lifecycle',
             'docs/guides/your-backend',
             'docs/guides/releasing',
