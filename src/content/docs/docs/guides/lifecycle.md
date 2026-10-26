@@ -149,6 +149,30 @@ const { serving, pending, trial, reason, offered, checkedAt } = await call('bund
 Why an update declined, and what is waiting. It reads state the host already keeps and **never starts a
 network request**, so a page may poll it.
 
+**Don't drive it by polling alone, though — `bundle.updateReady` is the push signal that pairs with it.**
+The host emits it with the new `seq` the moment a bundle becomes pending, for *every* pending bundle and
+not only an `--urgent` one. Read `bundle.status()` on mount, re-read it on `bundle.updateReady`, and the
+"an update is ready" line appears as soon as there is one:
+
+```ts
+const [update, setUpdate] = useState<BundleStatus | null>(null);
+const refresh = async () => setUpdate(await call('bundle.status'));
+
+useEffect(() => {
+  refresh();                                  // the check may have finished before this page loaded
+  return on('bundle.updateReady', refresh);   // and the moment one lands while it is open
+}, []);
+```
+
+Reading only on `app.lifecycle` foreground **races the update check**: both run on resume, and the check
+finishes a few hundred milliseconds after the read, so the page shows nothing until the resume *after*
+the one that found the update. The event closes that gap. If no page is loaded when the bundle becomes
+pending the event buffers and flushes on the next load, so the mount read and the subscription together
+never miss one.
+
+`urgent` on the manifest does not control whether the event fires — it is the release saying it would
+like to be offered mid-session, and `bundle.applyUpdate` promotes any `pending` regardless.
+
 | Field | Meaning |
 |---|---|
 | `serving` | the seq of the bundle on screen; `0` before one is served |
@@ -201,10 +225,27 @@ if (has('app.state')) {
 }
 ```
 
-`has()` and `app.info().bridge` are the two gates, and `requires.bridge` is how a bundle refuses an
-older host outright. The [bridge guide](/docs/guides/bridge/) covers the rules; the short version is
+**`has()` works on the event names too**, which matters more here than it looks. Subscribing to an event
+an older host has never heard of succeeds and then never fires — nothing throws, nothing logs, and the
+feature behind the listener simply stops happening:
+
+```ts
+// Gate the feature, not the subscription.
+if (has('app.lifecycle')) on('app.lifecycle', ({ state }) => state === 'background' && saveDraft());
+else window.addEventListener('beforeunload', saveDraft);   // the web fallback, on an older host too
+```
+
+On the web `has()` is false for every event, because there is no host to emit one — so the same branch
+that covers an old host covers the website build.
+
+`has()` is the gate, and `requires.bridge` is how a bundle refuses an older host outright.
+The [bridge guide](/docs/guides/bridge/) covers the rules; the short version is
 that calling an unimplemented method returns `E_UNSUPPORTED` rather than crashing, and your page should
 degrade rather than assume.
+
+`app.info().bridge` is **not** a second gate. It is your app's own schema `version`, which you number
+yourself, so it tells you nothing about which built-ins this host carries — see
+[the bridge guide](/docs/guides/bridge/#type-language).
 
 ## Platform notes
 

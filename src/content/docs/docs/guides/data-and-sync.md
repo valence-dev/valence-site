@@ -208,13 +208,15 @@ A prefix is not a substitute. Real key spaces are not evenly distributed — tho
 
 **`data.count(bucket, prefix?)`** answers "how many does this device hold?" and "is this key space empty?" with one indexed count, instead of paging every row's JSON to find out. Live rows only: a pending delete is not counted.
 
-:::caution[`after` needs a bridge-5 host, and `has()` cannot tell you]
-`after` is a new *parameter* on a method that has existed since version 1, so `has('data.list')` is true on a host that will reject it — the generated decoders are strict, and an unknown field is `E_PARAMS`. Gate on `has('data.count')`, which ships in the same version, or on `app.info().bridge >= 5`:
+:::caution[`after` needs a bridge-5 host, and `has('data.list')` cannot tell you]
+`after` is a new *parameter* on a method that has existed since version 1, so `has('data.list')` is true on a host that will reject it — the generated decoders are strict, and an unknown field is `E_PARAMS`. Gate on `has('data.count')`, the sibling method that ships in the same version:
 
 ```ts
 const paged = has('data.count');
 const places = paged ? await all('places') : await call('data.list', { bucket: 'places', limit: 500 });
 ```
+
+**Do not gate on `app.info().bridge >= 5`.** `bridge` is your app's *own* schema `version` — the number you write at the top of `valence.schema.json` and bump yourself — not a Valence capability number. An app with six methods of its own is at version 6 before `after` exists, so the comparison is true on every host it has ever shipped, including the ones that answer `E_PARAMS`. A test app took this gate at schema 6 and released a bundle that threw on its whole installed base. The two integers coincide only for an app that has never added a method of its own.
 :::
 
 ## Schema versions and the UI

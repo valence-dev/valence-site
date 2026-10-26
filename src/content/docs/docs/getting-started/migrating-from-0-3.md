@@ -266,6 +266,9 @@ somewhere to keep a token. Add five methods and one event to `valence/bridge.sch
 They are built-ins, so there is no handler to write — `ValenceBuiltins` delegates them to the package.
 What they do and what they deliberately do not do is [Login and secrets](/docs/guides/auth/).
 
+If the device can be shared, take [the account switch](/docs/guides/accounts/) with them: two more
+params on `auth.setToken` and one more method, at version 13 rather than 2.
+
 **The bump has one consequence:** `requires.bridge` follows the schema version, so your next OTA release
 declares `2` and the hosts already in the field stop taking it until your store build lands. If you need
 one more release to reach them, pin it with `valence bundle --requires-bridge 1`.
