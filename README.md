@@ -65,6 +65,9 @@ lists requirements without claiming to execute Dart registration.
 [Update checks after reconnect](src/content/docs/docs/guides/update-reconnect.md) explains foreground
 connectivity triggers, handovers and how long a last-attempt offline result remains valid.
 
+[Seed import and recovery](src/content/docs/docs/guides/seed-recovery.md) explains marker-only
+lock retries, retained data and separate row-import and completion diagnostics.
+
 Native extension authors start at [Writing a Valence plugin](src/content/docs/docs/guides/plugins.md):
 schema fragments, the `ValencePlugin` contract, native setup and matching web types.
 
