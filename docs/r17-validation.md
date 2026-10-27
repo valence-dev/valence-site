@@ -3,9 +3,10 @@
 ## In plain terms
 
 R17 now includes current packages at code 6917e8d57f4d0873f4d78f134b4aea5bf006af5d
-and site 8ee5609edbaba122a4c4d31d33acfd8e68e192b5. Both worktrees use codex/r17.
+and site d93bf8cee45ed3131b52645f0b988a172fa6a2ad. Both worktrees use codex/r17.
 The integration prerequisite is already merged. Merge commits: code 9d647e9,
-site 899ed22. Code implementation tip after the refresh fixes: 4fe6988.
+site 899ed22 then 3a28fb4 (includes the plugin-installation documentation correction
+that landed during validation). Code implementation tip after the refresh fixes: 4fe6988.
 
 Preserved both changelog entries when merging; no runtime conflict needed a new
 policy. Security first: retain write refusal/draining during account transitions,
@@ -42,7 +43,10 @@ last completed scope, not an authenticated backup receipt.
 - Define-enabled dev tests: 8 passed. The initial invocation used an emulator
   address for a desktop-bound fixture and failed its upstream request; rerunning
   with the documented http://127.0.0.1:55173 passed.
-- Example debug APK: built.
+- Example debug and release APKs: built; embedded manifest and signature bytes
+  match signed source in both. Release built with a dev sentinel define; exclusion
+  passed across all three AOT libraries. Existing Kotlin compatibility warnings
+  did not fail either build.
 - Runtime flutter pub publish --dry-run: zero warnings on the committed tree.
   The earlier pre-commit attempt warned about two modified files; clean rerun passed.
 - Site build: 38 pages; SEO, links and anchors passed after the final guide edit.
