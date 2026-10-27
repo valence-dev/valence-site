@@ -383,7 +383,7 @@ For the new host layout, add inset-variable content padding and keep text flexib
 
 ## Optional deep links
 
-Schema 5 adds `link.initial` and `link.opened`. Regenerate, compile `links.origins` and register matching native filters in a store build. Existing schemas keep working; `onLink()` is inert on older hosts. Follow [deep-link setup](/docs/guides/deep-links/).
+Schema 9 adds `link.initial` and `link.opened`. Regenerate, compile `links.origins` and register matching native filters in a store build. Existing schemas keep working; `onLink()` is inert on older hosts. Follow [deep-link setup](/docs/guides/deep-links/).
 
 
 ## Local reminders

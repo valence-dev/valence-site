@@ -25,7 +25,7 @@ The pages in these docs restate it in a friendlier order and with more explanati
 | §4.1 Bridge IDL, §4.3 codegen | [Typed bridge guide](/docs/guides/bridge/) |
 | §4.2 Wire protocol | [Bridge protocol](/docs/reference/bridge-protocol/) |
 | §4.4 Secure storage, the bearer token, the account switch | [Login and secrets](/docs/guides/auth/), [Signing users in and out](/docs/guides/accounts/) |
-| §4.7 Image sharing | [Sharing an image](/docs/guides/image-sharing/) |
+| §4.11 Image sharing | [Sharing an image](/docs/guides/image-sharing/) |
 | §5 Data layer: schema, seed, pull, push, co-versioning, sync triggers | [Data and sync guide](/docs/guides/data-and-sync/) |
 | §6 Native value | [Flutter host guide](/docs/guides/host/#native-value) |
 | §7 Store-policy rules | [Store policy guide](/docs/guides/store-policy/) |
@@ -128,5 +128,5 @@ Each of these has cost someone a day.
 Contracts §4.7 is restated in [Safe areas and accessibility](/docs/guides/accessibility/): edge-to-edge system insets, Android text zoom and schema-7 appearance snapshots.
 
 
-Permissions restate §4.7: [Permissions](/docs/guides/permissions/).
+Permissions restate §4.9: [Permissions](/docs/guides/permissions/).
 [Signing users in and out](/docs/guides/accounts/) documents `auth.setToken`'s `account` and `discardPending` params and `auth.account` (since 13). Recording a different account id, or signing out with one recorded, clears every writable bucket's rows, cursor and outbox before the new token is stored, and refuses with `E_PENDING` while the outbox is not empty. A refresh of the same id, a first id with none recorded, and an app that never passes one all clear nothing. Gate the params on `has('auth.account')`: they have no `since` of their own, and an older host rejects them with `E_PARAMS`.

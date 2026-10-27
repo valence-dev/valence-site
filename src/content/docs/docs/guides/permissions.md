@@ -3,7 +3,7 @@ title: Permissions
 description: Check and request OS permissions through a store-compiled allowlist, handle denial and limited access, and observe settings changes on resume.
 ---
 
-Contracts §4.7. Schema 10 adds `permissions.check`, `permissions.request`,
+Contracts §4.9. Schema 10 adds `permissions.check`, `permissions.request`,
 `permissions.openSettings` and `permissions.changed`. iOS is experimental and untested.
 
 ## Enable only what your app uses

@@ -6,7 +6,7 @@ description: Package store-compiled native handlers with a schema fragment, matc
 A plugin is a Dart package that owns native bridge handlers and a schema fragment,
 plus a matching npm package for web types. It is compiled into the store build.
 Adding native code or permissions still needs a store release. This guide follows
-contracts §4.7. Android is tested; iOS is experimental and untested.
+contracts §4.10. Android is tested; iOS is experimental and untested.
 
 ## Install a plugin
 
@@ -64,7 +64,7 @@ Use one lower-camel namespace and prefix every method/event with it. Types use
 the PascalCase namespace followed by an uppercase suffix: `AcmeScanResult`.
 Fragments reference only their own named types. Duplicate namespaces and any
 collision with the app are errors, including identical definitions. Core names
-such as `app`, `data`, `secure`, `open`, `notify` and `http` are reserved; the full
+such as `app`, `data`, `secure`, `open`, `notify`, `http` and `share` are reserved; the full
 list is `ValencePluginRegistry.reservedNamespaces`. Unknown fragment fields fail
 validation. Package and setup metadata are descriptions, not executed imports.
 
