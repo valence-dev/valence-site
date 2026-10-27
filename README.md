@@ -58,6 +58,10 @@ scripts/check-seo.mjs     the build-time SEO check
 
 ## Keeping the docs true
 
+The [plugin guide](src/content/docs/docs/guides/plugins.md) documents generated
+namespace/method requirements and startup validation in every build mode. Doctor
+lists requirements without claiming to execute Dart registration.
+
 Native extension authors start at [Writing a Valence plugin](src/content/docs/docs/guides/plugins.md):
 schema fragments, the `ValencePlugin` contract, native setup and matching web types.
 

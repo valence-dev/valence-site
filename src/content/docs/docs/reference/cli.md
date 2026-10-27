@@ -10,6 +10,11 @@ sidebar:
 cannot be removed or changed through a fragment. See the
 [plugin guide](/docs/guides/plugins/) for packaging and registration.
 
+Doctor's `native plugin registration` row lists required namespaces and methods as
+a warning. Regenerated `ValenceBuiltins` checks registrations at construction in
+every build mode; test construction of your real app handlers before shipping.
+Doctor cannot execute native registration or verify platform setup.
+
 Valence has two command-line entry points. The **wizard** (`create-valence`) sets up a project and passes any other command through to the **CLI** (`valence.mjs`), which the wizard also copies into your repo so CI needs no install. Both need Node.js 22.13 or later, and the CLI has no dependencies.
 
 ```sh

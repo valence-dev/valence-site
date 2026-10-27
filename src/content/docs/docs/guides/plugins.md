@@ -35,7 +35,18 @@ Call its methods through your app's generated `bridge.g.ts`. The generated types
 include plugin methods and events. Use `has('acmeScan.read')` on hosts older than
 the plugin's `since`, and supply an `installShim` fallback for the browser.
 Registration alone exposes no methods: dispatch has only the cases in the schema.
-A declared method whose native plugin is absent returns `E_UNSUPPORTED`.
+Regenerated handlers emit `hostPluginNamespaces` (including event-only fragments)
+and `hostPluginMethods`. Constructing `ValenceBuiltins` checks both with
+`ValencePluginRegistry.checked`. A missing plugin or exact method registration
+throws `StateError` naming the fix in debug, profile and release builds, before
+the handlers can serve a page. Extra registered methods remain unreachable.
+Older generated handlers keep their previous behavior until you regenerate.
+
+Add a host test that constructs your real `AppHandlers` before shipping. Doctor's
+`native plugin registration` row lists requirements as a warning; it cannot prove
+which instances Dart constructs. The startup check verifies declarations, not
+native initialization, permissions or successful platform behavior. Direct registry
+callers without generated requirements retain `E_UNSUPPORTED` for missing methods.
 
 After upgrading the tooling or bridge package, regenerate and run your web
 TypeScript build. The generated client supplies both method and event capability
