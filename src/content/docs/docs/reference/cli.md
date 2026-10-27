@@ -30,7 +30,11 @@ Except for `dev`, which streams server logs and prints a Flutter command, CLI co
 
 Runs the selected package's dev script with Vite-compatible host/port/strictPort arguments.
 Prints `flutter run --debug --dart-define=VALENCE_DEV_URL=http://10.0.2.2:5173` for the host directory.
-Use a reachable LAN address for a physical device. Stop the command to stop the child process.
+Defaults to a loopback-bound server (`--host 127.0.0.1`). A physical-device LAN
+address or hostname requires `--allow-lan`; that mode binds `0.0.0.0` and warns
+that cleartext LAN code gains the full bridge, secure storage, SQLite and auth
+changes. Only exact `10.0.2.2`, `127.0.0.1` and case-insensitive `localhost` avoid
+the flag. `--allow-lan` applies only to `dev`. Stop the command to stop the child process.
 The chosen server receives the native bridge trust grant in debug only. Release/profile builds
 ignore the define. No signing, baseline or codegen writes occur. [Guide](/docs/guides/development/).
 
