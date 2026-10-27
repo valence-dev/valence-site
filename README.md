@@ -112,3 +112,5 @@ Development startup logs `dev: serving upstream <origin>` and says OTA checks, t
 commits and `bundle.applyUpdate` are disabled. Each skipped ready, signed reload, update check
 or apply call also logs a `dev:` diagnostic. A successful call in this mode does not prove an
 OTA transition. Restart without `VALENCE_DEV_URL` for signed offline and rollback validation.
+
+[Sync failure outcomes](src/content/docs/docs/guides/sync-outcomes.md) explains `failed`, partial progress and freshness without a schema bump.

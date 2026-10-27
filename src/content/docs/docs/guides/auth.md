@@ -81,7 +81,7 @@ also keeps every queued write: a push that was refused stays in the outbox and g
 arrives, so nothing the user typed is lost by a session timing out.
 
 :::caution[Treat an unknown `reason` as "not up to date"]
-`reason` is an open set. It is `ok`, `busy`, `offline` or `unauthorized` today, and later versions may add
+`reason` is an open set. It is `ok`, `busy`, `offline`, `unauthorized` or `failed` today, and later versions may add
 values. A freshness indicator should compare against `'ok'` and treat everything else as stale, rather
 than listing the failures it knows about:
 
