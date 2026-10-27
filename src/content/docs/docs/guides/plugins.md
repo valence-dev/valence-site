@@ -44,7 +44,8 @@ string alone does not establish that the snapshots are compatible.
 
 The app owns its combined schema version. Bump it for a new plugin capability and
 use a `since` above every shipped host. For example, when the app was at version 2,
-set the app to version 3 and add this fragment:
+set the app to version 3, stamp `"acmeScan.read": 3` in the `plugins` entry above,
+and publish this fragment:
 
 ```json
 {
@@ -54,7 +55,7 @@ set the app to version 3 and add this fragment:
   "setup": "README.md",
   "types": { "AcmeScanResult": { "value": "string" } },
   "methods": {
-    "acmeScan.read": { "since": 3, "params": {}, "returns": "AcmeScanResult?" }
+    "acmeScan.read": { "params": {}, "returns": "AcmeScanResult?" }
   },
   "events": {}
 }
@@ -73,14 +74,29 @@ baseline. Editing or removing shipped definitions fails the additive-only guard.
 Introduce a new method instead. A plugin's `since` is an **app bridge version**,
 not its pub/npm package version; coordinate it when adding the fragment to an app.
 
-:::caution[A fragment that stamps its own `since` has to be vendored per app]
+### A published fragment leaves `since` to you
+
 `since` is an app bridge version, so no published fragment can carry one number
-that is correct for every app installing it. An app that has already shipped a
-store build needs every new method's `since` **above its own recorded baseline**,
-and a fragment shipped inside a pub package sits in `~/.pub-cache`, where you
-cannot edit it. So copy a published fragment into your repo, re-stamp its `since`
-for your app, and point `plugins` at your copy.
-:::
+that is right for every app installing it. An app that has already shipped a store
+build needs every new method's `since` **above its own recorded baseline**, and a
+fragment inside a pub package sits in `~/.pub-cache`, where you cannot edit it. So
+a published fragment declares no `since` at all, and the app stamps it in its
+`plugins` entry:
+
+```json
+"plugins": [
+  { "path": "plugins/acme-scan/valence.plugin.json", "since": { "acmeScan.read": 3 } }
+]
+```
+
+The two forms are exclusive per entry. With `since` present the fragment must declare
+none and the stamp must name **every** method and event in it; without it the fragment
+declares its own, as before. A stamp naming something the fragment does not declare is
+an error, so a renamed method cannot leave a number behind. The merged schema holds the
+resolved number, so your recorded store baseline freezes it and re-stamping after a
+store build is rejected like any other change. When the plugin's next version adds a
+method, codegen tells you to add it to the entry — which is the app owning its own
+schema version, mechanically.
 
 ## Implement the native handler
 

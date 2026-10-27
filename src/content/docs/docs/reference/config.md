@@ -5,10 +5,13 @@ sidebar:
   order: 2
 ---
 
-`plugins` is an optional array of project-root-relative paths to
-`valence.plugin.json` fragments (default `[]`). Codegen and bundle merge their
+`plugins` is an optional array of entries, each either a project-root-relative path
+or `{path, since}`, where `since` maps every method and event in that fragment to an
+app bridge version — the form a **published** fragment needs, since it declares none
+itself. The two are exclusive per entry. Each path points at a
+`valence.plugin.json` fragment (default `[]`). Codegen and bundle merge their
 types, methods and events into the app schema; the app owns the combined version.
-For example: `"plugins": ["node_modules/@example/acme-scan/valence.plugin.json"]`.
+For example: `"plugins": [{"path": "node_modules/@example/acme-scan/valence.plugin.json", "since": {"acmeScan.read": 3}}]`.
 See [Writing a Valence plugin](/docs/guides/plugins/) for namespace, metadata and
 store compatibility rules.
 

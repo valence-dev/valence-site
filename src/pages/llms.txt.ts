@@ -54,7 +54,7 @@ export const GET: APIRoute = async () => {
     'Schema 9 adds permissions.check/request/openSettings and permissions.changed resume deltas for camera, foreground location, notifications, contacts, Bluetooth, microphone and images. permissions.kinds is a store-compiled allowlist, empty denies all; native declarations and a store build are required. Requests are serialized and require a foreground attached host. Five status strings preserve denied/restricted/limited outcomes; Android check cannot disambiguate permanent denial. iOS is experimental and untested.',
     '',
     '## Getting started',
-    'Native plugins (contracts §4.5) are store-compiled Dart packages with schema fragments and matching npm types. List fragment paths in config.plugins, run codegen, register ValencePlugin instances in ValenceBuiltins, and follow native setup notes. Namespace conflicts and changes to shipped definitions are rejected. Plugins use the normal nonce, strict decoding and message caps. See /docs/guides/plugins/.',
+    'Native plugins (contracts §4.5) are store-compiled Dart packages with schema fragments and matching npm types. List fragment paths in config.plugins, run codegen, register ValencePlugin instances in ValenceBuiltins, and follow native setup notes. A published fragment declares no since, because since is an app bridge version; the app stamps it per entry as {path, since: {"ns.method": N}}, covering every method and event. Namespace conflicts and changes to shipped definitions are rejected. Plugins use the normal nonce, strict decoding and message caps. See /docs/guides/plugins/.',
     '',
     ...section('docs/getting-started/'),
     '',
