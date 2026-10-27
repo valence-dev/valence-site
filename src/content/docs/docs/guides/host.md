@@ -373,3 +373,7 @@ Use the [permissions guide](/docs/guides/permissions/) for the store-compiled al
 ## Local reminders
 
 Local notification dependencies require Android desugaring even if notifications.enabled is false. Enabling the group additionally needs the notification drawable, receivers and manifest permissions. iOS needs a notification-center delegate and remains experimental and untested. [Setup and API details](/docs/guides/local-notifications/).
+
+## Opt into push
+
+Remote push is opt-in in schema 12: `push.token`, passive/explicit `push.permission`, consuming `push.initial`, `push.received`, `push.tapped` and `push.tokenChanged`. Firebase runs only in configured hosts; exact data-only sync hints use the existing native sync without touching OTA state. Android notification images use FCM background display; foreground messages reach the page. **Device validation is blocked: needs Firebase project. iOS/APNs is experimental and untested.** See [Remote push](/docs/guides/remote-push/) for the required native setup, top-level background callback, images and test checklist.

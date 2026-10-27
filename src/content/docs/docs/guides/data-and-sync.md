@@ -261,3 +261,7 @@ A fresh pair becomes eligible for OTA activation only after a valid final page o
 Outbox operations use a durable insertion ordinal rather than timestamps and random IDs. The database-version-2 upgrade copies legacy pending operations in their stored insertion order and preserves their ids, payloads and deletes. New writes keep that order even after a clock change or VACUUM. User data and bucket cursors stay in place.
 
 These fixes prevent new cursor omissions. If an older host already skipped records and stored a later cursor, republish the affected records with higher USNs or provide a new read-only schema. Deleting the device database would also discard unsent user edits.
+
+## Push as a sync hint
+
+Remote push is opt-in in schema 12: `push.token`, passive/explicit `push.permission`, consuming `push.initial`, `push.received`, `push.tapped` and `push.tokenChanged`. Firebase runs only in configured hosts; exact data-only sync hints use the existing native sync without touching OTA state. Android notification images use FCM background display; foreground messages reach the page. **Device validation is blocked: needs Firebase project. iOS/APNs is experimental and untested.** See [Remote push](/docs/guides/remote-push/) for the required native setup, top-level background callback, images and test checklist.

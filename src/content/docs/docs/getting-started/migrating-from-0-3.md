@@ -389,3 +389,9 @@ Schema 5 adds `link.initial` and `link.opened`. Regenerate, compile `links.origi
 ## Local reminders
 
 When adopting this runtime, enable Android core library desugaring. For built-in local notifications, add native receivers and a status drawable, opt in with notifications.enabled, regenerate and ship a store build. Reserve distinct IDs when retaining app-owned notifications. [Setup and API details](/docs/guides/local-notifications/).
+
+## Remote push
+
+Remote push is opt-in in schema 12: `push.token`, passive/explicit `push.permission`, consuming `push.initial`, `push.received`, `push.tapped` and `push.tokenChanged`. Firebase runs only in configured hosts; exact data-only sync hints use the existing native sync without touching OTA state. Android notification images use FCM background display; foreground messages reach the page. **Device validation is blocked: needs Firebase project. iOS/APNs is experimental and untested.** See [Remote push](/docs/guides/remote-push/) for the required native setup, top-level background callback, images and test checklist.
+
+Firebase dependencies now require iOS 15.0 or later, even with push disabled. Upgrade Runner/extension target settings; iOS remains experimental and untested.
