@@ -27,9 +27,16 @@ So changing a port later means `codegen`, a host rebuild **and** a rebuild of ev
 
 Use `127.0.0.1`, not `localhost` and not your LAN address. The reason is the next section.
 
-## Android: `adb reverse`, never `10.0.2.2`
+## Android: use `adb reverse`
 
-The usual emulator trick for reaching the development machine is `http://10.0.2.2:<port>`. **It does not work here, and that is deliberate.** The host's [Android platform setup](/docs/guides/host/#platform-setup) permits cleartext traffic to `127.0.0.1` only, so a request to `10.0.2.2` fails with an opaque cleartext error. Loosening the network security config would weaken exactly the thing it is there for.
+Keep the host's [Android platform setup](/docs/guides/host/#platform-setup)
+restricted to `127.0.0.1`. That XML policy is not a guarantee for native Dart
+HTTP: a release-device check successfully sent a synthetic bearer token to an
+explicitly allowlisted `http://10.0.2.2` origin despite the restriction. Use
+loopback forwarding for local OTA, sync and native RPC tests, and HTTPS for
+remote services. Do not rely on an opaque cleartext failure to protect a token.
+The debug-only [development proxy](/docs/guides/development/) is separate from
+these signed-bundle tests.
 
 Map the ports onto the device's own loopback instead:
 
