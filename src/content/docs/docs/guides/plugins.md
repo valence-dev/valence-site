@@ -73,6 +73,15 @@ baseline. Editing or removing shipped definitions fails the additive-only guard.
 Introduce a new method instead. A plugin's `since` is an **app bridge version**,
 not its pub/npm package version; coordinate it when adding the fragment to an app.
 
+:::caution[A fragment that stamps its own `since` has to be vendored per app]
+`since` is an app bridge version, so no published fragment can carry one number
+that is correct for every app installing it. An app that has already shipped a
+store build needs every new method's `since` **above its own recorded baseline**,
+and a fragment shipped inside a pub package sits in `~/.pub-cache`, where you
+cannot edit it. So copy a published fragment into your repo, re-stamp its `since`
+for your app, and point `plugins` at your copy.
+:::
+
 ## Implement the native handler
 
 ```dart
