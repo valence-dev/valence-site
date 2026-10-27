@@ -100,6 +100,12 @@ GET {SYNC_BASE}/{bucket}?since={max_usn}&schema={n}&limit=500
 - Rows arrive in ascending `usn` order.
 - The host applies each page in **one transaction**, moves `max_usn` to the last row's `u`, and loops while `more` is true. A dropped connection never leaves half a page.
 - A row with `d: 1` is a tombstone, so the host marks it deleted. `max_usn` only moves forward.
+  **A tombstone replaces the row's value; it does not remove the row.** The key stays in `kv` with
+  `deleted = 1` and a `null` value, `data.get` and `data.list` skip it, and `data.count` does not count
+  it. Nothing ever collects the markers: the only things that delete from `kv` are dropping a
+  bucket/schema pair outright and the account-switch clear of a *writable* bucket. So a tombstone
+  reclaims whatever the value was worth and never the key. Worth knowing before you plan retention
+  around it — see [How big a read-only bucket gets](#how-big-a-read-only-bucket-gets).
 - Rows whose key has pending outbox entries are skipped: the local write wins until the server acknowledges it.
 - **A correction to bundled data is just a row with a higher `usn`.** There is no separate patch system.
 
@@ -165,6 +171,27 @@ idx/f:lowlight                    [...]
 The page reads one filter row and intersects client-side, which is one round trip for any filter however many records it names. Keeping the index in its own bucket is what makes it cheap to improve: those rows arrive as ordinary sync rows at a `usn` above the seed's top, with no schema bump on the records bucket and no new pair to gate an update on.
 
 This works because the data is read-only and you build it. For a **writable** bucket there is nowhere to precompute — "which of my plants need water this week" is per user and changes as they type — so the UI lists what it needs and filters in JavaScript, against `data.list`'s cap of 500 rows per call. Design the keys so a prefix gets you a page worth of rows: `shelf/<room>/<plant>` beats `shelf/<uuid>`.
+
+### How big a read-only bucket gets
+
+**A read-only bucket's size is the publisher's problem, and a tombstone is the only instrument.** Worth
+planning before you publish, because a rolling window grows without limit by default: publish a week of
+data a week for a thousand places and the devices holding it pass a hundred thousand rows in a year,
+however little of it the UI shows.
+
+There is deliberately no device-side lever. `data.put(bucket, key, null)` on a non-writable bucket is
+`E_DENIED` — a page must not be able to edit public data — and there is no `data.prune`, no per-bucket
+TTL and no "keep the newest N keys". Even if a page could delete a row, the next pull would bring it
+back: the cursor is a sequence number and the row sits below it.
+
+So retention is something **you publish**. Emit a tombstone (`d: 1`) for each expired key, at a `usn`
+above the device's cursor, and every device applies it on its next pull. That costs one `usn` per
+expired row and is pulled by every device, so expire in batches rather than continuously, and remember
+from [Pull](#pull-everything-after-update-1234) that a tombstone reclaims the value and keeps the key —
+the floor is one row per key you have ever published, for as long as the bucket exists.
+
+If the bucket's whole shape changes, the cheaper instrument is a schema bump: a new `(bucket, schema)`
+pair starts empty and the old pair is dropped outright, which is the one path that does remove rows.
 
 ### Knowing a sync happened
 
