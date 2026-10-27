@@ -111,3 +111,7 @@ See the [bridge guide](/docs/guides/bridge/) for how to define your own methods 
 ## Existing APIs in 0.4
 
 [Your own backend](/docs/guides/your-backend/) documents `http.request` (since 4; version 3 provides batch reads and sync status), its generated `HttpResponse {status, headers, body}`, and the reference REST sync adapter. Regenerate and ship a store build for the new method and compiled `http.origins` origins; guard calls on older hosts with `has()`. The host attaches the R1 token, returns redirects without following them, caps UTF-8 bodies at 64 KiB and headers at 16 KiB, and applies a 20-second deadline. An authenticated 401 also emits `auth.expired` once per request. Native HTTP is online RPC; offline records still need SQLite and the sync protocol. Android is tested; iOS is experimental and untested.
+
+## System appearance (contracts §4.7)
+
+At since 7, app.appearance carries {darkMode: bool, highContrast: bool, reducedMotion: bool}. An initial event follows document load; changes follow OS preferences, including on resume. AppInfo may add fontScale: num?; old hosts omit it. The host publishes --valence-inset-top/right/bottom/left CSS variables independently of events. See [Safe areas and accessibility](/docs/guides/accessibility/).

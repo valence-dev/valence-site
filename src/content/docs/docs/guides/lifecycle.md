@@ -173,6 +173,9 @@ never miss one.
 `urgent` on the manifest does not control whether the event fires — it is the release saying it would
 like to be offered mid-session, and `bundle.applyUpdate` promotes any `pending` regardless.
 
+The host releases the sync lease and publishes the completed status before notifying the page, so an
+event-driven status read sees the ready reason, offered sequence and timestamp together.
+
 | Field | Meaning |
 |---|---|
 | `serving` | the seq of the bundle on screen; `0` before one is served |

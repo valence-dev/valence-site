@@ -41,6 +41,8 @@ export const GET: APIRoute = async () => {
     '## Getting started',
     ...section('docs/getting-started/'),
     '',
+    'Adaptive layout (contracts §4.7): ValenceApp publishes logical system-bar/cutout insets as --valence-inset-top/right/bottom/left, refreshed on load, rotation, resize and resume. The WebView resizes for the keyboard. Android native textZoom follows system font size; do not double-scale CSS. AppInfo may add fontScale: num?; schema 7 adds app.appearance (darkMode, highContrast, reducedMotion). Subscribe before ready(). Semantic HTML and TalkBack tests belong to each app. iOS root-font scaling is experimental and untested.',
+    '',
     '## Guides',
     'Runtime host widget coverage is documented in Testing the host widget: the real ValenceApp with a stub native WebView, signed bundles, SQLite and a loopback socket. It covers startup/resume, navigation, nonce forwarding, event buffering, ready timing and disposal; it does not replace Android device evidence or verify iOS.',
     ...section('docs/guides/'),
