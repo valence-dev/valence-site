@@ -5,6 +5,13 @@ sidebar:
   order: 2
 ---
 
+`plugins` is an optional array of project-root-relative paths to
+`valence.plugin.json` fragments (default `[]`). Codegen and bundle merge their
+types, methods and events into the app schema; the app owns the combined version.
+For example: `"plugins": ["node_modules/@example/acme-scan/valence.plugin.json"]`.
+See [Writing a Valence plugin](/docs/guides/plugins/) for namespace, metadata and
+store compatibility rules.
+
 ## Project layout
 
 ```

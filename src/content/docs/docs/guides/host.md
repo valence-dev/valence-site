@@ -5,6 +5,11 @@ sidebar:
   order: 3
 ---
 
+For reusable native features, register [ValencePlugin instances](/docs/guides/plugins/)
+in `ValenceBuiltins(valence, plugins: [...])` after their native initialization.
+Plugins own their permissions, setup and cleanup. Their fragments are merged at
+codegen time; this does not download native code or replace the strict dispatcher.
+
 The host is the native half of a Valence app. It goes through store review, and it rarely changes, because everything the user sees lives in the web bundle.
 
 **The host runtime is a package.** [`valence`](https://pub.dev/packages/valence) on pub.dev is all of it:

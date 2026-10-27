@@ -58,6 +58,9 @@ scripts/check-seo.mjs     the build-time SEO check
 
 ## Keeping the docs true
 
+Native extension authors start at [Writing a Valence plugin](src/content/docs/docs/guides/plugins.md):
+schema fragments, the `ValencePlugin` contract, native setup and matching web types.
+
 [Testing the host widget](src/content/docs/docs/guides/host-widget-tests.md) explains the runtime's
 stub-WebView coverage and why Android device checks remain separate.
 

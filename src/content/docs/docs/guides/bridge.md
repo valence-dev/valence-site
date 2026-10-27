@@ -5,6 +5,11 @@ sidebar:
   order: 2
 ---
 
+Native methods can also come from [plugin fragments](/docs/guides/plugins/).
+Codegen merges config `plugins` into the same typed methods/events and strict
+dispatcher. Reserved namespaces and collisions are errors; shipped fragments
+are frozen by the store baseline just like the app schema.
+
 The bridge is how your web app calls native code. You describe it once in `valence/bridge.schema.json`. `valence codegen` then writes the Dart interface for the host and the TypeScript types for the web app, so the two cannot drift apart.
 
 The *runtime* on both sides is a package — [`valence`](https://pub.dev/packages/valence) and

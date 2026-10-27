@@ -53,6 +53,8 @@ export const GET: APIRoute = async () => {
     'Schema 9 adds permissions.check/request/openSettings and permissions.changed resume deltas for camera, foreground location, notifications, contacts, Bluetooth, microphone and images. permissions.kinds is a store-compiled allowlist, empty denies all; native declarations and a store build are required. Requests are serialized and require a foreground attached host. Five status strings preserve denied/restricted/limited outcomes; Android check cannot disambiguate permanent denial. iOS is experimental and untested.',
     '',
     '## Getting started',
+    'Native plugins (contracts §4.5) are store-compiled Dart packages with schema fragments and matching npm types. List fragment paths in config.plugins, run codegen, register ValencePlugin instances in ValenceBuiltins, and follow native setup notes. Namespace conflicts and changes to shipped definitions are rejected. Plugins use the normal nonce, strict decoding and message caps. See /docs/guides/plugins/.',
+    '',
     ...section('docs/getting-started/'),
     '',
     'Adaptive layout (contracts §4.7): ValenceApp publishes logical system-bar/cutout insets as --valence-inset-top/right/bottom/left, refreshed on load, rotation, resize and resume. The WebView resizes for the keyboard. Android native textZoom follows system font size; do not double-scale CSS. AppInfo may add fontScale: num?; schema 7 adds app.appearance (darkMode, highContrast, reducedMotion). Subscribe before ready(). Semantic HTML and TalkBack tests belong to each app. iOS root-font scaling is experimental and untested.',
