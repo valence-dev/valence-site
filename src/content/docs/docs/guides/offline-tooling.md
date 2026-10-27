@@ -79,6 +79,9 @@ Put `{ "schema": 1, "rows": [...] }` in `plants.v1.json` and the schema-2 payloa
 
 The seed does not mark a pair synced for the OTA data gate. The host still needs the server pull required by the update protocol. Garbage collection follows bundle requirements and never deletes a writable pair.
 
+For launch-time database locks, see [Seed import and recovery](/docs/guides/seed-recovery/).
+Imported rows survive a failed completion marker; retries write only the marker.
+
 ## Choose a channel and bridge floor
 
 Set `"ota": { "base": "https://ota.example.com", "channel": "beta" }` before codegen and the host build. Channel names use letters, digits, `_` and `-`; the default is `production`. Codegen emits `valenceOtaChannel` and wires it into `valenceConfig.channel`. The updater reads `channels/beta.json`. Publish the pointer with `pointer --channel beta`; bundles themselves remain channel-neutral.

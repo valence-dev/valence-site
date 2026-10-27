@@ -81,6 +81,9 @@ On first launch, and after a host upgrade, the host attaches the seed and copies
 
 **A seeded pair does not count as synced.** `requires.data` (below) is satisfied only by a pair that has actually been pulled — `synced_at` is null after a seed — because the point of the gate is that the server has rows at that schema. An offline-first app is unaffected in practice: its first bundle is the built-in one, and it ships with the seed that matches.
 
+Seed completion markers retry database locks without repeating the row import. Logs distinguish
+rows that imported from a marker that could not be recorded. [Seed recovery and log meanings](/docs/guides/seed-recovery/).
+
 ## Pull: everything after update 1234
 
 ```

@@ -58,6 +58,9 @@ scripts/check-seo.mjs     the build-time SEO check
 
 ## Keeping the docs true
 
+[Seed import and recovery](src/content/docs/docs/guides/seed-recovery.md) explains marker-only
+lock retries, retained data and separate row-import and completion diagnostics.
+
 Native extension authors start at [Writing a Valence plugin](src/content/docs/docs/guides/plugins.md):
 schema fragments, the `ValencePlugin` contract, native setup and matching web types.
 

@@ -41,6 +41,7 @@ export default defineConfig({
             'docs/guides/development',
             'docs/guides/data-and-sync',
             'docs/guides/offline-tooling',
+            'docs/guides/seed-recovery',
             'docs/guides/state-restoration',
             'docs/guides/auth',
             'docs/guides/permissions',
