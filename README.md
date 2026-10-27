@@ -97,3 +97,8 @@ Live development is documented at `/docs/guides/development/`: the debug host pr
 [Sharing an image](src/content/docs/docs/guides/image-sharing.md) covers schema-14 image sharing, its limits and the compatibility path for earlier custom handlers.
 
 Schema 15 adds nullable builtins, persisted sync reason and signed pending urgency. [Capability revisions and durable status](/docs/guides/capabilities-and-status/) explains the schema opt-in, older-host fallbacks and scope limits.
+
+Development startup logs `dev: serving upstream <origin>` and says OTA checks, trials, ready
+commits and `bundle.applyUpdate` are disabled. Each skipped ready, signed reload, update check
+or apply call also logs a `dev:` diagnostic. A successful call in this mode does not prove an
+OTA transition. Restart without `VALENCE_DEV_URL` for signed offline and rollback validation.
