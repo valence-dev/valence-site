@@ -82,9 +82,20 @@ Set-Cookie headers are omitted and no cookie jar is used. The usual 262144-byte 
 still applies, including JSON escaping. This method is for bounded text RPC, not binary downloads
 or multipart uploads. It does not queue, retry, populate SQLite or work offline.
 
-Use HTTPS in production. Explicit HTTP origins send tokens in cleartext and are for local tests.
-The Android emulator reaches your machine at `10.0.2.2`; a browser shim instead uses `fetch` and
-still needs normal browser CORS permission. [Android is tested; iOS is experimental and untested.](/docs/getting-started/beta/)
+Use HTTPS in production. Explicit HTTP origins can send tokens in cleartext in
+**release builds too**. Android's loopback-only network security XML does not
+enforce that boundary for native Dart HTTP: a release-device check reached an
+allowlisted `10.0.2.2` origin with a synthetic bearer token. The compiled
+`http.origins` list is the native token trust grant; the debug-only dev proxy is
+a separate path.
+
+For local Android tests, use `http://127.0.0.1:8787` in `http.origins` and run
+`adb reverse tcp:8787 tcp:8787`. The example's RPC button uses that address. Re-run
+codegen and rebuild the host after changing the origins; rebuild the signed web
+bundle if its request URL changes. Remove local test origins from production
+configs and use HTTPS for remote APIs. A browser shim uses `fetch` and still
+needs normal browser CORS permission.
+[Android is tested; iOS is experimental and untested.](/docs/getting-started/beta/)
 
 ## Adapt REST for offline sync
 

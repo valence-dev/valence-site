@@ -79,6 +79,11 @@ store compatibility rules.
 | `data` | no | Read-only buckets and their schema numbers (integers of at least 1). |
 | `writable` | no | Buckets the user can write. They always use schema 1. A bucket cannot also be in `data`. |
 
+`http.origins` grants token trust in release builds too. Use HTTPS for remote APIs;
+Android's network security XML does not reliably block native Dart cleartext HTTP.
+For local RPC tests use `http://127.0.0.1:<port>` with `adb reverse`, and remove
+test origins before shipping. See [native HTTP transport](/docs/guides/your-backend/#responses-and-limits).
+
 ### What `codegen` does with this file
 
 It writes one `valenceConfig` constant into `<host.dir>/lib/valence/config.g.dart`, a `ValenceConfig`
@@ -159,6 +164,7 @@ On the device, update state is kept in `<appSupport>/valence/state.json`, outsid
 [Offline tooling](/docs/guides/offline-tooling/) documents seed filenames and doctor evidence.
 
 ## Deep-link origins
+
 
 `links.origins` is an optional array of exact lowercase HTTPS/custom-scheme origins, default empty. It compiles into `ValenceConfig.linkOrigins` in a store build; OTA manifests cannot extend it. This is independent of `http.origins` and CSP `web.connect`. See [deep-link configuration and platform registration](/docs/guides/deep-links/).
 
