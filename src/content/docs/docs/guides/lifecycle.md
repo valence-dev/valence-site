@@ -259,3 +259,5 @@ list and the update reasons were all exercised on Android.
 expected to work, but there is no Apple hardware on the machines Valence is developed on, so nothing
 here is verified on iOS. In particular the `detached` state and the exact ordering around suspension
 differ between the platforms, which is another reason to persist on `background`.
+
+For a freshness line, `reason: "failed"` means "Could not sync", even if some rows changed. A response from the server is not proof that the run succeeded. See [Sync outcomes](/docs/guides/sync-outcomes/).

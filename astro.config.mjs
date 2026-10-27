@@ -40,6 +40,7 @@ export default defineConfig({
 
             'docs/guides/development',
             'docs/guides/data-and-sync',
+            'docs/guides/sync-outcomes',
             'docs/guides/offline-tooling',
             'docs/guides/state-restoration',
             'docs/guides/auth',

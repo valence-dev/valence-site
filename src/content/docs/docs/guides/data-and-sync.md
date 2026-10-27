@@ -292,3 +292,5 @@ These fixes prevent new cursor omissions. If an older host already skipped recor
 ## Push as a sync hint
 
 Remote push is opt-in in schema 12: `push.token`, passive/explicit `push.permission`, consuming `push.initial`, `push.received`, `push.tapped` and `push.tokenChanged`. Firebase runs only in configured hosts; exact data-only sync hints use the existing native sync without touching OTA state. Android notification images use FCM background display; foreground messages reach the page. **Device validation is blocked: needs Firebase project. iOS/APNs is experimental and untested.** See [Remote push](/docs/guides/remote-push/) for the required native setup, top-level background callback, images and test checklist.
+
+A failed HTTP or protocol response reports `reason: "failed"`; a 401 means `unauthorized` only when that request carried a bearer token. [Sync outcomes](/docs/guides/sync-outcomes/) covers partial changes, retries and freshness.
