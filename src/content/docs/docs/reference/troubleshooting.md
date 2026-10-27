@@ -87,7 +87,7 @@ Work down the list. Each step is a reason the phone may rightly stay put:
    - **Bridge.** The bundle may need a newer `requires.bridge` than the installed host. Because the default is the schema's `version`, this catches every host older than your last store build, on this release and on every release after it. Rebuild with [`--requires-bridge`](/docs/reference/cli/#requiresbridge-is-a-one-way-door).
    - **Data.** The bundle may require a `(bucket, schema)` pair the phone does not hold, and step 7 pulls it before the bundle can become pending. An offline phone rightly waits. A host should log which pair it is waiting for; if yours does not, that is the first thing to add.
 6. **Verification.** A failed check logs and stops. Run `valence verify` against what you uploaded.
-7. **Timing.** Phones check on UI start, on resume and every 30 minutes in the foreground, and a new bundle applies at the **next** launch, not mid-session (unless it is `urgent`).
+7. **Timing.** Phones check on UI start, on resume, every 30 minutes in the foreground, and on live-interface connectivity reports while foregrounded, and a new bundle applies at the **next** launch, not mid-session (unless it is `urgent`).
 
 ## A blank white screen on a nested route
 

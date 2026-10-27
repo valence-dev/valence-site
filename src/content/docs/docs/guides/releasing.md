@@ -96,7 +96,7 @@ Files are content-addressed, so uploading an unchanged file again is harmless. `
 
 ## What phones do with it
 
-Each phone checks the pointer on UI start, on resume and every 30 minutes in the foreground. A phone joins the rollout when `fnv1a32(installId + ":" + seq) % 100` is below the pointer's `rollout`. The install id is a random UUID created on first launch, never a device id. The new bundle becomes pending, runs as a trial on the next launch and commits when the page calls `ready()`. See the [update protocol](/docs/reference/update-protocol/).
+Each phone checks the pointer on UI start, on resume, every 30 minutes in the foreground, and on live-interface connectivity reports in the foreground. A phone joins the rollout when `fnv1a32(installId + ":" + seq) % 100` is below the pointer's `rollout`. The install id is a random UUID created on first launch, never a device id. The new bundle becomes pending, runs as a trial on the next launch and commits when the page calls `ready()`. See the [update protocol](/docs/reference/update-protocol/).
 
 ## Roll back
 
