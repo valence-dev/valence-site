@@ -28,7 +28,9 @@ Run it on UI start, on resume and every 30 minutes in the foreground. **Never bl
    - **A step 7 written as "make sure the pairs are synced" can never pass.** Ordinary sync pulls only the pairs the **active** bundle reads, which during a bump are the *old* schemas, so a newly required pair has no other route onto the phone. Nothing else in the system will unpark the bundle: `pending` stays `null` for ever and the app silently stops updating — the whole read-only schema-bump feature, disabled, with no user-visible symptom.
    - If a pull fails, or the phone is offline, **stop and log which pair it was waiting for.** The bundle is not pending until its data is there, and an offline phone refusing a bump it cannot read is the property that makes the bump safe.
    - **Track what is synced as a set of schemas per bucket, not a bucket-to-schema map.** During a bump a phone legitimately holds `plants` v1 *and* v2 at once, because the old UI must keep reading v1 for the trial to be reversible. A `Map<String, int>` lets the v1 entry hide the v2 entry, so the bundle still looks unsatisfied after a successful pull.
-8. **Make it pending.** Write the manifest and signature, and set `state.pending = seq`. If `urgent` is set, emit `bundle.updateReady`; the web app may then call `bundle.applyUpdate`, which reloads the UI. Otherwise the bundle applies at the next UI start.
+8. **Make it pending.** Write the manifest and signature, and set `state.pending = seq`, then **emit `bundle.updateReady` with that seq — for every pending bundle, not only an `urgent` one.** The web app may then call `bundle.applyUpdate`, which reloads the UI, or just show its own "an update is ready" line, or ignore it; a bundle nobody applies is served at the next UI start. Emitting is not applying.
+   - Gating the event on `urgent` leaves a page with nothing but polling, and polling on resume races this step: the check finds the bundle a few hundred milliseconds after the read, so the page learns about it on the resume *after* the one that found it. `urgent` says the release would like to be offered mid-session; it does not decide whether the event fires.
+   - If no page is loaded, the event buffers with the other one-shots and flushes on the next load.
 
 **Every stop above logs its reason.** An update that declines to apply looks exactly like one that failed: the pointer and the manifest are fetched and verified, and then nothing happens while `pending` stays `null`. Steps 2, 5 and 7 stop on a perfectly healthy phone, and step 7 can stay stopped for days, so log which step stopped and what it was waiting for. Without that line, the only way to diagnose a phone that will not take an update is to read the host's source.
 
@@ -131,7 +133,7 @@ And on the two-strike path, **reload `current` first, then collect**: the trial'
 
 ## `bundle.applyUpdate`
 
-This is the only transition that runs mid-session: the web app calls it after an `urgent` release raised `bundle.updateReady`. It is a **full trial promotion**, not a shortcut.
+This is the only transition that runs mid-session: the web app calls it after `bundle.updateReady` (or after reading `bundle.status()` and finding a `pending`). It does **not** require `urgent` and never has — any `pending` promotes. It is a **full trial promotion**, not a shortcut.
 
 - If there is no `pending`, or `pending` fails any of step 3's tests, it is a no-op and returns normally.
 - Otherwise run steps 3 and 4 exactly as at UI start: `trial = pending`, clear `pending`, `trialFails = 0`, serve the trial, `serving = trial`, reload the WebView, start the ready timer.

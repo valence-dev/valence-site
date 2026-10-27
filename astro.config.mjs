@@ -38,6 +38,7 @@ export default defineConfig({
             'docs/guides/data-and-sync',
             'docs/guides/offline-tooling',
             'docs/guides/auth',
+            'docs/guides/accounts',
             'docs/guides/lifecycle',
             'docs/guides/your-backend',
             'docs/guides/image-sharing',
