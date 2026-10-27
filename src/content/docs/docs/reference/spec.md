@@ -25,6 +25,7 @@ The pages in these docs restate it in a friendlier order and with more explanati
 | §4.1 Bridge IDL, §4.3 codegen | [Typed bridge guide](/docs/guides/bridge/) |
 | §4.2 Wire protocol | [Bridge protocol](/docs/reference/bridge-protocol/) |
 | §4.4 Secure storage, the bearer token, the account switch | [Login and secrets](/docs/guides/auth/), [Signing users in and out](/docs/guides/accounts/) |
+| §4.7 Image sharing | [Sharing an image](/docs/guides/image-sharing/) |
 | §5 Data layer: schema, seed, pull, push, co-versioning, sync triggers | [Data and sync guide](/docs/guides/data-and-sync/) |
 | §6 Native value | [Flutter host guide](/docs/guides/host/#native-value) |
 | §7 Store-policy rules | [Store policy guide](/docs/guides/store-policy/) |

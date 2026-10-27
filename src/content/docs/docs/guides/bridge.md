@@ -249,3 +249,7 @@ Schema 11 adds built-in local reminders: notify.schedule/cancel/pending/channels
 ## Remote push
 
 Remote push is opt-in in schema 12: `push.token`, passive/explicit `push.permission`, consuming `push.initial`, `push.received`, `push.tapped` and `push.tokenChanged`. Firebase runs only in configured hosts; exact data-only sync hints use the existing native sync without touching OTA state. Android notification images use FCM background display; foreground messages reach the page. **Device validation is blocked: needs Firebase project. iOS/APNs is experimental and untested.** See [Remote push](/docs/guides/remote-push/) for the required native setup, top-level background callback, images and test checklist.
+
+## Share an image
+
+`share.image` (since 14) accepts exactly one of base64 `bytes` (128 KiB decoded) or active signed bundle `path` (5 MiB), plus optional `fileName` and `caption`, and returns `selected`, `dismissed` or `unavailable`. Guard with `has()` and add it through a store build. Selection does not prove delivery. [Image sharing and legacy custom methods](/docs/guides/image-sharing/).

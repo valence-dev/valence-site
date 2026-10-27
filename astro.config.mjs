@@ -50,6 +50,8 @@ export default defineConfig({
             'docs/guides/lifecycle',
             'docs/guides/your-backend',
             'docs/guides/deep-links',
+
+            'docs/guides/image-sharing',
             'docs/guides/releasing',
             'docs/guides/store-policy',
             'docs/guides/local-testing',

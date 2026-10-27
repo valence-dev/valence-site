@@ -86,3 +86,7 @@ Remote push is opt-in in schema 12: `push.token`, passive/explicit `push.permiss
 ## Live development
 
 `valence dev` runs a Vite-compatible server and prints the debug Flutter command. The native bridge and HMR share the owned loopback origin. Release/profile builds exclude the proxy even with the define supplied. Native and schema changes still require a rebuild. Use test accounts and validate signed releases without the define. [Development guide](/docs/guides/development/). iOS remains experimental and untested.
+
+## Image sharing
+
+Schema-14 native image sharing accepts small inline PNG/JPEG bytes or an active signed bundle image, with a caption. A store build adds the method. [Limits, error handling and existing custom methods](/docs/guides/image-sharing/). iOS remains experimental and untested.
