@@ -259,3 +259,5 @@ list and the update reasons were all exercised on Android.
 expected to work, but there is no Apple hardware on the machines Valence is developed on, so nothing
 here is verified on iOS. In particular the `detached` state and the exact ordering around suspension
 differ between the platforms, which is another reason to persist on `background`.
+
+Schema 15 adds nullable builtins, persisted sync reason and signed pending urgency. [Capability revisions and durable status](/docs/guides/capabilities-and-status/) explains the schema opt-in, older-host fallbacks and scope limits.
