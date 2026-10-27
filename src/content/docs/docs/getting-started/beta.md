@@ -69,3 +69,7 @@ Schema 8 adds `state.save({json})` and `state.restore()` for a task-local UI blo
 ## Deep links in 0.4
 
 Schema 5 adds [deep links and routing](/docs/guides/deep-links/): Android App Links, custom schemes, a History API helper and website association generators. iOS Universal Links have an experimental, untested code path. Real verification requires your own HTTPS domain and app-signing certificate.
+
+## Permissions
+
+Schema 10 includes seven OS permission kinds behind a store-compiled allowlist. Add native declarations and ship a host update before using them. Android is the validation target; iOS remains experimental and untested. See [Permissions](/docs/guides/permissions/).

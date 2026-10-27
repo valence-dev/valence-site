@@ -126,4 +126,6 @@ Each of these has cost someone a day.
 
 Contracts §4.7 is restated in [Safe areas and accessibility](/docs/guides/accessibility/): edge-to-edge system insets, Android text zoom and schema-7 appearance snapshots.
 
+
+Permissions restate §4.7: [Permissions](/docs/guides/permissions/).
 [Signing users in and out](/docs/guides/accounts/) documents `auth.setToken`'s `account` and `discardPending` params and `auth.account` (since 13). Recording a different account id, or signing out with one recorded, clears every writable bucket's rows, cursor and outbox before the new token is stored, and refuses with `E_PENDING` while the outbox is not empty. A refresh of the same id, a first id with none recorded, and an app that never passes one all clear nothing. Gate the params on `has('auth.account')`: they have no `since` of their own, and an older host rejects them with `E_PARAMS`.

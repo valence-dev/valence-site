@@ -362,3 +362,7 @@ Schema 8 adds `state.save({json})` and `state.restore()` for a task-local UI blo
 ## OS links
 
 The runtime captures OS links early in `Valence.open` and cancels the listener when `ValenceApp` is disposed. Background sync does not start it. Configure compiled origins and native registrations as described in [deep links](/docs/guides/deep-links/); the WebView navigation lock remains unchanged.
+
+## OS permissions
+
+Use the [permissions guide](/docs/guides/permissions/) for the store-compiled allowlist and native setup. Schema 10 adds checks, foreground requests, settings and resume deltas. A grant does not implement a native feature. iOS is experimental and untested.

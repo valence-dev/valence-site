@@ -231,3 +231,7 @@ Schema 8 adds `state.save({json})` and `state.restore()` for a task-local UI blo
 ## Link routing
 
 After `connect()`, `onLink()` from the generated client subscribes to `link.opened` and consumes `link.initial`. It routes locally with the History API, or takes your router callback, and returns cleanup. See [deep links](/docs/guides/deep-links/) for store setup and race handling.
+
+## Permissions
+
+The schema-9 permissions group uses the same strict dispatcher and nonce. Guard calls with `has()`, request from an explicit user action, and handle denied, permanentlyDenied, restricted and limited as well as granted. See [Permissions](/docs/guides/permissions/).

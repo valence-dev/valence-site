@@ -82,3 +82,5 @@ Schema-8 task restoration: /docs/guides/state-restoration/.
 Task snapshots are bound to the native account as well as the signed bundle: switching or signing out clears the route and draft, including stale OS snapshots. Refresh and first-account adoption retain the live draft.
 
 Deep-link documentation: `/docs/guides/deep-links/` (contracts ?6.3).
+
+Permission setup and API: `/docs/guides/permissions/` (contracts §4.6). iOS remains experimental and untested.

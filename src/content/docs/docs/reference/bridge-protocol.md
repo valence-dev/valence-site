@@ -123,3 +123,7 @@ Schema 8 adds `state.save({json})` and `state.restore()` for a task-local UI blo
 ## Link messages (schema 9)
 
 `link.initial {}` returns `Link?`, where `Link` has `url:string` and `path:string`. It consumes the latest accepted pending startup link once. Afterwards `link.opened {url,path}` reports live intents. The nonce and strict generated decoding apply unchanged. See [deep links](/docs/guides/deep-links/).
+
+## Permissions (since 10)
+
+`permissions.check({kind})` and `permissions.request({kind})` return a status string. `permissions.openSettings()` returns a boolean. `permissions.changed` carries `{ permissions: {kind: string, status: string}[] }`. Unconfigured kinds fail before native access; requests require a foreground attached host. Full status semantics and native setup: [Permissions](/docs/guides/permissions/).

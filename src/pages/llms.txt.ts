@@ -41,6 +41,8 @@ export const GET: APIRoute = async () => {
 
     'Deep links (schema 9): compiled links.origins restrict OS intents to local routes. link.initial consumes the startup mailbox and link.opened reports live links. onLink subscribes before reading the mailbox and routes through History API. assetlinks and aasa write website association documents; native registrations and HTTPS hosting are separate. iOS remains experimental and untested.',
     '',
+    'Schema 9 adds permissions.check/request/openSettings and permissions.changed resume deltas for camera, foreground location, notifications, contacts, Bluetooth, microphone and images. permissions.kinds is a store-compiled allowlist, empty denies all; native declarations and a store build are required. Requests are serialized and require a foreground attached host. Five status strings preserve denied/restricted/limited outcomes; Android check cannot disambiguate permanent denial. iOS is experimental and untested.',
+    '',
     '## Getting started',
     ...section('docs/getting-started/'),
     '',

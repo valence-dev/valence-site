@@ -151,3 +151,7 @@ On the device, update state is kept in `<appSupport>/valence/state.json`, outsid
 ## Deep-link origins
 
 `links.origins` is an optional array of exact lowercase HTTPS/custom-scheme origins, default empty. It compiles into `ValenceConfig.linkOrigins` in a store build; OTA manifests cannot extend it. This is independent of `http.origins` and CSP `web.connect`. See [deep-link configuration and platform registration](/docs/guides/deep-links/).
+
+## Permission allowlist
+
+`permissions: { "kinds": ["camera", "notifications"] }` compiles `ValenceConfig.permissionKinds`. Empty or absent denies every kind. Supported kinds are camera, location, notifications, contacts, bluetooth, microphone and photos. Unknown or duplicate kinds fail codegen. Changing the list requires native declarations, regeneration and a store build. See [setup](/docs/guides/permissions/).
