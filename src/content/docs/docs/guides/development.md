@@ -27,6 +27,8 @@ and use the same Flutter define. Stop the dev command to stop its process tree.
 
 The WebView loads the host's owned loopback origin. A debug proxy serves HTML and modules from
 your chosen development origin, injects the nonce before scripts and carries HMR WebSockets.
+The proxy validates the origin before allocating its HTTP client, and closes the
+upstream WebSocket if the downstream upgrade fails.
 Use the ordinary generated `bridge.g.ts` imports, `connect()`, `call()` and `ready()`. No client
 or codegen changes are needed. Vite HMR/Fast Refresh retains component state where your
 framework supports it. A full browser reload resets page state as usual. A native-code,
