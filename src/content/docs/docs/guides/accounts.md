@@ -74,6 +74,22 @@ The better branch is usually the one above `discardPending`: call
 after. `discardPending` is for when the outbox cannot drain — the previous user is gone, the writes are
 unsendable, and the person in front of you wants their own account.
 
+### While the switch is running, writes are refused
+
+A switch has to clear the old account's data and store the new token as one indivisible step, so for as
+long as it runs the host refuses `data.put` with `E_INTERNAL` and a message saying nothing was written. A
+write that arrived in that window belongs to neither account: queue it for the new one and it is the same
+cross-account write by a slower route.
+
+It is brief — one transaction, plus up to five seconds if a sync is in flight — but it is not zero, so do
+not fire writes at the host while you are awaiting `auth.setToken`. Disable the form, `await` the call,
+then re-enable it. If a write is refused, make it again afterwards; nothing was stored, so there is
+nothing to undo.
+
+This also holds when your app has **no** writable buckets left — say an update removed the last one.
+There is nothing to delete, but rows queued under the config that admitted them are still there, so the
+`E_PENDING` guard still applies and the outbox is still cleared when you pass `discardPending`.
+
 ## Signing out
 
 `auth.setToken({ token: null })` clears the token, the recorded account and the same data, with the same
