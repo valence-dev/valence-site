@@ -95,3 +95,5 @@ Remote push documentation: `/docs/guides/remote-push/` (contracts ?6.4); Firebas
 Live development is documented at `/docs/guides/development/`: the debug host proxies a Vite-compatible dev server with HMR and the native bridge. Release/profile builds exclude that path.
 
 [Sharing an image](src/content/docs/docs/guides/image-sharing.md) covers schema-14 image sharing, its limits and the compatibility path for earlier custom handlers.
+
+Schema 15 adds nullable builtins, persisted sync reason and signed pending urgency. [Capability revisions and durable status](/docs/guides/capabilities-and-status/) explains the schema opt-in, older-host fallbacks and scope limits.
