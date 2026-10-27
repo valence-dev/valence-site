@@ -270,3 +270,5 @@ Wi-Fi/cellular handovers. Background reports sync only and leave update discover
 reachability. An immediate status read on `app.online` can race the check. Listen for
 `bundle.updateReady` when a verified bundle becomes pending, and re-read status for completed
 observations. See [Update checks after reconnect](/docs/guides/update-reconnect/).
+
+For a freshness line, `reason: "failed"` means "Could not sync", even if some rows changed. A response from the server is not proof that the run succeeded. See [Sync outcomes](/docs/guides/sync-outcomes/).
