@@ -95,3 +95,8 @@ Remote push documentation: `/docs/guides/remote-push/` (contracts ?6.4); Firebas
 Live development is documented at `/docs/guides/development/`: the debug host proxies a Vite-compatible dev server with HMR and the native bridge. Release/profile builds exclude that path.
 
 [Sharing an image](src/content/docs/docs/guides/image-sharing.md) covers schema-14 image sharing, its limits and the compatibility path for earlier custom handlers.
+
+Development startup logs `dev: serving upstream <origin>` and says OTA checks, trials, ready
+commits and `bundle.applyUpdate` are disabled. Each skipped ready, signed reload, update check
+or apply call also logs a `dev:` diagnostic. A successful call in this mode does not prove an
+OTA transition. Restart without `VALENCE_DEV_URL` for signed offline and rollback validation.
