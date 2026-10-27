@@ -235,3 +235,8 @@ After `connect()`, `onLink()` from the generated client subscribes to `link.open
 ## Permissions
 
 The schema-9 permissions group uses the same strict dispatcher and nonce. Guard calls with `has()`, request from an explicit user action, and handle denied, permanentlyDenied, restricted and limited as well as granted. See [Permissions](/docs/guides/permissions/).
+
+
+## Local reminders
+
+Schema 11 adds built-in local reminders: notify.schedule/cancel/pending/channels.set, notify.permission, consuming notify.initial, notify.tapped/notify.action and best-effort badge.set/clear. Opt in with notifications.enabled, regenerate, install native receivers/icon/desugaring and ship a store build. Exact requests report downgrades honestly; one-shot epoch times need no device timezone lookup. Images are bounded PNG/JPEG bytes; every action opens the UI. iOS is experimental and untested. [Setup and API details](/docs/guides/local-notifications/).

@@ -84,3 +84,5 @@ Task snapshots are bound to the native account as well as the signed bundle: swi
 Deep-link documentation: `/docs/guides/deep-links/` (contracts ?6.3).
 
 Permission setup and API: `/docs/guides/permissions/` (contracts §4.6). iOS remains experimental and untested.
+
+Local reminder setup and API: `/docs/guides/local-notifications/` (contracts ?6.5). iOS remains experimental and untested.

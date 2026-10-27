@@ -127,3 +127,8 @@ Schema 8 adds `state.save({json})` and `state.restore()` for a task-local UI blo
 ## Permissions (since 10)
 
 `permissions.check({kind})` and `permissions.request({kind})` return a status string. `permissions.openSettings()` returns a boolean. `permissions.changed` carries `{ permissions: {kind: string, status: string}[] }`. Unconfigured kinds fail before native access; requests require a foreground attached host. Full status semantics and native setup: [Permissions](/docs/guides/permissions/).
+
+
+## Local reminders
+
+Schema 11 adds built-in local reminders: notify.schedule/cancel/pending/channels.set, notify.permission, consuming notify.initial, notify.tapped/notify.action and best-effort badge.set/clear. Opt in with notifications.enabled, regenerate, install native receivers/icon/desugaring and ship a store build. Exact requests report downgrades honestly; one-shot epoch times need no device timezone lookup. Images are bounded PNG/JPEG bytes; every action opens the UI. iOS is experimental and untested. [Setup and API details](/docs/guides/local-notifications/).

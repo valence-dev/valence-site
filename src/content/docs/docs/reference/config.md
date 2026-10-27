@@ -155,3 +155,8 @@ On the device, update state is kept in `<appSupport>/valence/state.json`, outsid
 ## Permission allowlist
 
 `permissions: { "kinds": ["camera", "notifications"] }` compiles `ValenceConfig.permissionKinds`. Empty or absent denies every kind. Supported kinds are camera, location, notifications, contacts, bluetooth, microphone and photos. Unknown or duplicate kinds fail codegen. Changing the list requires native declarations, regeneration and a store build. See [setup](/docs/guides/permissions/).
+
+
+## Local reminders
+
+Compiled configuration: notifications.enabled defaults to false; notifications.icon is a bundled lowercase drawable name, default ic_stat_valence. Run codegen and ship a store build to change either. [Setup and API details](/docs/guides/local-notifications/).

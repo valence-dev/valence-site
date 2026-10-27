@@ -41,6 +41,8 @@ export default defineConfig({
             'docs/guides/state-restoration',
             'docs/guides/auth',
             'docs/guides/permissions',
+
+            'docs/guides/local-notifications',
             'docs/guides/accounts',
             'docs/guides/lifecycle',
             'docs/guides/your-backend',

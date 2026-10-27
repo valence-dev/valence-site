@@ -90,3 +90,8 @@ Third-party mini-app stores are not supported. If your app ever hosts other deve
 
 - [Releasing](/docs/guides/releasing/)
 - [Flutter host guide](/docs/guides/host/#native-value)
+
+
+## Local reminders
+
+Local reminders can provide native value only when delivery is checked on a device. Request exact-alarm access only for a product that needs it and meets store requirements; inexact delivery must be labelled honestly. [Setup and API details](/docs/guides/local-notifications/).

@@ -73,3 +73,8 @@ Schema 5 adds [deep links and routing](/docs/guides/deep-links/): Android App Li
 ## Permissions
 
 Schema 10 includes seven OS permission kinds behind a store-compiled allowlist. Add native declarations and ship a host update before using them. Android is the validation target; iOS remains experimental and untested. See [Permissions](/docs/guides/permissions/).
+
+
+## Local reminders
+
+Schema 11 adds built-in local reminders: notify.schedule/cancel/pending/channels.set, notify.permission, consuming notify.initial, notify.tapped/notify.action and best-effort badge.set/clear. Opt in with notifications.enabled, regenerate, install native receivers/icon/desugaring and ship a store build. Exact requests report downgrades honestly; one-shot epoch times need no device timezone lookup. Images are bounded PNG/JPEG bytes; every action opens the UI. iOS is experimental and untested. [Setup and API details](/docs/guides/local-notifications/).
