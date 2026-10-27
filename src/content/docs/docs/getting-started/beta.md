@@ -82,3 +82,7 @@ Schema 11 adds built-in local reminders: notify.schedule/cancel/pending/channels
 ## Push validation
 
 Remote push is opt-in in schema 12: `push.token`, passive/explicit `push.permission`, consuming `push.initial`, `push.received`, `push.tapped` and `push.tokenChanged`. Firebase runs only in configured hosts; exact data-only sync hints use the existing native sync without touching OTA state. Android notification images use FCM background display; foreground messages reach the page. **Device validation is blocked: needs Firebase project. iOS/APNs is experimental and untested.** See [Remote push](/docs/guides/remote-push/) for the required native setup, top-level background callback, images and test checklist.
+
+## Live development
+
+`valence dev` runs a Vite-compatible server and prints the debug Flutter command. The native bridge and HMR share the owned loopback origin. Release/profile builds exclude the proxy even with the define supplied. Native and schema changes still require a rebuild. Use test accounts and validate signed releases without the define. [Development guide](/docs/guides/development/). iOS remains experimental and untested.

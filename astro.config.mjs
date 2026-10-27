@@ -36,6 +36,8 @@ export default defineConfig({
             'docs/guides/bridge',
             'docs/guides/host',
             'docs/guides/accessibility',
+
+            'docs/guides/development',
             'docs/guides/data-and-sync',
             'docs/guides/offline-tooling',
             'docs/guides/state-restoration',

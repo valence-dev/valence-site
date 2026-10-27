@@ -377,3 +377,7 @@ Local notification dependencies require Android desugaring even if notifications
 ## Opt into push
 
 Remote push is opt-in in schema 12: `push.token`, passive/explicit `push.permission`, consuming `push.initial`, `push.received`, `push.tapped` and `push.tokenChanged`. Firebase runs only in configured hosts; exact data-only sync hints use the existing native sync without touching OTA state. Android notification images use FCM background display; foreground messages reach the page. **Device validation is blocked: needs Firebase project. iOS/APNs is experimental and untested.** See [Remote push](/docs/guides/remote-push/) for the required native setup, top-level background callback, images and test checklist.
+
+## Live development
+
+[Live development inside the host](/docs/guides/development/) connects a debug build to a Vite-compatible server with the ordinary native bridge and HMR. Profile/release builds exclude the proxy. Use a separate development app id and test accounts. Signed OTA and offline checks run without the dev define.

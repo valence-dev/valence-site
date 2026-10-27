@@ -88,3 +88,5 @@ Permission setup and API: `/docs/guides/permissions/` (contracts §4.6). iOS rem
 Local reminder setup and API: `/docs/guides/local-notifications/` (contracts ?6.5). iOS remains experimental and untested.
 
 Remote push documentation: `/docs/guides/remote-push/` (contracts ?6.4); Firebase device validation remains blocked until a maintainer project is supplied.
+
+Live development is documented at `/docs/guides/development/`: the debug host proxies a Vite-compatible dev server with HMR and the native bridge. Release/profile builds exclude that path.

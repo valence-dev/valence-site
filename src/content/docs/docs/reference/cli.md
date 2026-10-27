@@ -12,7 +12,17 @@ node valence/valence.mjs <command> [options]     # the vendored CLI
 npx create-valence@latest <command> [options]    # the wizard, which also forwards CLI commands
 ```
 
-All CLI commands read `valence/valence.config.json` and print their result as JSON on success. On failure they print `valence: <message>` to stderr and exit with status 1. Add `--root <dir>` to run against another project root (default `.`). `--help` or `-h` prints the usage text.
+Except for `dev`, which streams server logs and prints a Flutter command, CLI commands read `valence/valence.config.json` and print their result as JSON on success. On failure they print `valence: <message>` to stderr and exit with status 1. Add `--root <dir>` to run against another project root (default `.`). `--help` or `-h` prints the usage text.
+
+## `dev`
+
+`node valence/valence.mjs dev --web-dir web --port 5173 --device-host 10.0.2.2`
+
+Runs the selected package's dev script with Vite-compatible host/port/strictPort arguments.
+Prints `flutter run --debug --dart-define=VALENCE_DEV_URL=http://10.0.2.2:5173` for the host directory.
+Use a reachable LAN address for a physical device. Stop the command to stop the child process.
+The chosen server receives the native bridge trust grant in debug only. Release/profile builds
+ignore the define. No signing, baseline or codegen writes occur. [Guide](/docs/guides/development/).
 
 ## `version`
 
