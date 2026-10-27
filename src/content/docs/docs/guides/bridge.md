@@ -253,3 +253,5 @@ Remote push is opt-in in schema 12: `push.token`, passive/explicit `push.permiss
 ## Share an image
 
 `share.image` (since 14) accepts exactly one of base64 `bytes` (128 KiB decoded) or active signed bundle `path` (5 MiB), plus optional `fileName` and `caption`, and returns `selected`, `dismissed` or `unavailable`. Guard with `has()` and add it through a store build. Selection does not prove delivery. [Image sharing and legacy custom methods](/docs/guides/image-sharing/).
+
+Schema 15 adds nullable builtins, persisted sync reason and signed pending urgency. [Capability revisions and durable status](/docs/guides/capabilities-and-status/) explains the schema opt-in, older-host fallbacks and scope limits.

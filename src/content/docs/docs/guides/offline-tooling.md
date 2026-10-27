@@ -36,14 +36,9 @@ This reads local data without starting sync. `pending` counts operations rather 
 
 **`lastSyncedAt: null` means "not known", not "never".** It is null before this host's first successful sync — including on a device that just migrated from 0.3 with a full database, because no 0.3 host wrote the timestamp. Rendering it as "Never synced" is therefore wrong on exactly the launch where it matters most, under data that is complete and current. Say nothing rather than something false, and let the first sync (usually seconds after launch) fill it in. `pending` and `offline` are correct from the first call.
 
-**`sync.status()` has three fields and no last *reason*, so an error banner must be yours to keep.**
-`pending`, `lastSyncedAt` and `offline` describe where the data stands, not why the last run ended as it
-did. An authenticated 401 is the case that bites: `offline` is false (the request arrived and was
-answered), `lastSyncedAt` still holds the older success, and `pending` is whatever is queued — so a page
-that redraws its status line purely from `sync.status()` erases its own "sign in again" warning on the
-next navigation or cold start. A test app lost a backup-rejected warning twice this way.
+**Schema 15 adds nullable reason for the last completed sync attempt.** It persists across redraws and cold starts; scoped attempts replace it too, and account switches clear it. See [capability and status fields](/docs/guides/capabilities-and-status/).
 
-Persist the rejection yourself, and clear it only on a success you asked for:
+For older hosts, or a warning that must survive unrelated successful scopes, persist the rejection yourself, and clear it only on a success you asked for:
 
 ```ts
 // Register before the first route, so a 401 during startup is not missed.
@@ -61,8 +56,7 @@ async function retry() {
 ```
 
 `sync.done`'s `SyncResult.reason` is the push half of the same information, and it is the one that
-carries the outcome — pair it with `sync.status()` on mount rather than choosing between them. A future
-schema will add the last completed reason to `sync.status()` itself; until then this is the pattern.
+carries the outcome — pair it with `sync.status()` on mount rather than choosing between them. Schema 15 exposes the last completed reason directly; the prefs pattern still serves older hosts and explicit bucket receipts.
 
 `sync.now` also returns optional nullable `pending`. Treat absence as unknown when an older host replies. These new fields and methods require updating the schema and regenerating; upgrading the package alone does not add them to an existing app's IDL. Guard schema-3 methods on older hosts with `has()`.
 

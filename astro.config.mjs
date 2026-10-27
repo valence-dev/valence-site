@@ -34,6 +34,7 @@ export default defineConfig({
           items: [
             'docs/guides/web-app',
             'docs/guides/bridge',
+            'docs/guides/capabilities-and-status',
             'docs/guides/plugins',
             'docs/guides/host',
             'docs/guides/accessibility',

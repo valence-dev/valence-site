@@ -436,7 +436,8 @@ Future&lt;String&gt; bridgeDispatch(BridgeHandlers h, String raw, {<span class="
         <div class="qa reveal"><dt>Can users share a chart or card?</dt><dd>Use schema-14 <code>share.image</code> to open the native share sheet with a PNG or JPEG and a caption. It accepts small inline bytes or an image from the active signed bundle. The result describes selection, not delivery. <a href="/docs/guides/image-sharing/">Image sharing and limits</a>. iOS is experimental and untested.</dd></div>
         <div class="qa reveal"><dt>What is out of scope?</dt><dd>Third-party mini-app stores (Apple guideline 4.7), CRDTs and real-time collaboration, and downloading native code.</dd></div>
         <div class="qa reveal"><dt>How mature is it?</dt><dd>It is in beta: the spec and commands may still change before 1.0. The runtime is two published packages — <code>valence</code> on pub.dev for the Flutter host and <code>@getvalence/bridge</code> on npm for the web client — each with its own test suite, and the host package runs the spec’s whole acceptance matrix. The CLI, the spec and codegen are tested too. What is missing is production mileage: no app is live on Valence yet. Apps with a 0.3 generated host follow <a href="/docs/getting-started/migrating-from-0-3/">one documented migration</a>.</dd></div>
-      </dl>
+      <div class="qa reveal"><dt>How do pages handle different host versions?</dt><dd>Typed method gates and the built-in capability revision let pages keep older-host fallbacks. <a href="/docs/guides/capabilities-and-status/">Capability and status fields</a> also retain sync outcomes and expose signed update urgency.</dd></div>
+</dl>
     </div>
   </section>
 
