@@ -148,3 +148,5 @@ Host-to-page push events are capped at 256 KiB including script escaping. Succes
 ## Image sharing (contracts §4.11)
 
 Schema 14 adds `share.image({bytes?: string, path?: string, fileName?: string, caption?: string}): string`. Exactly one source is required. Inline data is canonical padded base64 up to 128 KiB decoded; active-manifest PNG/JPEG files are capped at 5 MiB and rehashed before sharing a copy. The envelope remains capped at 256 KiB. Captions are capped at 4096 UTF-8 bytes; names must be plain leaves with a matching PNG/JPEG extension. Unsafe/off-bundle paths and concurrent calls are denied. Returns `selected`, `dismissed`, or `unavailable`, never a delivery receipt. Pre-14 custom declarations retain their handlers. [Full contract and error cases](/docs/guides/image-sharing/). iOS is experimental and untested.
+
+Schema 15 adds nullable builtins, persisted sync reason and signed pending urgency. [Capability revisions and durable status](/docs/guides/capabilities-and-status/) explains the schema opt-in, older-host fallbacks and scope limits.

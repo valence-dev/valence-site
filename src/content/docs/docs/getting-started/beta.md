@@ -90,3 +90,5 @@ Remote push is opt-in in schema 12: `push.token`, passive/explicit `push.permiss
 ## Image sharing
 
 Schema-14 native image sharing accepts small inline PNG/JPEG bytes or an active signed bundle image, with a caption. A store build adds the method. [Limits, error handling and existing custom methods](/docs/guides/image-sharing/). iOS remains experimental and untested.
+
+Schema 15 adds nullable builtins, persisted sync reason and signed pending urgency. [Capability revisions and durable status](/docs/guides/capabilities-and-status/) explains the schema opt-in, older-host fallbacks and scope limits.
