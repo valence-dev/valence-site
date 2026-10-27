@@ -16,7 +16,9 @@ can publish the same fragment in its npm types package so it is easy to resolve:
 
 ```json
 {
-  "plugins": ["node_modules/@example/acme-scan/valence.plugin.json"]
+  "plugins": [
+    { "path": "node_modules/@example/acme-scan/valence.plugin.json", "since": { "acmeScan.read": 3 } }
+  ]
 }
 ```
 
