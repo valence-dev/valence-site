@@ -72,6 +72,8 @@ CLI errors print as `valence: <message>` and exit with status 1. This page lists
 | `<kind> "x" shipped in a store build and cannot be removed` / `cannot change` | The schema is additive-only. Add `x.v2` with a higher `since`. |
 | `is new since the store build, so it needs since > N` | Give new methods `since` above the shipped `version`, and bump `version`. |
 | `schema version went down` | Never lower `version`. |
+| `TS2554: Expected 1 arguments, but got 2` in `bridge.g.ts` | The installed `@getvalence/bridge` is older than the `valence codegen` that wrote the file, so it has no event table. Upgrade the package — `npm install @getvalence/bridge@latest` — and keep the two halves on one version. **Do not silence it:** JavaScript discards the extra argument, so `has()` would answer `false` for every event, on every host, for ever. |
+| `TS2554: Expected 2 arguments, but got 1` in `bridge.g.ts` | The reverse: the generated file predates event gating. Run `valence codegen` and commit the result. |
 
 ## A phone does not take an update
 
