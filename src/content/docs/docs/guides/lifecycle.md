@@ -194,7 +194,7 @@ event-driven status read sees the ready reason, offered sequence and timestamp t
 | `uptodate` | the pointer offers nothing above `current`, `pending` or `trial` | "up to date" |
 | `rollout` | a newer release exists; this install is outside its rollout percentage | "not yet available for this device" |
 | `bad` | the offered seq is on this install's rejected list, for ever | nothing user-facing; it will never be offered again |
-| `offline` | the pointer, the manifest, the signature or a file could not be fetched | "could not check" |
+| `offline` | the pointer, the manifest, the signature or a file could not be fetched | "could not check on the last attempt"; historical until another check completes |
 | `rejected` | the manifest or a file failed its checks | nothing user-facing — **alert yourself** |
 | `toobig` | over the bundle size cap, or the data pull hit its cap | "update too large on this connection" |
 | `waitingForData` | the release is downloaded but its `requires.data` pairs are not synced yet | "preparing an update" |
@@ -259,3 +259,12 @@ list and the update reasons were all exercised on Android.
 expected to work, but there is no Apple hardware on the machines Valence is developed on, so nothing
 here is verified on iOS. In particular the `detached` state and the exact ordering around suspension
 differ between the platforms, which is another reason to persist on `background`.
+
+## Reconnecting also checks for updates
+
+Live-interface connectivity reports while foregrounded now retry the signed update check, including
+Wi-Fi/cellular handovers. Background reports sync only and leave update discovery to resume.
+`offline` describes the completed attempt at `checkedAt` until another one completes, not current
+reachability. An immediate status read on `app.online` can race the check. Listen for
+`bundle.updateReady` when a verified bundle becomes pending, and re-read status for completed
+observations. See [Update checks after reconnect](/docs/guides/update-reconnect/).

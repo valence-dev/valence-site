@@ -9,7 +9,7 @@ This page is the behaviour every host must implement. It is the normative descri
 
 ## Host update algorithm
 
-Run it on UI start, on resume and every 30 minutes in the foreground. **Never block the first paint on it.**
+Run it on UI start, on resume, every 30 minutes in the foreground, and on a live-interface connectivity report while the UI is foregrounded. Wi-Fi/cellular handovers count too. Concurrent checks coalesce; data pulls retain the bounded sync lease. Background connectivity reports sync only and leave the update check to resume. **Never block the first paint on it.** Debug live development still suppresses signed update checks. See [Update checks after reconnect](/docs/guides/update-reconnect/).
 
 1. **Fetch the pointer** (5 second timeout) and decode it strictly.
    - If `pointer.seq < state.pending`, drop `pending`: the release was pulled.
@@ -152,7 +152,7 @@ Every stop in the algorithm above is a decision the page cannot otherwise see: `
 | `uptodate` | step 1 — the pointer is not above `current`, `pending` or `trial` |
 | `rollout` | step 2 — this install is outside the pointer's rollout percentage |
 | `bad` | step 1 — the offered seq is on this install's `bad` list |
-| `offline` | a fetch failed: the pointer, the manifest, the signature or a file |
+| `offline` | a fetch failed: the pointer, the manifest, the signature or a file; describes the attempt at `checkedAt` until another check completes |
 | `rejected` | step 4 or check 7 — the manifest or a file's bytes failed verification |
 | `toobig` | step 5, or step 7's data cap |
 | `waitingForData` | step 7 — the `requires.data` pairs are not synced yet |

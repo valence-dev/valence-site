@@ -58,6 +58,9 @@ scripts/check-seo.mjs     the build-time SEO check
 
 ## Keeping the docs true
 
+[Update checks after reconnect](src/content/docs/docs/guides/update-reconnect.md) explains foreground
+connectivity triggers, handovers and how long a last-attempt offline result remains valid.
+
 Native extension authors start at [Writing a Valence plugin](src/content/docs/docs/guides/plugins.md):
 schema fragments, the `ValencePlugin` contract, native setup and matching web types.
 
