@@ -354,3 +354,7 @@ You do not need to do anything about this, but it is worth knowing that `busy` i
 The database-version-2 upgrade preserves existing queued operations and gives them a durable insertion ordinal. Pull progress is separate from completed pairs, and updater step 7 retains the sync lease until pending publication finishes. See [complete pulls and ordered writes](/docs/guides/data-and-sync/#complete-pulls-and-ordered-writes).
 
 ValenceApp also owns edge-to-edge layout, system text zoom and appearance publication. Apply content padding in your HTML using the host CSS variables; see [Safe areas and accessibility](/docs/guides/accessibility/).
+
+## Task restoration
+
+Schema 8 adds `state.save({json})` and `state.restore()` for a task-local UI blob (65,536 JSON UTF-8 bytes). ValenceApp restores the local path/query/hash after OS process reclamation. Explicit task closure starts fresh; a different bundle seq clears the snapshot. Save promptly and keep durable records in SQLite. iOS is experimental and untested. [Setup and limits](/docs/guides/state-restoration/).

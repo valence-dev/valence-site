@@ -61,3 +61,7 @@ See [Lifecycle, connectivity and updates](/docs/guides/lifecycle/).
 ## Adaptive UI
 
 The 0.4 host publishes safe-area CSS variables and follows Android system text size. Schema 7 adds app.appearance; optional AppInfo.fontScale can be added without changing old fields. Existing pages need inset padding and flexible text sizing. [Setup and accessibility checks](/docs/guides/accessibility/). iOS remains experimental and untested.
+
+## Task restoration
+
+Schema 8 adds `state.save({json})` and `state.restore()` for a task-local UI blob (65,536 JSON UTF-8 bytes). ValenceApp restores the local path/query/hash after OS process reclamation. Explicit task closure starts fresh; a different bundle seq clears the snapshot. Save promptly and keep durable records in SQLite. iOS is experimental and untested. [Setup and limits](/docs/guides/state-restoration/).

@@ -115,3 +115,7 @@ See the [bridge guide](/docs/guides/bridge/) for how to define your own methods 
 ## System appearance (contracts §4.7)
 
 At since 7, app.appearance carries {darkMode: bool, highContrast: bool, reducedMotion: bool}. An initial event follows document load; changes follow OS preferences, including on resume. AppInfo may add fontScale: num?; old hosts omit it. The host publishes --valence-inset-top/right/bottom/left CSS variables independently of events. See [Safe areas and accessibility](/docs/guides/accessibility/).
+
+## Task restoration
+
+Schema 8 adds `state.save({json})` and `state.restore()` for a task-local UI blob (65,536 JSON UTF-8 bytes). ValenceApp restores the local path/query/hash after OS process reclamation. Explicit task closure starts fresh; a different bundle seq clears the snapshot. Save promptly and keep durable records in SQLite. iOS is experimental and untested. [Setup and limits](/docs/guides/state-restoration/).

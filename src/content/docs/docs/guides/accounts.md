@@ -36,8 +36,14 @@ When it is a **different** id — or when you sign out — the host does three t
 3. **Then it stores the new token,** still holding the sync lease it took for the clear. That matters
    as much as the clear does: a sync starting in the gap would pull the previous account's rows straight
    back, under the previous account's token, because the host builds the header when it makes the
-   request. Clearing before storing is the safe order the other way too — if the token write fails, the
-   device keeps the old token over no data, and the next attempt is simply another switch.
+   request. The secure writes delete the old token, record the new id, clear the task snapshot and
+   then store the new token. If a write fails or the process dies, the device keeps the original
+   credentials or no bearer, never the new token under the old user's id. Retry sign-in to recover.
+
+The host serializes account-changing calls. Cancel an outstanding refresh when the user changes,
+or include the correct account id: a refresh without an id cannot say whose token it contains.
+Task restoration also checks the recorded identity, so an old OS snapshot cannot bring back the
+previous user's route or draft. Redraw the page's live account UI after a switch.
 
 It also emits [`sync.changed`](/docs/guides/data-and-sync/) for the cleared buckets, so a page that is
 showing the previous user's list redraws instead of waiting for a sync.

@@ -38,6 +38,7 @@ export default defineConfig({
             'docs/guides/accessibility',
             'docs/guides/data-and-sync',
             'docs/guides/offline-tooling',
+            'docs/guides/state-restoration',
             'docs/guides/auth',
             'docs/guides/accounts',
             'docs/guides/lifecycle',
