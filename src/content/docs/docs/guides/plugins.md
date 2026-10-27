@@ -137,7 +137,9 @@ Return JSON maps/lists/primitives, not generated Dart model instances. Generated
 adapters decode results against the IDL before replying. The normal nonce check,
 strict parameter decoding and message/reply caps apply. Native errors can use
 `BridgeError`; other exceptions become `E_INTERNAL`. Malformed typed results
-fail decoding with `E_PARAMS` and are never sent as successful values.
+fail with `E_INTERNAL` and are never sent as successful values. Invalid arguments
+still fail with `E_PARAMS` before invocation; errors thrown by the plugin keep
+their original code.
 
 The plugin owns initialization, permission prompts, subscriptions and cleanup.
 Initialize it before registering it; dispose resources through your app lifecycle.
@@ -149,7 +151,20 @@ Plugins are trusted native code with host privileges. Review them like any nativ
 dependency. Keep scheme/origin restrictions and secret rules in native handlers;
 never bind the registry itself as a raw WebView channel or return secrets to JS.
 
+`Valence.dataPut` checks writable buckets and dot keys at the page boundary.
+A native plugin calling `valence.store.put` bypasses those checks and owns sync
+correctness. Ordinary pref/secure APIs still refuse `valence.` keys for native
+callers, and `openExternal` still checks its scheme allowlist. Explicit host-pref
+and token APIs, plus the public database handle, are privileged escape hatches;
+they must never be exposed to the page.
+
 ## Match the web types
+
+Only the generated `bridge.g.ts` is checked against the merged schema. The
+plugin's separately published npm types are hand-maintained; codegen does not
+verify them. The generated-Dart gate compares the CLI's exported `PLUGIN_RESERVED`
+with `ValencePluginRegistry.reservedNamespaces`. Refresh vendored tooling and
+regenerate when upgrading the runtime.
 
 The npm types package can export this shape for shim authors. Calls still go
 through the generated client, which owns nonce handling and capability checks:
