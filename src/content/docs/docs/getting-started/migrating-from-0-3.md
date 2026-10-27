@@ -380,3 +380,7 @@ Run `/valence doctor` first. It compares the built-in manifest's `requires.bridg
 The database-version-2 upgrade preserves existing queued operations and gives them a durable insertion ordinal. Pull progress is separate from completed pairs, and updater step 7 retains the sync lease until pending publication finishes. See [complete pulls and ordered writes](/docs/guides/data-and-sync/#complete-pulls-and-ordered-writes).
 
 For the new host layout, add inset-variable content padding and keep text flexible: [Safe areas and accessibility](/docs/guides/accessibility/). Android applies native text zoom; avoid multiplying it again. Optional AppInfo.fontScale preserves old schemas.
+
+## Optional deep links
+
+Schema 5 adds `link.initial` and `link.opened`. Regenerate, compile `links.origins` and register matching native filters in a store build. Existing schemas keep working; `onLink()` is inert on older hosts. Follow [deep-link setup](/docs/guides/deep-links/).

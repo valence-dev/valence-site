@@ -358,3 +358,7 @@ ValenceApp also owns edge-to-edge layout, system text zoom and appearance public
 ## Task restoration
 
 Schema 8 adds `state.save({json})` and `state.restore()` for a task-local UI blob (65,536 JSON UTF-8 bytes). ValenceApp restores the local path/query/hash after OS process reclamation. Explicit task closure starts fresh; a different bundle seq clears the snapshot. Save promptly and keep durable records in SQLite. iOS is experimental and untested. [Setup and limits](/docs/guides/state-restoration/).
+
+## OS links
+
+The runtime captures OS links early in `Valence.open` and cancels the listener when `ValenceApp` is disposed. Background sync does not start it. Configure compiled origins and native registrations as described in [deep links](/docs/guides/deep-links/); the WebView navigation lock remains unchanged.

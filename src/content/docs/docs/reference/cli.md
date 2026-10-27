@@ -205,3 +205,7 @@ Options for `init` are listed in the [quick start](/docs/getting-started/quick-s
 | `/valence init` | Detect your web app, scaffold the Flutter host, keys, bridge, offline store and tests. |
 | `/valence release` | Build, sign and stage an OTA bundle. Prints the upload commands and uploads only after you confirm. |
 | `/valence doctor` | Read-only audit of versions, generated code, policy checks, signatures and tests. |
+
+## Website link associations
+
+`valence assetlinks --package <Android applicationId> --fingerprints <SHA256,...> --out <public directory>` writes `.well-known/assetlinks.json`. `valence aasa --app-id <TEAMID.bundle.id> --out <public directory>` writes `.well-known/apple-app-site-association`. Inputs are validated and existing files are refused. These commands need no Valence config, perform no deployment and do not register native filters. See [deep-link setup](/docs/guides/deep-links/).

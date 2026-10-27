@@ -80,3 +80,5 @@ Safe-area variables, Android text zoom, schema-7 app.appearance and semantic-HTM
 Schema-8 task restoration: /docs/guides/state-restoration/.
 
 Task snapshots are bound to the native account as well as the signed bundle: switching or signing out clears the route and draft, including stale OS snapshots. Refresh and first-account adoption retain the live draft.
+
+Deep-link documentation: `/docs/guides/deep-links/` (contracts ?6.3).

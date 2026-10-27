@@ -227,3 +227,7 @@ Schema 7 adds app.appearance snapshots (darkMode, highContrast, reducedMotion). 
 ## Task restoration
 
 Schema 8 adds `state.save({json})` and `state.restore()` for a task-local UI blob (65,536 JSON UTF-8 bytes). ValenceApp restores the local path/query/hash after OS process reclamation. Explicit task closure starts fresh; a different bundle seq clears the snapshot. Save promptly and keep durable records in SQLite. iOS is experimental and untested. [Setup and limits](/docs/guides/state-restoration/).
+
+## Link routing
+
+After `connect()`, `onLink()` from the generated client subscribes to `link.opened` and consumes `link.initial`. It routes locally with the History API, or takes your router callback, and returns cleanup. See [deep links](/docs/guides/deep-links/) for store setup and race handling.

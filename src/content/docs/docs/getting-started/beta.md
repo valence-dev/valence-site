@@ -65,3 +65,7 @@ The 0.4 host publishes safe-area CSS variables and follows Android system text s
 ## Task restoration
 
 Schema 8 adds `state.save({json})` and `state.restore()` for a task-local UI blob (65,536 JSON UTF-8 bytes). ValenceApp restores the local path/query/hash after OS process reclamation. Explicit task closure starts fresh; a different bundle seq clears the snapshot. Save promptly and keep durable records in SQLite. iOS is experimental and untested. [Setup and limits](/docs/guides/state-restoration/).
+
+## Deep links in 0.4
+
+Schema 5 adds [deep links and routing](/docs/guides/deep-links/): Android App Links, custom schemes, a History API helper and website association generators. iOS Universal Links have an experimental, untested code path. Real verification requires your own HTTPS domain and app-signing certificate.

@@ -119,3 +119,7 @@ At since 7, app.appearance carries {darkMode: bool, highContrast: bool, reducedM
 ## Task restoration
 
 Schema 8 adds `state.save({json})` and `state.restore()` for a task-local UI blob (65,536 JSON UTF-8 bytes). ValenceApp restores the local path/query/hash after OS process reclamation. Explicit task closure starts fresh; a different bundle seq clears the snapshot. Save promptly and keep durable records in SQLite. iOS is experimental and untested. [Setup and limits](/docs/guides/state-restoration/).
+
+## Link messages (schema 9)
+
+`link.initial {}` returns `Link?`, where `Link` has `url:string` and `path:string`. It consumes the latest accepted pending startup link once. Afterwards `link.opened {url,path}` reports live intents. The nonce and strict generated decoding apply unchanged. See [deep links](/docs/guides/deep-links/).

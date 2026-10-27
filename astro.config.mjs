@@ -43,6 +43,7 @@ export default defineConfig({
             'docs/guides/accounts',
             'docs/guides/lifecycle',
             'docs/guides/your-backend',
+            'docs/guides/deep-links',
             'docs/guides/releasing',
             'docs/guides/store-policy',
             'docs/guides/local-testing',
