@@ -59,4 +59,6 @@ Source of truth: contracts §4.8; runtime `restoration.dart` and `app.dart`.
 
 If secure storage cannot confirm the account at startup, the host discards the snapshot and opens the verified root page so public/offline startup still works.
 
+The OS can also hand the running app a *replacement* snapshot, rather than only one at startup. That path does not repeat the startup checks, so the host compares the replacement's account fingerprint and bundle seq with the ones it already checked and drops the whole envelope on any mismatch, keeping whatever the current session has. You do not have to do anything for this: it means a snapshot saved by the previous user, or by a bundle you have since updated away from, can never reappear through `state.restore()`.
+
 Account-changing calls are serialized in the host, and a refusal does not block later attempts. An app refresh loop must cancel an outstanding refresh when the user changes, or pass the correct explicit account id; a refresh without an id cannot tell the host whose token it is. Interrupted secure writes can leave the new account recorded without a token; retry sign-in to repair it.
