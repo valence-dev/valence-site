@@ -3,6 +3,16 @@
 Schema 16 adds `notify.pendingIds() -> int[]` for reconciliation when complete notification content exceeds the bridge reply cap. Declare it at `since: 16`, regenerate and ship a store build. Guard with `has()` on older hosts; a failed detailed read is not an empty queue. `notify.pending` retains its fields. No delivery guarantee is added. iOS remains experimental and untested.
 
 
+
+## Unreleased: startup timings and named database waits
+
+Native startup reports phase entry, completion and elapsed milliseconds through
+the existing logger. Database operations still pending after ten seconds name
+their operation and report completion or failure. No schema or app configuration
+change is needed; ship an updated Flutter host. These diagnostics preserve retries,
+transactions and user data. They provide evidence for a recurrence and do not
+establish a cause or fix for earlier Android stalls.
+
 ## Unreleased - remote push
 
 ## Unreleased: Firebase is an opt-in native package

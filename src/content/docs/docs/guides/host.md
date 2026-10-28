@@ -5,6 +5,9 @@ sidebar:
   order: 3
 ---
 
+For startup stalls or SQLite lock warnings, capture [startup and database wait diagnostics](/docs/guides/startup-diagnostics/) before restarting; preserve the app database and account.
+
+
 For reusable native features, register [ValencePlugin instances](/docs/guides/plugins/)
 in `ValenceBuiltins(valence, plugins: [...])` after their native initialization.
 Plugins own their permissions, setup and cleanup. Their fragments are merged at
