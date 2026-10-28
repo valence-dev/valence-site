@@ -11,7 +11,7 @@ target; iOS remains experimental and untested.
 ## Gate grown parameters
 
 `app.info().bridge` is your app's schema number. `builtins` is Valence's capability
-revision, currently 15, independent of how many custom methods your app added.
+revision, currently 16, independent of how many custom methods your app added.
 
 ```ts
 const info = await call('app.info');
@@ -57,4 +57,16 @@ The Dart API keeps synchronous `bundleStatus()` for existing callers; generated
 schemas declaring urgent use the additive async `bundleStatusWithUrgency()`.
 Urgency can change wording or prominence, and never bypasses trial/ready/rollback.
 
-Source of truth: contracts, "Schema 15 returned-field additions (R17)".
+## Schema 16: read pending reminder IDs at the cap
+
+Schema 16 adds one method and changes nothing that shipped: `notify.pendingIds()`
+returns the native pending queue as a bare `int[]`. A full queue of 64 requests at
+their maximum title, body and payload sizes is about 540 KB, over the bridge's
+256 KB reply cap, so `notify.pending()` answers `E_TOO_LARGE` on exactly the apps
+that keep the most reminders queued — and that was the only documented way to
+discover pending IDs for a cancel-by-difference refill. `notify.pending()` keeps
+every field it has. Gate it with `has('notify.pendingIds')`; see
+[Local notifications](/docs/guides/local-notifications/).
+
+Source of truth: contracts, "Schema 15 returned-field additions (R17)" and
+"Schema 16: `notify.pendingIds` (R28)".

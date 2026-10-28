@@ -98,7 +98,7 @@ Deep-link documentation: `/docs/guides/deep-links/` (contracts ?6.3).
 
 Permission setup and API: `/docs/guides/permissions/` (contracts §4.6). iOS remains experimental and untested.
 
-Local reminder setup and API: `/docs/guides/local-notifications/` (contracts ?6.5). iOS remains experimental and untested.
+Local reminder setup and API: `/docs/guides/local-notifications/` (contracts ?6.5). Schema 16 adds `notify.pendingIds()` for the cancel-by-difference refill, because a full queue of maximum-size requests is over the bridge reply cap. iOS remains experimental and untested.
 
 Remote push documentation: `/docs/guides/remote-push/` (contracts ?6.4); Firebase device validation remains blocked until a maintainer project is supplied.
 
