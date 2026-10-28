@@ -13,10 +13,15 @@ description: Show honest sync status when a server rejects a request, sends inva
 | `busy` | Another sync held the lease; no request was attempted | Check already running |
 | `offline` | At least one request had a transport failure | Could not connect |
 | `unauthorized` | A request carrying a bearer token received 401 | Sign in again |
-| `failed` | A server response or protocol error left a pull or push incomplete | Could not sync |
+| `failed` | A server response or protocol error left a pull or push incomplete, **or a scoped run matched no bucket and attempted nothing** | Could not sync |
 
 HTTP 403, HTTP 500, an anonymous HTTP 401, an invalid response body and invalid
-pull ordering all count as `failed`. An anonymous 401 never emits `auth.expired`:
+pull ordering all count as `failed`. So does `sync.now({ buckets })` naming only
+buckets this host does not have — a typo, or a bucket a newer bundle renamed. It
+attempts nothing, so it is not an empty success: it reports `failed`, the host logs
+the names it was given, and it writes no outcome at all, leaving whatever the last
+real run recorded. That matters because `sync.status()` is what your "sign in again"
+banner reads: a scoped call can never turn a refused account into a healthy one. An anonymous 401 never emits `auth.expired`:
 there was no token to reject. If failures overlap, the reported reason follows
 `unauthorized`, then `offline`, then `failed`, then `ok`. The `offline` flag still
 reports transport failure independently.
