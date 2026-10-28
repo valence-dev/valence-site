@@ -12,6 +12,11 @@ Opt in in `valence.config.json`, run codegen, and ship a store build:
 "notifications": { "enabled": true, "icon": "ic_stat_valence" }
 ```
 
+The icon is **two** files, not one: the drawable itself and a line in `res/raw/keep.xml` naming it.
+Nothing but `valence.config.json` refers to the drawable by name, so Android's release resource
+shrinker deletes it and only a release build shows it. See [Android setup](#android-setup) — and run
+`valence doctor`, which fails when either file is missing.
+
 The default is disabled. A schema can omit the group. Existing app-specific `notify.daily` handlers
 can coexist, but their IDs share the same native scheduler: reserve distinct ID ranges. Custom notification or badge methods declared with since below 11 remain app-owned, with their shipped signatures intact. Only since-11+ declarations use the built-in delegation. Keep a shipped custom method unchanged; use your app adapter to call the native service, or adopt the standard name only if it has never shipped.
 
@@ -89,7 +94,21 @@ depends on the launcher, and may need manufacturer permissions and an active not
 
 The package depends on `flutter_local_notifications` 22.3.2+, `timezone` 0.11 and `app_badge_plus`
 1.3.5+. These resolve together with `connectivity_plus` 7.3.2 without the old dbus override.
-App-owned Dart code using an older notification plugin must adopt the 22.x named-parameter API or delegate to the built-in service; preserve any shipped bridge signature. Desugaring is required even for a host which has not enabled local notifications.
+App-owned Dart code using an older notification plugin must adopt the 22.x named-parameter API or delegate to the built-ins your schema already declares; preserve any shipped bridge signature. Desugaring is required even for a host which has not enabled local notifications.
+
+There is no separate service class to import. The generated `AppHandlers extends ValenceBuiltins`, so
+a method you already shipped calls the delegating built-ins on itself:
+
+```dart
+// A shipped notify.daily, now backed by the built-in scheduler.
+@override
+Future<void> notifyDaily(NotifyDailyParams p) async {
+  for (final r in await notifyPending()) {
+    if (r.id >= 2400 && r.id < 2500) await notifyCancel(r.id);
+  }
+  await notifySchedule(NotifyScheduleParams(id: 2481, title: p.title, at: p.at));
+}
+```
 In `android/app/build.gradle.kts`:
 
 ```kotlin
@@ -113,9 +132,21 @@ Missing receivers can produce successful scheduling with no notification ever de
 Declare SCHEDULE_EXACT_ALARM only if the product needs exact scheduling and meets Play requirements;
 the built-in never declares USE_EXACT_ALARM. Without special access it returns `inexact`.
 
-Bundle a white status drawable `res/drawable/ic_stat_valence.xml`. Keep it and custom raw sounds
-through resource shrinking with `res/raw/keep.xml`, for example
-`<resources xmlns:tools="http://schemas.android.com/tools" tools:keep="@drawable/ic_stat_valence,@raw/care_chime"/>`.
+Bundle a white status drawable `res/drawable/ic_stat_valence.xml`, **and name it in `res/raw/keep.xml`
+in the same change** — along with any custom raw sounds:
+
+```xml
+<resources xmlns:tools="http://schemas.android.com/tools"
+           tools:keep="@drawable/ic_stat_valence,@raw/care_chime"/>
+```
+
+This is a requirement rather than a tip. A release build enables R8 and resource shrinking, and the
+icon is named only as a string in `valence.config.json`: no layout, style or manifest attribute points
+at it, so the shrinker removes it. `flutter test`, `dart analyze`, `valence codegen --check` and
+`valence verify` all pass without it, because none of them shrink. The host then starts with
+notifications unavailable and logs the reason, and `notify.schedule` reports `blocked` — the app runs,
+but the reminder it shipped is silently dead. `valence doctor` fails the `notification icon` row when
+the drawable is missing or `keep.xml` does not name it.
 See the package [setup](https://pub.dev/packages/flutter_local_notifications#-android-setup) and
 [badge permissions](https://pub.dev/packages/app_badge_plus) for launcher-specific permissions.
 Run a release build as well as debug when adopting resource shrinking.
