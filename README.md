@@ -114,3 +114,5 @@ or apply call also logs a `dev:` diagnostic. A successful call in this mode does
 OTA transition. Restart without `VALENCE_DEV_URL` for signed offline and rollback validation.
 
 [Sync failure outcomes](src/content/docs/docs/guides/sync-outcomes.md) explains `failed`, partial progress and freshness without a schema bump.
+
+Remote push uses the optional `valence_push` native package; core-only hosts no longer resolve Firebase. See the remote-push guide for package installation and `createFirebasePush()` migration.

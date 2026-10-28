@@ -73,16 +73,13 @@ You cannot submit without answering Apple's App Privacy questionnaire and Google
 - **`installId` never leaves the device.** It is a random UUID created on first launch, used to derive the loopback port and to compute the rollout cohort locally. The rollout gate is `fnv1a32(installId + ":" + seq) % 100 < rollout`, evaluated on the phone, so the server learns nothing about who joined.
 - **The loopback origin is not a network connection.** `http://127.0.0.1:<port>` never leaves the device, and the Android network security config permits cleartext to `127.0.0.1` only. That config bounds the WebView and the platform HTTP stacks; it does not bound [native HTTP](/docs/guides/your-backend/), so an `http.origins` grant is a separate answer on the form.
 
-- **Every Valence binary contains more SDKs than your app uses.** The `valence` package depends
-  unconditionally on `firebase_core` and `firebase_messaging`, `flutter_local_notifications` and
-  `app_badge_plus`, so they are present even in an offline app with no account, no push and no
-  reminders. Both forms ask about SDKs that are **present**, not SDKs you reach:
-  `FirebaseInitProvider` is a merged `ContentProvider` that runs on every launch, and Messaging
-  registers a service in the merged manifest. Declare them as present and unused — no token is
-  registered and no data is collected unless you configure push (§6.4) — and expect a reviewer to
-  ask. An app cannot remove them: a transitive dependency of the runtime is not something
-  `dependency_overrides` can drop. Splitting push into a separate `valence_push` package is planned
-  and not in 0.4.
+- **Audit the SDKs in your binary.** Firebase arrives through the opt-in
+  `valence_push` package; core `valence` does not depend on it. Local notifications
+  and badges still ship with core. Other app dependencies can also install Firebase.
+  Inspect the resolved graph and merged binary, then disclose the installed SDKs
+  and actual collection as required by the stores. A host installing the push
+  package must review Firebase's native auto-init and consent settings; omitting
+  bridge methods or setting a Dart flag to false cannot remove native SDKs.
 
 Two answers are yours, not Valence's:
 

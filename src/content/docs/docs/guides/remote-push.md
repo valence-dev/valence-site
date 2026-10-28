@@ -5,17 +5,16 @@ sidebar:
   order: 11
 ---
 
-Contracts §6.4. New methods/events use `since: 12`; regenerate the schema and ship
-a store build. The *feature* is opt-in: no Firebase initialization runs, and no
-token is registered, in a host that does not configure push. The **SDK is not
-opt-in** — `firebase_core` and `firebase_messaging` are unconditional dependencies
-of the `valence` package, so every Valence binary contains them and
-`FirebaseInitProvider` runs on every launch, logging that it found no default
-options. An app with no account and no push still has to declare an installed
-messaging SDK on the store privacy forms: see
-[what to put on the privacy forms](/docs/guides/store-policy/#what-to-put-on-the-privacy-forms). Android delivery is **blocked: needs Firebase
-project** for the device check. iOS/APNs and its rich-image extension are
-experimental and untested.
+Contracts ?6.4. New methods/events use `since: 12`; regenerate the schema and ship
+a store build. Remote push is an opt-in **native dependency**: install `valence_push`
+only in push hosts. `valence` alone has no Firebase dependencies; local notifications
+and badges remain in core. Removing the package and rebuilding the host removes
+its Firebase SDKs, unless another app dependency supplies them. A Dart flag or
+omitting `push.*` cannot remove installed native SDKs. Review the resolved package
+graph and final binary before completing store disclosures.
+
+Android delivery is **blocked: needs Firebase project** for the device check.
+iOS/APNs and its rich-image extension are experimental and untested.
 
 The reserved `since: 12` identifies this addition in Valence?s template. An app
 maintains its own additive schema history; gate calls and events with `has()`
@@ -25,13 +24,13 @@ code supplies both method and event availability tables.
 
 ## Configure the native host
 
-`firebase_core` and `firebase_messaging` already resolve through `valence`, so you
-do not add them to use push — add them to your own `pubspec.yaml` only if your host
-code imports them directly, which the example does. Pin
-`firebase_core: ^4.14.0` and `firebase_messaging: ^16.7.0` when you do: these
-versions preserve the registration-token API used here;
-Messaging 17 moves to registration/Firebase Installation IDs. Do not upgrade that
-major version without adapting this API and your send backend together.
+Add `valence_push: ^0.4.0-beta.0` to your host's dependencies. For this unreleased
+checkout, use a path dependency to `packages/valence_push` and override `valence`
+to the matching core checkout. Keep `firebase_core: ^4.14.0` and
+`firebase_messaging: ^16.7.0` as direct dependencies when your Dart code imports
+them. These versions preserve the registration-token API used here;
+Messaging 17 moves to registration/Firebase Installation IDs. Adapt the API and
+your send backend together before upgrading that major version.
 
 Use your Firebase project to register your exact Android application id, add
 `google-services.json` to `android/app/`, and apply the Google services Gradle
@@ -47,15 +46,24 @@ Copy [push_background.dart](https://github.com/Bishal-Pahari/valence/blob/packag
 WidgetsFlutterBinding.ensureInitialized();
 await Firebase.initializeApp();
 FirebaseMessaging.onBackgroundMessage(pushBackgroundMessage);
-final push = ValencePush();
+final push = createFirebasePush();
 final valence = await Valence.open(valenceConfig, push: push);
 ```
 
-Import `firebase_core`, `firebase_messaging`, `valence.dart`, the generated config
-and your background callback. For the repository example, configure Firebase and
-run `flutter run --dart-define=VALENCE_PUSH=true`. Without that flag, push methods
-return `E_UNSUPPORTED`. The offline demo still starts without a Firebase project.
-The flag is an example opt-in, not a release-build bypass.
+Import `package:valence_push/valence_push.dart` alongside `firebase_core`,
+`firebase_messaging`, `valence.dart`, the generated config and your background callback.
+The core repository example deliberately includes no push dependency or initialization;
+its push methods return `E_UNSUPPORTED`. To enable push, add the package and native
+setup above and wire this initialization into your host. Setting `VALENCE_PUSH=true`
+on the core example no longer enables Firebase.
+
+Existing unreleased push hosts replace `ValencePush()` with `createFirebasePush()`.
+Custom `ValencePushTransport` implementations now exchange `ValencePushMessage`
+instead of Firebase `RemoteMessage`; preserve `hasNotification` even for empty
+notification envelopes. That native-only flag is excluded from the bridge JSON.
+`ValencePushMessage.fromRemote` moves into the adapter's conversion; construct
+provider-neutral records directly in custom transports. The background callback's
+`ValencePush.handleBackground` API and every bridge signature stay unchanged.
 
 `start` captures notification taps without fetching a token or prompting. Keep
 the push object for the lifetime of the host; `await push.dispose()` stops its
@@ -114,9 +122,9 @@ the page for an in-app presentation; it does not create a second system alert.
 Image loading and delivery can fail independently. HTTPS `image` metadata crosses
 the bridge, not image bytes. The signed page's CSP still governs web image loads.
 
-The Firebase native dependencies ship with the runtime even when push is disabled;
-they require an iOS deployment target of **15.0 or later**. Raise Runner and extension
-target settings when upgrading this unreleased runtime.
+Push hosts installing `valence_push` need an iOS deployment target of **15.0 or later**
+for Firebase. Raise Runner and extension target settings in those hosts. Core-only
+hosts no longer inherit that Firebase requirement; other plugins still set their own minima.
 
 On iOS, upload the APNs key to Firebase, add the Firebase project plist to Runner,
 enable Push Notifications plus Remote notifications/Background fetch, and keep
