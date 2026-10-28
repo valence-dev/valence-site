@@ -6,8 +6,14 @@ sidebar:
 ---
 
 Contracts §6.4. New methods/events use `since: 12`; regenerate the schema and ship
-a store build. This feature is opt-in. No Firebase initialization is needed for
-an ordinary offline Valence host. Android delivery is **blocked: needs Firebase
+a store build. The *feature* is opt-in: no Firebase initialization runs, and no
+token is registered, in a host that does not configure push. The **SDK is not
+opt-in** — `firebase_core` and `firebase_messaging` are unconditional dependencies
+of the `valence` package, so every Valence binary contains them and
+`FirebaseInitProvider` runs on every launch, logging that it found no default
+options. An app with no account and no push still has to declare an installed
+messaging SDK on the store privacy forms: see
+[what to put on the privacy forms](/docs/guides/store-policy/#what-to-put-on-the-privacy-forms). Android delivery is **blocked: needs Firebase
 project** for the device check. iOS/APNs and its rich-image extension are
 experimental and untested.
 
@@ -19,8 +25,11 @@ code supplies both method and event availability tables.
 
 ## Configure the native host
 
-Add `firebase_core: ^4.14.0` and `firebase_messaging: ^16.7.0` to your host's
-dependencies. These versions preserve the registration-token API used here;
+`firebase_core` and `firebase_messaging` already resolve through `valence`, so you
+do not add them to use push — add them to your own `pubspec.yaml` only if your host
+code imports them directly, which the example does. Pin
+`firebase_core: ^4.14.0` and `firebase_messaging: ^16.7.0` when you do: these
+versions preserve the registration-token API used here;
 Messaging 17 moves to registration/Firebase Installation IDs. Do not upgrade that
 major version without adapting this API and your send backend together.
 

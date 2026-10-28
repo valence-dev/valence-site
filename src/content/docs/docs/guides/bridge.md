@@ -69,6 +69,31 @@ And the events: `sync.changed` (`buckets`), `sync.done` (`result`), `bundle.upda
 
 `secure.*`, `auth.setToken`, `auth.hasToken` and `auth.expired` arrived at schema **version 2**; [Login and secrets](/docs/guides/auth/) covers what they do and how an app on version 1 takes them. `auth.account` and `auth.setToken`'s two account params are newer still, at **13** — [Signing users in and out](/docs/guides/accounts/).
 
+### A built-in's `since` is reserved
+
+Your app's schema `version` is its own history, and you choose it. A built-in's `since` is **not** yours
+to choose: it is the version the runtime reserved for that name, and the generated delegation only
+appears at or above it. Declare one below and the name becomes **yours to implement** — codegen emits an
+abstract handler, `ValenceBuiltins` does not satisfy it, and the host stops compiling with a message that
+looks like the package forgot to ship something. Writing the handler yourself compiles, and silently
+reimplements a built-in.
+
+`codegen` now refuses that outright and names the number to use. Four groups carry a floor:
+
+| Names | Reserved `since` |
+|---|---|
+| `notify.*` and `badge.*` | **11** |
+| `push.*` | **12** |
+| `share.image` | **14** |
+| everything else in the table above | none — any `since` delegates |
+
+The floors exist because those names were in use as app-owned methods before the built-ins existed, and a
+method of your own under one of them is still preserved. The **signature** is what tells the two apart: a
+declaration below the floor carrying the built-in's own params and return is a renumbered copy of the
+template, and that is what is refused. One with a different signature — a `push.token` that took a
+provider, a reminder method from before schema 11 — keeps its abstract handler exactly as before. A name
+your recorded store build already shipped is let through whatever its shape.
+
 **A built-in may be omitted but not redefined.** An app that never syncs can delete `sync.now` from the
 schema, and `ValenceBuiltins` simply will not have it. An app that keeps the name and changes the params
 or the return shape would compile and then pass the wrong arguments to the runtime — a bug only a device
