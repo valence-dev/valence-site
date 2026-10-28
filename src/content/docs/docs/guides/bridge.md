@@ -92,7 +92,54 @@ method of your own under one of them is still preserved. The **signature** is wh
 declaration below the floor carrying the built-in's own params and return is a renumbered copy of the
 template, and that is what is refused. One with a different signature — a `push.token` that took a
 provider, a reminder method from before schema 11 — keeps its abstract handler exactly as before. A name
-your recorded store build already shipped is let through whatever its shape.
+your recorded store build already shipped is let through whatever its shape. The return counts as part of
+the signature, so a built-in that takes no params at all, like `notify.pending`, is still told apart from
+your own method by what it returns.
+
+### "The package has not shipped this yet" usually means your tooling is old
+
+That same abstract handler has a second cause, and it looks identical. If your vendored
+`valence/valence.mjs` is older than the runtime you are reading about, a real built-in is to it just an
+unrecognised name that happens to start with `notify.` — so it generates the app-owned shape, says
+nothing, and your host stops compiling with `Missing concrete implementation of
+'BridgeHandlers.notifyPendingIds'`. That reads as "the package hasn't implemented this", which is the one
+conclusion that sends you off to write a native implementation of something the package already has.
+
+`codegen` now warns when a method's **area** is one the package ships built-ins in but the **name** is one
+it has never heard of, and `doctor`'s `generated code` row turns to `WARN` with the same sentence:
+
+```
+$ npx valence codegen
+warning: "notify.pendingIds" is generated as your own method, but "notify." is an area the valence
+package ships built-ins in and this CLI has no built-in by that name. If a guide introduced it as a
+built-in, your tooling is older than the runtime you are reading about: run "npx create-valence update".
+```
+
+One command fixes it:
+
+```bash
+npx create-valence update
+```
+
+It is a warning and not an error on purpose — an app-owned `notify.daily` from before schema 11 is
+supported, and refusing it to catch a stale generator would break the apps that promise was made to. So
+if the method really is yours, nothing is wrong; it just stays yours, and your host must implement it.
+
+The same stale-tooling reading applies to a **field**. When a guide introduces a new optional field on a
+built-in's return — `SyncStatus.reason`, say — a generator that predates it rejects the type, and the
+message used to blame your schema for declaring exactly what the docs told you to. It now names the field
+it does not know and the command that fixes it:
+
+```
+"sync.status" is implemented by the valence package, so it must return a type with
+{pending, lastSyncedAt, offline}, not "SyncStatus". The type's name is yours; its fields are not.
+It may also carry "reason": string?. This CLI does not know the field "queuedFor" at all. If a guide
+introduced it as a new optional field, your tooling is older than the runtime you are reading about:
+run "npx create-valence update" and try again.
+```
+
+**Habit worth forming:** run `npx create-valence update` before trusting a `since` for any built-in, and
+read the generated `ValenceBuiltins` to confirm the delegation is there rather than an abstract member.
 
 **A built-in may be omitted but not redefined.** An app that never syncs can delete `sync.now` from the
 schema, and `ValenceBuiltins` simply will not have it. An app that keeps the name and changes the params

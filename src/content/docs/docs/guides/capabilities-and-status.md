@@ -30,6 +30,11 @@ for earlier hosts that support paging but have no builtins field.
 
 ## Reconstruct the last sync outcome
 
+`reason` is a new optional field, so **run `npx create-valence update` before declaring it.** A generator
+older than this page rejects the whole type with "its fields are not" and no mention of tooling; it now
+names the field it does not know and the command that fixes it
+([details](/docs/guides/bridge/#the-package-has-not-shipped-this-yet-usually-means-your-tooling-is-old)).
+
 `sync.status().reason` survives redraws and restarts because it is stored in native
 SQLite, atomically with the other sync observations before releasing the lease.
 It is null before an attempt, including a migrated database. Busy/skipped runs,

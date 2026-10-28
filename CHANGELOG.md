@@ -1,3 +1,19 @@
+## Unreleased - a stale generator says so, and the Gradle push wiring is back
+
+The bridge guide gains [a section on why "the package has not shipped this yet" usually means your
+tooling is old](/docs/guides/bridge/#the-package-has-not-shipped-this-yet-usually-means-your-tooling-is-old):
+a vendored `valence.mjs` older than the runtime generates a real built-in as the app's own method, which
+surfaces as a `Missing concrete implementation` build error rather than as "run `create-valence update`".
+`codegen` and `doctor` now say so. The local-notifications and capabilities-and-status guides point at it
+from the two places adopters hit it — `notify.pendingIds` at schema 16 and `SyncStatus.reason` at 15 —
+and `llms.txt` carries the same entry.
+
+The remote-push guide documents the Google services Gradle plugin wiring in full again, in both files it
+takes. Making Firebase opt-in removed the example that previously carried it, leaving the instruction to
+"apply the Google services Gradle plugin" with nothing to copy. It also records that `hasNotification` is
+now a required argument on `ValencePushMessage` for hosts with a custom transport, and why `false` being
+the permissive answer makes a default unsafe.
+
 ## Unreleased - compact pending notification IDs
 
 Schema 16 adds `notify.pendingIds() -> int[]` for reconciliation when complete notification content exceeds the bridge reply cap. Declare it at `since: 16`, regenerate and ship a store build. Guard with `has()` on older hosts; a failed detailed read is not an empty queue. `notify.pending` retains its fields. No delivery guarantee is added. iOS remains experimental and untested.

@@ -80,7 +80,13 @@ exactly as `notify.pending()` does.
 Actions are the compiled `open`, `done`, `snooze` IDs, with English labels; every action opens the UI.
 The app decides what Done and Snooze mean. Reply inputs and custom layouts are deferred.
 
-Declare `notify.pendingIds` with `since: 16`, regenerate and ship a store build.
+Declare `notify.pendingIds` with `since: 16`, regenerate and ship a store build. **Run
+`npx create-valence update` first.** A vendored CLI that predates schema 16 generates `notify.pendingIds`
+as *your* method — the delegation never appears and the host fails to compile with `Missing concrete
+implementation of 'BridgeHandlers.notifyPendingIds'`, which looks like the package has not shipped it.
+`codegen` and `doctor` now warn when a name in a built-in area is one the generator has never heard of;
+[A built-in's `since` is reserved](/docs/guides/bridge/#the-package-has-not-shipped-this-yet-usually-means-your-tooling-is-old)
+explains the signal. After updating, check the generated `ValenceBuiltins` carries `notifyPendingIds`.
 A host with notifications disabled returns `E_UNSUPPORTED`. Each call reads one native queue
 snapshot; two calls can observe different snapshots. Reading IDs never cancels or re-arms requests.
 
