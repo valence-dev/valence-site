@@ -58,6 +58,9 @@ scripts/check-seo.mjs     the build-time SEO check
 
 ## Keeping the docs true
 
+[Startup diagnostics](src/content/docs/docs/guides/startup-diagnostics.md) explains
+native phase timings, named database waits and app-scoped evidence capture.
+
 The [plugin guide](src/content/docs/docs/guides/plugins.md) documents generated
 namespace/method requirements and startup validation in every build mode. Doctor
 lists requirements without claiming to execute Dart registration.
