@@ -114,3 +114,5 @@ or apply call also logs a `dev:` diagnostic. A successful call in this mode does
 OTA transition. Restart without `VALENCE_DEV_URL` for signed offline and rollback validation.
 
 [Sync failure outcomes](src/content/docs/docs/guides/sync-outcomes.md) explains `failed`, partial progress and freshness without a schema bump.
+
+Schema 16 adds `notify.pendingIds()` for cancellation by difference even when full notification content exceeds the bridge reply cap. Keep `notify.pending()` unchanged; declare the new method at `since: 16`, regenerate, ship a store build and guard it with `has()`. Disabled hosts still deny the group. No delivery guarantee is added; iOS remains experimental and untested.

@@ -1,3 +1,7 @@
+## Unreleased - compact pending notification IDs
+
+Schema 16 adds `notify.pendingIds() -> int[]` for reconciliation when complete notification content exceeds the bridge reply cap. Declare it at `since: 16`, regenerate and ship a store build. Guard with `has()` on older hosts; a failed detailed read is not an empty queue. `notify.pending` retains its fields. No delivery guarantee is added. iOS remains experimental and untested.
+
 
 ## Unreleased - remote push
 
