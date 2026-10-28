@@ -74,6 +74,11 @@ lock retries, retained data and separate row-import and completion diagnostics.
 Native extension authors start at [Writing a Valence plugin](src/content/docs/docs/guides/plugins.md):
 schema fragments, the `ValencePlugin` contract, native setup and matching web types.
 
+The [plugin directory](src/content/docs/docs/guides/plugin-directory.md) is the listing itself —
+a hand-maintained page, not a registry. It separates plugins (own namespace, `plugins` entry) from
+add-ons (implement a core namespace; `valence_push` is the first), and states what a listing asks
+for. Add a row when a package is published; being listed is not a review.
+
 [Testing the host widget](src/content/docs/docs/guides/host-widget-tests.md) explains the runtime's
 stub-WebView coverage and why Android device checks remain separate.
 

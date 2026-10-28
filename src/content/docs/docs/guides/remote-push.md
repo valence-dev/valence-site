@@ -16,6 +16,12 @@ graph and final binary before completing store disclosures.
 Android delivery is **blocked: needs Firebase project** for the device check.
 iOS/APNs and its rich-image extension are experimental and untested.
 
+`valence_push` is an **add-on**, not a plugin: `push.*` is a core namespace, so the
+package supplies a `ValencePushTransport` rather than a schema fragment, and it needs
+no `plugins` entry, no namespace and no `since` stamp of its own. The
+[plugin directory](/docs/guides/plugin-directory/) explains the difference between the
+two shapes and lists both.
+
 The reserved `since: 12` identifies this addition in Valence's template. An app
 maintains its own additive schema history; gate calls and events with `has()`
 from its regenerated bridge rather than comparing `app.info().bridge` to 12.

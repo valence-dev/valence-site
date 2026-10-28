@@ -190,6 +190,11 @@ example registers it and calls the real haptic platform channel. Its existing
 
 The built-in `open.external` also uses `ValencePlugin`: `ValenceOpenPlugin`
 delegates to the existing native scheme allowlist. Its reserved owner cannot be
-replaced. These are the current examples; there is no remote plugin installer or
-marketplace. Test plugins on Android, run the generated-code and runtime gates,
+replaced. Test plugins on Android, run the generated-code and runtime gates,
 and label any iOS path experimental until tested on Apple hardware.
+
+Distribution is ordinary publishing — pub.dev for the Dart half, npm for the web
+types — and there is no remote installer, resolver or marketplace: `plugins[].path`
+always names a file already on disk. The [plugin directory](/docs/guides/plugin-directory/)
+lists what exists today, including the add-on packages that implement a core
+namespace instead of declaring one, and what a package needs before it is listed.

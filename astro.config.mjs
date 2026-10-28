@@ -36,6 +36,7 @@ export default defineConfig({
             'docs/guides/bridge',
             'docs/guides/capabilities-and-status',
             'docs/guides/plugins',
+            'docs/guides/plugin-directory',
             'docs/guides/host',
             'docs/guides/accessibility',
 
