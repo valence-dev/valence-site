@@ -34,6 +34,14 @@ fixed](#the-directory-is-fixed-and-the-package-moves-a-0-3-database-into-it) —
 
 ## Before you start
 
+If you shipped a custom `link.initial` before schema 9, keep its handler and your
+`link.opened` emitter. A `since: 2` method returning `string?` remains app-owned;
+the package's nullable `{url, path}` method delegates only from `since: 9`.
+Keep the shipped signature, event payload, `since` and baseline unchanged.
+Do not rebaseline or renumber to migrate. Keep your routing adapter instead of
+`onLink`, which expects the modern shape, and leave `links.origins` empty while
+your own native listeners deliver links. See [deep links](/docs/guides/deep-links/).
+
 - **Commit everything.** This deletes files.
 - **Note your database file name.** If your 0.3 host called it anything other than `valence.db`, you
   need one config line — see [keeping your database](#keeping-your-database).

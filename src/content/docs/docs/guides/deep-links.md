@@ -12,6 +12,15 @@ platform; iOS is experimental and untested.
 
 ## Choose which links this store build accepts
 
+Migrating an older app? A custom `link.initial` declared below `since: 9` stays
+app-owned, including a shipped `string?` return. Keep its native handler, custom
+`link.opened` emitter and routing adapter; `onLink` expects the modern `{url, path}`
+shape. Leave `links.origins` empty when retaining your own native listeners.
+Do not change shipped signatures, payloads or `since` values, and do not rebaseline.
+The template's schema-9 method delegates to the package and retains strict shape
+checks. An unshipped copy of that modern shape below 9 is refused with the correct
+reserved number. See [migration](/docs/getting-started/migrating-from-0-3/).
+
 Add to `valence/valence.config.json`, run codegen and ship a store build:
 
 ```json
