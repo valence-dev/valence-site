@@ -170,7 +170,14 @@ It is harmless if you catch it and the next resume succeeds, but "the update che
 
 ### Returning a file to the page
 
-The bridge carries JSON strings only, so the local server is the only route from native bytes to the WebView — a photo from the camera, a generated PDF, a downloaded attachment. Serve them under `/_host/`, and get four things right, because each has a wrong answer that fails silently or dangerously:
+The bridge carries JSON strings only, so the local server is the only route from native bytes to the WebView — a photo from the camera, a generated PDF, a downloaded attachment. Serve them under `/_host/` with one call:
+
+```dart
+final url = await valence.publishHostFile(bytes, contentType: 'image/jpeg');
+// url is relative: "/_host/f/<id>". Hand it straight to the page as an image source.
+```
+
+`bytes` is `List<int>` — read the file yourself first; passing a `File`, `XFile` or path does not compile. A `contentType` outside the allow-list below throws `ArgumentError` rather than guessing from the plugin's own MIME type. Get four things right, because each has a wrong answer that fails silently or dangerously:
 
 - **The host mints the id, never the page.** 24 hex characters or similar, validated on the way back in against the same pattern that produced it. Never join a web-supplied path to a directory: `/_host/media/..%2Fsecret`, a short id and an upper-case id should all 404.
 - **Hand the page a relative URL.** The port changes when a bind fails or a resume cannot reclaim the socket, and these ids end up in durable SQLite rows, so an absolute `http://127.0.0.1:<port>/…` stored against a row is dead after the next rebind and stays dead.
