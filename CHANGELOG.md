@@ -1,3 +1,10 @@
+## Unreleased - custom deep links survive migration
+
+Pre-schema-9 custom `link.initial` handlers stay app-owned, including nullable
+string returns. The migration and deep-link guides explain which handlers and
+event emitters to keep, and when to use the modern `onLink` helper. Shipped
+signatures and baselines stay intact; schema-9 built-ins retain strict shape checks.
+
 ## Unreleased - a stale generator says so, and the Gradle push wiring is back
 
 The bridge guide gains [a section on why "the package has not shipped this yet" usually means your

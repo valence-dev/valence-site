@@ -82,6 +82,7 @@ reimplements a built-in.
 
 | Names | Reserved `since` |
 |---|---|
+| `link.initial` | **9** |
 | `notify.*` and `badge.*` | **11** |
 | `push.*` | **12** |
 | `share.image` | **14** |
@@ -95,6 +96,10 @@ provider, a reminder method from before schema 11 — keeps its abstract handler
 your recorded store build already shipped is let through whatever its shape. The return counts as part of
 the signature, so a built-in that takes no params at all, like `notify.pending`, is still told apart from
 your own method by what it returns.
+
+A shipped pre-9 `link.initial(): string?` likewise keeps its handler and custom
+`link.opened` delivery. Keep the legacy routing adapter; `onLink` expects the
+schema-9 `{url, path}` shape. See [migration](/docs/getting-started/migrating-from-0-3/).
 
 ### "The package has not shipped this yet" usually means your tooling is old
 
