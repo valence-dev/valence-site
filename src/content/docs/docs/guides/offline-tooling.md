@@ -107,12 +107,15 @@ Both CLI entry points run the checks in contracts section 7. Every FAIL includes
 | Connection origins | `web.connect` contains invalid HTTP(S) URLs, credentials, whitespace or CSP source syntax. URL paths remain supported. `http.origins` uses the stricter exact-origin rule and needs codegen plus a store build when changed; browser permission never grants native token access. |
 
 One row **passes with a number instead of warning**: `oldest servable bundle` reports the lowest
-`requires.bridge` among the bundles a device can still be served — every local release at or above the
-floor, plus the built-in bundle — and names any [retired method](/docs/guides/bridge/#retiring-a-method-you-no-longer-call)
-beside it. That number is what says whether a retirement is safe, and it was arithmetic by hand across
-`baseline.json` and `dist-ota/manifests/` before. It sees only the releases on this machine, so it says so;
-a release built elsewhere is still yours to check. It warns only when there is no readable local bundle to
-compute it from.
+`requires.bridge` among the bundles a device can still be served — every local release plus the built-in
+bundle — and names any [retired method](/docs/guides/bridge/#retiring-a-method-you-no-longer-call) beside
+it. That number is what says whether a retirement is safe, and it was arithmetic by hand across
+`baseline.json` and `dist-ota/manifests/` before. The published floor is **not** subtracted: a floor binds
+only a device that has already committed a bundle carrying it, so subtracting it would report a safer
+number than the field. The row WARNs when there is no readable local bundle, and when `baseline.json`
+records a release whose manifest is not in this checkout (`dist-ota/` is gitignored, so that is what a
+fresh clone or a CI release pipeline looks like). Like every row here it FAILs on an unreadable config or
+schema.
 
 Missing baseline or OTA evidence is WARN, so a new project can be diagnosed before its first release. A passing static check cannot prove hand-written host wiring reports the generated bridge version; retain the fresh-install device test.
 

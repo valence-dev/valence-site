@@ -307,8 +307,11 @@ Mark it retired instead:
 - **Codegen answers it for you.** The method keeps its place in the `BridgeHandlers` interface, and the
   generated `ValenceBuiltins` implements it with `E_UNSUPPORTED`. **That is what lets you delete your
   handler and the native code behind it**, which was the point.
-- **Your page code gets told.** The generated TypeScript keeps the method and marks it `@deprecated`, so a
-  leftover call is struck through in the editor instead of discovered in the field.
+- **The generated TypeScript labels it.** The method keeps its entry in `Methods` with an `@deprecated`
+  tag, which shows in a hover and on an explicit `Methods['notify.daily']` reference. It is **not** a
+  warning at a `call('notify.daily', …)` site — the name reaches `call` as a string argument, which
+  TypeScript does not count as a reference to the property, and `tsc` never reports deprecations at all.
+  So **deleting the page-side calls is a step you take, not one the compiler makes you take.**
 - **The stale-tooling warning stops**, because a retirement *is* the deliberate statement that warning is
   asking for.
 - **Marking and unmarking are both additive.** `retired` is not part of the shape the guard compares.
@@ -321,17 +324,25 @@ Mark it retired instead:
 **Retirement is a claim about bundles, and only you can make it.** `has()` still answers `true`, so a
 bundle that *does* still call the method breaks the moment the retiring host ships — its reply turns into
 `E_UNSUPPORTED`. The number that decides it is the lowest `requires.bridge` among the bundles a device can
-still be served: every release at or above the [floor](/docs/guides/releasing/) plus the built-in bundle.
-`valence doctor` reports it:
+still be served: **every** release you have plus the built-in bundle. `valence doctor` reports it:
 
 ```
-✓ oldest servable bundle  requires bridge 15 (OTA seq 1793380006); floor 0, 3 local OTA manifests at or
-                          above it; retired: notify.daily — a retirement is safe only once no bundle on
-                          that line calls the method; only releases on this machine are visible here
+✓ oldest servable bundle  requires bridge 15 (OTA seq 1793380006); 3 local OTA manifests and the built-in
+                          bundle; only releases on this machine are visible, and the published floor is
+                          not subtracted because a device that never committed it keeps serving an older
+                          bundle. Retired: notify.daily — a retirement is safe only once no bundle at or
+                          above that line calls the method.
 ```
 
-It passes rather than warns, on purpose, and it only sees the releases on this machine — a release built
-elsewhere is still yours to check.
+It passes rather than warns, on purpose: a row that warns for ever is the problem this feature is fixing.
+Two honest limits come with it. **The [floor](/docs/guides/releasing/) is not subtracted**, because a floor
+is a per-install high-water mark raised only when a device *commits* a bundle carrying it — a device whose
+last commit predates the raise keeps serving the older bundle, so subtracting it would report a safer
+number than the field. And **it only sees the releases in your checkout**: `.valence/dist-ota/` is
+gitignored while `.valence/baseline.json` is committed, so if the baseline records a release whose
+manifest is missing — a fresh clone, or releases cut in CI — the row warns and names that `seq` rather
+than answering from the built-in bundle alone, which carries your newest schema version and would be the
+most permissive answer it could give.
 
 ## Security
 
