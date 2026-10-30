@@ -33,6 +33,24 @@ HTTP and executable/file schemes are rejected. An empty list disables links. Thi
 list is independent of `http.origins` and `web.connect`; an OTA cannot enlarge it.
 Native manifest registrations must match it too.
 
+Both halves are mandatory, and they live in different files: this list is compiled
+into the store build, while the intent filter below is hand-edited into the Android
+manifest that codegen never reads. **Each half failing alone is silent in its own
+direction.** With the origin set and no filter, every check passes and the OS simply
+never routes the link (`adb shell am start` answers `unable to resolve Intent`). With
+the filter present and no origin, the app launches — which looks like success — and
+the host then rejects the URL as untrusted, so your page gets nothing.
+
+`npx create-valence doctor` pairs them in its `deep links` row: it fails for a declared
+origin no `VIEW` filter serves, and warns for a filter this list does not declare. It
+reads `android/app/src/main/AndroidManifest.xml` and compares scheme and host, so add
+both halves in the same commit, and prove it on a real build — no unit test and no
+browser shim can exercise the manifest half:
+
+```sh
+adb shell am start -a android.intent.action.VIEW -d 'myapp://app/shelf'
+```
+
 `myapp://app/shelf?sort=new#note` becomes `/shelf?sort=new#note`. The authority
 `app` is an allowlisted host, not a path segment. The runtime rejects malformed
 URLs, control characters, dot segments, encoded path separators, backslashes,
@@ -107,7 +125,11 @@ Replace `AA:BB:...` with the full 32-byte signing certificate fingerprint (not a
 Valence Ed25519 key). For Play App Signing, use the app-signing certificate from
 Play Console, not the upload certificate. Multiple certificates are comma-separated.
 The command writes `website/public/.well-known/assetlinks.json`, refuses invalid
-input and existing files, and works without a Valence project. Review it before
+input, and works without a Valence project. It **never overwrites an existing
+document** — that file grants an app every URL path on the domain and is reviewed
+before upload, so a silent rewrite is how a stale fingerprint survives a key
+rotation. The refusal says so; read the existing file, then delete it to regenerate.
+Review it before
 uploading; it grants the specified app all URL paths on that host.
 
 Serve it at `https://links.example.com/.well-known/assetlinks.json` with JSON
