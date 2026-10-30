@@ -316,7 +316,7 @@ After `connect()`, `onLink()` from the generated client subscribes to `link.open
 
 ## Permissions
 
-The schema-9 permissions group uses the same strict dispatcher and nonce. Guard calls with `has()`, request from an explicit user action, and handle denied, permanentlyDenied, restricted and limited as well as granted. See [Permissions](/docs/guides/permissions/).
+The schema-10 permissions group uses the same strict dispatcher and nonce. Guard calls with `has()`, request from an explicit user action, and handle denied, permanentlyDenied, restricted and limited as well as granted. See [Permissions](/docs/guides/permissions/).
 
 
 ## Local reminders
