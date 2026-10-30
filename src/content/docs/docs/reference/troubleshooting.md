@@ -69,7 +69,8 @@ CLI errors print as `valence: <message>` and exit with status 1. This page lists
 | `generated files are stale, run "valence codegen"` | Run `codegen` and commit the result. |
 | `unknown type "X"` | Define it under `types`, or use a built-in type. |
 | `bad or reserved field name` / `bad or reserved type name` | The name collides with Dart or a reserved word. Rename it. |
-| `<kind> "x" shipped in a store build and cannot be removed` / `cannot change` | The schema is additive-only. Add `x.v2` with a higher `since`. |
+| `<kind> "x" shipped in a store build and cannot be removed` / `cannot change` | The schema is additive-only. Add `x.v2` with a higher `since`. If `x` is a method of your own that nothing calls any more, mark it [`"retired": true`](/docs/guides/bridge/#retiring-a-method-you-no-longer-call) instead of removing it. |
+| `"x" cannot be retired: ...` | A built-in, `app.ready`/`app.info` and a plugin method are not yours to retire: the first two already work and a plugin method is answered by its native registration. |
 | `is new since the store build, so it needs since > N` | Give new methods `since` above the shipped `version`, and bump `version`. |
 | `schema version went down` | Never lower `version`. |
 | `TS2554: Expected 1 arguments, but got 2` in `bridge.g.ts` | The installed `@getvalence/bridge` is older than the `valence codegen` that wrote the file, so it has no event table. Upgrade the package — `npm install @getvalence/bridge@latest` — and keep the two halves on one version. **Do not silence it:** JavaScript discards the extra argument, so `has()` would answer `false` for every event, on every host, for ever. |
