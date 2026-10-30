@@ -211,6 +211,13 @@ and then pass the wrong arguments — a bug only a device would find. Restore th
 your variant under a new name; [the schema is additive only](/docs/guides/bridge/#evolve-the-schema-safely)
 in any case.
 
+Adopting a built-in that replaces a method of your own — `notify.schedule` for a hand-written
+`notify.daily`, say — leaves the old name behind, because `codegen` refuses to remove a method a store
+build shipped. Once nothing calls it, mark it
+[`"retired": true`](/docs/guides/bridge/#retiring-a-method-you-no-longer-call): the declaration stays, so
+`has()` and every bundle already in the field are unchanged, and the generated `ValenceBuiltins` answers
+it with `E_UNSUPPORTED` — so the handler and the native code behind it can finally be deleted.
+
 On the web side, your imports move from `client.ts` to the generated file:
 
 ```ts

@@ -106,6 +106,14 @@ Both CLI entry points run the checks in contracts section 7. Every FAIL includes
 | Signing keys in Git | A PEM private-key header appears in tracked or non-ignored files, or the configured key directory resolves inside Git, including through a link. Move keys outside Git, remove exposed files from the index, rotate keys and audit history. Contents are withheld. Ignored files and history are outside the scan; unavailable Git is WARN. |
 | Connection origins | `web.connect` contains invalid HTTP(S) URLs, credentials, whitespace or CSP source syntax. URL paths remain supported. `http.origins` uses the stricter exact-origin rule and needs codegen plus a store build when changed; browser permission never grants native token access. |
 
+One row **passes with a number instead of warning**: `oldest servable bundle` reports the lowest
+`requires.bridge` among the bundles a device can still be served — every local release at or above the
+floor, plus the built-in bundle — and names any [retired method](/docs/guides/bridge/#retiring-a-method-you-no-longer-call)
+beside it. That number is what says whether a retirement is safe, and it was arithmetic by hand across
+`baseline.json` and `dist-ota/manifests/` before. It sees only the releases on this machine, so it says so;
+a release built elsewhere is still yours to check. It warns only when there is no readable local bundle to
+compute it from.
+
 Missing baseline or OTA evidence is WARN, so a new project can be diagnosed before its first release. A passing static check cannot prove hand-written host wiring reports the generated bridge version; retain the fresh-install device test.
 
 ```sh

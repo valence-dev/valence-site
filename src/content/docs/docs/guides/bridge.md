@@ -279,6 +279,60 @@ That is intentional. The only thing worse than this compile error is a shipped s
 
 **`bundle --store` is also the only thing that writes the baseline,** so it now checks the schema against the recorded one before replacing it and refuses a non-additive change outright. [`--rebaseline`](/docs/reference/cli/#the-baseline-is-the-record-of-what-the-stores-reviewed) is the deliberate way through. Treat `baseline.json` as append-only in review: losing it is undetectable afterwards.
 
+### Retiring a method you no longer call
+
+The additive rule has one gap it used to leave permanently open. A method you invented and later replaced
+— say `notify.daily`, superseded by the built-in `notify.schedule` — can never be *removed*: an old bundle
+on an old phone is entitled to the method it was built against, and `codegen` says so:
+
+```
+valence: methods "notify.daily" shipped in a store build and cannot be removed
+```
+
+That refusal is right, and before 0.4 it was the whole story, so the consequences never went away: the
+declaration stayed in every future baseline, `BridgeHandlers` kept an abstract member backed by native
+Dart that could never run, and the stale-tooling warning above fired on every `codegen`, `bundle` and
+`doctor` run for ever — for a method that was deliberately yours. A permanent warning is how a build
+output stops being read.
+
+Mark it retired instead:
+
+```json
+"notify.daily": { "since": 1, "retired": true, "params": { "hour": "int" }, "returns": "void" }
+```
+
+- **Nothing on the wire moves.** The name, its `since`, its params and its return type stay in the schema,
+  in the baseline and in `METHOD_SINCE`, so `has('notify.daily')` still answers `true` and no shipped
+  bundle sees a different contract — only a different reply.
+- **Codegen answers it for you.** The method keeps its place in the `BridgeHandlers` interface, and the
+  generated `ValenceBuiltins` implements it with `E_UNSUPPORTED`. **That is what lets you delete your
+  handler and the native code behind it**, which was the point.
+- **Your page code gets told.** The generated TypeScript keeps the method and marks it `@deprecated`, so a
+  leftover call is struck through in the editor instead of discovered in the field.
+- **The stale-tooling warning stops**, because a retirement *is* the deliberate statement that warning is
+  asking for.
+- **Marking and unmarking are both additive.** `retired` is not part of the shape the guard compares.
+  Un-retire it and the abstract member comes back, so the host stops compiling until you implement it
+  again — the right failure.
+- **You cannot retire what is not yours.** A built-in, a core method (`app.ready`, `app.info`) and a plugin
+  method are each refused by name: the first two already work, and a plugin method is answered by its
+  native registration.
+
+**Retirement is a claim about bundles, and only you can make it.** `has()` still answers `true`, so a
+bundle that *does* still call the method breaks the moment the retiring host ships — its reply turns into
+`E_UNSUPPORTED`. The number that decides it is the lowest `requires.bridge` among the bundles a device can
+still be served: every release at or above the [floor](/docs/guides/releasing/) plus the built-in bundle.
+`valence doctor` reports it:
+
+```
+✓ oldest servable bundle  requires bridge 15 (OTA seq 1793380006); floor 0, 3 local OTA manifests at or
+                          above it; retired: notify.daily — a retirement is safe only once no bundle on
+                          that line calls the method; only releases on this machine are visible here
+```
+
+It passes rather than warns, on purpose, and it only sees the releases on this machine — a release built
+elsewhere is still yours to check.
+
 ## Security
 
 The host treats the web side as untrusted input.

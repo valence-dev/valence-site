@@ -119,6 +119,7 @@ Each of these has cost someone a day.
 ## Compatibility
 
 - The bridge IDL and the manifest `format` number are **additive only**. A field's meaning never changes; new behaviour gets a new field or a new `format`.
+- A method of your own that nothing calls can be marked `"retired": true`: the name and its shape stay, so `has()` and every shipped bundle are unchanged, and codegen answers it with `E_UNSUPPORTED` instead of demanding a handler. See [retiring a method](/docs/guides/bridge/#retiring-a-method-you-no-longer-call).
 - The bundle format and the update protocol are meant to stay stable through beta. The CLI, the generated code and the two packages' APIs may still change. See [what beta means](/docs/getting-started/beta/).
 
 ## Existing APIs in 0.4
