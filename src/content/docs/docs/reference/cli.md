@@ -169,7 +169,7 @@ node valence/valence.mjs doctor --tests
 npx create-valence@latest doctor --tests
 ```
 
-Checks cover generated freshness, built-in compatibility, current seed coverage, baseline and stack report, native-value declarations, resolved Flutter dependencies and §8 mappings. The `oldest servable bundle` row passes with the lowest `requires.bridge` across the built-in bundle and the local releases at or above the floor, which is the number a [method retirement](/docs/guides/bridge/#retiring-a-method-you-no-longer-call) turns on. The wizard adds its installation/key/attributes checks. Any FAIL exits nonzero. Missing or unexecuted evidence is WARN. See [Offline tooling](/docs/guides/offline-tooling/#mechanical-doctor) for the test matrix format and limits.
+Checks cover generated freshness, built-in compatibility, current seed coverage, baseline and stack report, native-value declarations, resolved Flutter dependencies and §8 mappings. The `oldest servable bundle` row passes with the lowest `requires.bridge` across the built-in bundle and every local release, which is the number a [method retirement](/docs/guides/bridge/#retiring-a-method-you-no-longer-call) turns on; it warns instead when the baseline records a release whose manifest is not in this checkout. The wizard adds its installation/key/attributes checks. Any FAIL exits nonzero. Missing or unexecuted evidence is WARN. See [Offline tooling](/docs/guides/offline-tooling/#mechanical-doctor) for the test matrix format and limits.
 
 ## `pointer`
 
