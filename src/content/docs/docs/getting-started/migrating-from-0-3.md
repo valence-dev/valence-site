@@ -405,3 +405,5 @@ Remote push is opt-in in schema 12: `push.token`, passive/explicit `push.permiss
 Hosts installing `valence_push` require iOS 15.0 or later for Firebase. Core-only hosts no longer inherit Firebase. Upgrade Runner/extension target settings for push hosts; iOS remains experimental and untested.
 
 Schema 15 adds nullable builtins, persisted sync reason and signed pending urgency. [Capability revisions and durable status](/docs/guides/capabilities-and-status/) explains the schema opt-in, older-host fallbacks and scope limits.
+
+Custom notification events: preserve the shipped payload and since values. Regenerate config, pass a native `notificationEventAdapter` to `Valence.open` for warm taps, and reuse the conversion for consume-once cold responses. Do not reinitialize the shared plugin. See [the legacy event recipe](/docs/guides/local-notifications/#keeping-a-shipped-custom-tap-event).
