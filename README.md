@@ -126,3 +126,6 @@ OTA transition. Restart without `VALENCE_DEV_URL` for signed offline and rollbac
 Remote push uses the optional `valence_push` native package; core-only hosts no longer resolve Firebase. See the remote-push guide for package installation and `createFirebasePush()` migration.
 
 Schema 16 adds `notify.pendingIds()` for cancellation by difference even when full notification content exceeds the bridge reply cap. Keep `notify.pending()` unchanged; declare the new method at `since: 16`, regenerate, ship a store build and guard it with `has()`. Disabled hosts still deny the group. No delivery guarantee is added; iOS remains experimental and untested.
+
+[Forcing an update](src/content/docs/docs/guides/forcing-an-update.md) covers revision-17
+store prompts, signed minHost, offline native blocking and signed withdrawal.

@@ -154,12 +154,13 @@ Every stop in the algorithm above is a decision the page cannot otherwise see: `
 | `bad` | step 1 — the offered seq is on this install's `bad` list |
 | `offline` | a fetch failed: the pointer, the manifest, the signature or a file; describes the attempt at `checkedAt` until another check completes |
 | `rejected` | step 4 or check 7 — the manifest or a file's bytes failed verification |
+| `needsStoreUpdate` | authenticated check-5 host incompatibility; revision-17 status includes requiredBridge |
 | `toobig` | step 5, or step 7's data cap |
 | `waitingForData` | step 7 — the `requires.data` pairs are not synced yet |
 | `busy` | step 7 could not take the sync lease within its bounded wait |
 | `ready` | step 8 — a `pending` is waiting for `bundle.applyUpdate` |
 
-It reads state the host already keeps and never starts a request, so a page may poll it. `rejected` is the value to alert on in your own telemetry: it means a published release is unservable on every device, not just this one. `waitingForData` is the one to show a user, because it is a healthy state that can last for days on an offline device.
+It reads state the host already keeps and never starts a request, so a page may poll it. `rejected` is the value to alert on in your own telemetry: it means verification failed. Legacy status declarations without requiredBridge also use it for host incompatibility. `waitingForData` is the one to show a user, because it is a healthy state that can last for days on an offline device.
 
 ## Rollback
 
@@ -172,3 +173,13 @@ Exclude all of `<appSupport>/valence/` from device backups, so a restore starts 
 Concurrent update checks share one in-flight check. Step 7 reads completion evidence under the sync lease and holds that lease through durable pending publication. It waits up to five seconds for a competing ordinary sync, then defers without a trial failure. Required pairs remain incomplete after a partial page/chunk pull, including HTTP errors and byte-budget stops.
 
 GC keeps in-flight publication manifests as well as hashes. If publication changes while a kept-set signature or asset verification awaits, GC rebuilds its snapshot before deleting files or manifests. It also validates that snapshot under the data lease before deleting read-only pairs. A newly pending bundle therefore retains both its code and its required data.
+
+## Store-host updates
+
+Revision 17 adds `needsStoreUpdate`, nullable `BundleStatus.requiredBridge` and
+`minHost`, and fixed-destination `app.openStore()` (since 17). A signed manifest
+`minHost` can require a newer native host and is cached for offline blocking.
+Older schemas keep `rejected`; older runtimes cannot be forced. iOS uses the
+store-compiled numeric `store.iosAppId` and remains experimental and untested.
+See [Forcing an update](/docs/guides/forcing-an-update/) for setup, signed
+withdrawal, rollout limits and retained-data behavior.

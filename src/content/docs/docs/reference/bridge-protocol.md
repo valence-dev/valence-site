@@ -68,7 +68,7 @@ Three of the built-ins return state rather than doing work, and neither of the t
 | `bundle.status` | `BundleStatus { serving, pending, trial, reason, offered, checkedAt }` | Why the last update check ended as it did. Since 6 |
 | `sync.status` | `SyncStatus { pending, lastSyncedAt, offline }` | Outbox depth and the last attempt. Since 3 |
 
-`BundleStatus.reason` is a closed set, like the error codes above: `idle`, `unconfigured`, `uptodate`, `rollout`, `bad`, `offline`, `rejected`, `toobig`, `waitingForData`, `busy`, `ready`. A page must treat a value it does not recognise as "no update right now" rather than an error, because a newer host can return one that did not exist when the bundle was built. [Lifecycle, connectivity and updates](/docs/guides/lifecycle/) maps each value to the sentence to show.
+`BundleStatus.reason` is a closed set, like the error codes above: `idle`, `unconfigured`, `uptodate`, `rollout`, `bad`, `offline`, `rejected`, `needsStoreUpdate` (revision 17), `toobig`, `waitingForData`, `busy`, `ready`. A page must treat a value it does not recognise as "no update right now" rather than an error, because a newer host can return one that did not exist when the bundle was built. [Lifecycle, connectivity and updates](/docs/guides/lifecycle/) maps each value to the sentence to show.
 
 **Large byte payloads stay outside the bridge.** The bounded exception is [image sharing](/docs/guides/image-sharing/): at most 128 KiB of inline PNG/JPEG bytes or an active signed bundle image key. There is no blob, no file handle and no shared scratch directory, and base64 adds a third again on top of whatever you are sending. Native bytes reach the page over the local server's reserved `/_host/` prefix — see [returning a file to the page](/docs/guides/host/#returning-a-file-to-the-page). Outside that bounded exception, bytes going the other way are regenerated host-side from parameters: the page says what to draw, and the host draws it. There is deliberately no inbound HTTP path, because nothing authenticates HTTP and the port is not a secret.
 
@@ -150,3 +150,13 @@ Host-to-page push events are capped at 256 KiB including script escaping. Succes
 Schema 14 adds `share.image({bytes?: string, path?: string, fileName?: string, caption?: string}): string`. Exactly one source is required. Inline data is canonical padded base64 up to 128 KiB decoded; active-manifest PNG/JPEG files are capped at 5 MiB and rehashed before sharing a copy. The envelope remains capped at 256 KiB. Captions are capped at 4096 UTF-8 bytes; names must be plain leaves with a matching PNG/JPEG extension. Unsafe/off-bundle paths and concurrent calls are denied. Returns `selected`, `dismissed`, or `unavailable`, never a delivery receipt. Pre-14 custom declarations retain their handlers. [Full contract and error cases](/docs/guides/image-sharing/). iOS is experimental and untested.
 
 Schema 15 adds nullable builtins, persisted sync reason and signed pending urgency. [Capability revisions and durable status](/docs/guides/capabilities-and-status/) explains the schema opt-in, older-host fallbacks and scope limits.
+
+## Store-host updates
+
+Revision 17 adds `needsStoreUpdate`, nullable `BundleStatus.requiredBridge` and
+`minHost`, and fixed-destination `app.openStore()` (since 17). A signed manifest
+`minHost` can require a newer native host and is cached for offline blocking.
+Older schemas keep `rejected`; older runtimes cannot be forced. iOS uses the
+store-compiled numeric `store.iosAppId` and remains experimental and untested.
+See [Forcing an update](/docs/guides/forcing-an-update/) for setup, signed
+withdrawal, rollout limits and retained-data behavior.

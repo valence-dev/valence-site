@@ -397,3 +397,13 @@ Remote push is opt-in in schema 12: `push.token`, passive/explicit `push.permiss
 `share.image` (since 14) accepts exactly one of base64 `bytes` (128 KiB decoded) or active signed bundle `path` (5 MiB), plus optional `fileName` and `caption`, and returns `selected`, `dismissed` or `unavailable`. Guard with `has()` and add it through a store build. Selection does not prove delivery. [Image sharing and legacy custom methods](/docs/guides/image-sharing/).
 
 Schema 15 adds nullable builtins, persisted sync reason and signed pending urgency. [Capability revisions and durable status](/docs/guides/capabilities-and-status/) explains the schema opt-in, older-host fallbacks and scope limits.
+
+## Store-host updates
+
+Revision 17 adds `needsStoreUpdate`, nullable `BundleStatus.requiredBridge` and
+`minHost`, and fixed-destination `app.openStore()` (since 17). A signed manifest
+`minHost` can require a newer native host and is cached for offline blocking.
+Older schemas keep `rejected`; older runtimes cannot be forced. iOS uses the
+store-compiled numeric `store.iosAppId` and remains experimental and untested.
+See [Forcing an update](/docs/guides/forcing-an-update/) for setup, signed
+withdrawal, rollout limits and retained-data behavior.

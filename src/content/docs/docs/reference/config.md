@@ -176,3 +176,13 @@ On the device, update state is kept in `<appSupport>/valence/state.json`, outsid
 ## Local reminders
 
 Compiled configuration: notifications.enabled defaults to false; notifications.icon is a bundled lowercase drawable name, default ic_stat_valence. Run codegen and ship a store build to change either. [Setup and API details](/docs/guides/local-notifications/).
+
+## Store-host updates
+
+Revision 17 adds `needsStoreUpdate`, nullable `BundleStatus.requiredBridge` and
+`minHost`, and fixed-destination `app.openStore()` (since 17). A signed manifest
+`minHost` can require a newer native host and is cached for offline blocking.
+Older schemas keep `rejected`; older runtimes cannot be forced. iOS uses the
+store-compiled numeric `store.iosAppId` and remains experimental and untested.
+See [Forcing an update](/docs/guides/forcing-an-update/) for setup, signed
+withdrawal, rollout limits and retained-data behavior.
