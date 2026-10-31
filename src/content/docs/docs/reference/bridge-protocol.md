@@ -40,6 +40,8 @@ The set is closed. Add to it in the spec rather than inventing one per app — o
 | `E_CANCELLED` | The user backed out of native UI. |
 | `E_TOO_LARGE` | The message is over the cap below. |
 | `E_PENDING` | The call would have discarded local writes the server has not acknowledged. Only `auth.setToken` throws it, on an [account switch](/docs/guides/accounts/). Nothing changed. |
+| `E_OFFLINE` | The OS reports no network interface, so the call was never going to reach anything. Only [`http.request`](/docs/guides/your-backend/) throws it. Not reachability: a captive portal or a server that is down is `E_INTERNAL`. |
+| `E_TIMEOUT` | A host-side deadline passed — today only `http.request`'s 20 seconds. |
 | `E_INTERNAL` | An unexpected failure inside the host. |
 
 **`E_CANCELLED` is worth a note,** because it is the most common outcome of every picker, camera, share sheet and biometric prompt. Cancellation is not an error, not a denial and not a fault, and the built-in methods only dodge the question because none of them opens modal native UI. Throw it **only when the success type cannot express absence** — prefer a nullable return (`Media?`) where the type can say "nothing", and reserve the code for a non-nullable one.

@@ -330,11 +330,31 @@ still be served: **every** release you have plus the built-in bundle. `valence d
 ✓ oldest servable bundle  requires bridge 15 (OTA seq 1793380006); 3 local OTA manifests and the built-in
                           bundle; only releases on this machine are visible, and the published floor is
                           not subtracted because a device that never committed it keeps serving an older
-                          bundle. Retired: notify.daily — a retirement is safe only once no bundle at or
-                          above that line calls the method.
+                          bundle. No servable bundle's files reference notify.daily, so retiring it is
+                          safe here — a name a bundle assembles at runtime would not be found.
 ```
 
-It passes rather than warns, on purpose: a row that warns for ever is the problem this feature is fixing.
+**The row answers the question, not just the condition.** The floor alone does not decide a retirement —
+what decides it is whether a bundle at or above that line still *calls* the method — so `doctor` searches
+every servable bundle's files for the name. If one still references it you get a warning instead:
+
+```
+! oldest servable bundle  requires bridge 4 (OTA seq 1793303571); … notify.daily is still referenced by
+                          22 servable bundles, newest OTA seq 1793303605 (requires bridge 16): a device on
+                          one of them gets E_UNSUPPORTED. Retire it once those bundles are no longer
+                          servable.
+```
+
+That search has one trap and `doctor` handles it: `codegen` writes a `METHOD_SINCE` table —
+`"notify.daily": 1` — into **every** bundle it has ever built, call site or not, so a plain text search
+counts bundles that never called the method. The row discounts the declaration table first. What it
+cannot do is prove a negative: a method name your page assembles at runtime, or a file that will not
+decode as text, is unknown rather than clear, and the row says so instead of telling you it is safe.
+
+The passing form passes rather than warns, on purpose: a row that warns for ever is the problem this
+feature is fixing. The warning form is different — it names a hazard that ends when the hazard does, once
+those bundles are no longer servable.
+
 Two honest limits come with it. **The [floor](/docs/guides/releasing/) is not subtracted**, because a floor
 is a per-install high-water mark raised only when a device *commits* a bundle carrying it — a device whose
 last commit predates the raise keeps serving the older bundle, so subtracting it would report a safer
@@ -364,7 +384,7 @@ The wire format is in the [bridge protocol reference](/docs/reference/bridge-pro
 
 ## Existing APIs in 0.4
 
-[Your own backend](/docs/guides/your-backend/) documents `http.request` (since 4; version 3 provides batch reads and sync status), its generated `HttpResponse {status, headers, body}`, and the reference REST sync adapter. Regenerate and ship a store build for the new method and compiled `http.origins` origins; guard calls on older hosts with `has()`. The host attaches the R1 token, returns redirects without following them, caps UTF-8 bodies at 64 KiB and headers at 16 KiB, and applies a 20-second deadline. An authenticated 401 also emits `auth.expired` once per request. Native HTTP is online RPC; offline records still need SQLite and the sync protocol. Android is tested; iOS is experimental and untested.
+[Your own backend](/docs/guides/your-backend/) documents `http.request` (since 4; version 3 provides batch reads and sync status), its generated `HttpResponse {status, headers, body}`, and the reference REST sync adapter. Regenerate and ship a store build for the new method and compiled `http.origins` origins; guard calls on older hosts with `has()`. The host attaches the R1 token, returns redirects without following them, caps UTF-8 bodies at 64 KiB and headers at 16 KiB, and applies a 20-second deadline (`E_TIMEOUT`; `E_OFFLINE` when the OS reports no network interface, `E_INTERNAL` otherwise, and every size refusal names the observed size and the limit). An authenticated 401 also emits `auth.expired` once per request. There is no cookie jar, so a session-cookie API that needs a cookie-paired CSRF token is out of scope for this method. Native HTTP is online RPC; offline records still need SQLite and the sync protocol. Android is tested; iOS is experimental and untested.
 ## Batch reads, status and partial test handlers
 
 Schema 3 adds `data.getMany` (max 500 input keys) and network-free `sync.status`; guard them with `has()`. `SyncResult.pending` is optional for older hosts. Test doubles can use `class Fake with BridgeHandlersDefaults` and override just the methods under test; all others fail with `E_UNSUPPORTED`. Production handlers extend `ValenceBuiltins`, preserving runtime policy. [Examples and semantics](/docs/guides/offline-tooling/).

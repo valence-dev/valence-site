@@ -75,12 +75,36 @@ the user token; an API that reflects credentials in its response can disclose th
 | Redirect | Returned as 3xx, never followed, even to the same origin |
 | 401 with a host bearer token | Also emits `auth.expired` once per request; retains the token |
 | Text body | Strict UTF-8; JSON must be stringified by the caller |
-| Body above 64 KiB, headers above 16 KiB (each direction) | `E_TOO_LARGE` |
-| Network failure, invalid UTF-8, 20-second total deadline | `E_INTERNAL` with no credential or remote exception text |
+| Body above 64 KiB, headers above 16 KiB (each direction) | `E_TOO_LARGE`, naming the observed size and the limit |
+| 20-second total deadline | `E_TIMEOUT` |
+| Network failure while the device reports no network interface | `E_OFFLINE` |
+| Any other network failure, or invalid UTF-8 | `E_INTERNAL` with no credential or remote exception text |
+
+`E_OFFLINE` is the one failure worth a different UI: nothing was reachable, so the honest screen is
+silence rather than an apology. It is read from the same value `app.online` reports, at the moment the
+request failed, so you do not have to sample `app.state()` separately and hope the two agree. It is
+**not** reachability — a captive portal, a firewall or a server that is down is `E_INTERNAL`, because the
+host sees network interfaces and cannot tell those apart.
+
+**To read something larger than 64 KiB, send a `Range` header.** It is not on the forbidden list, and a
+`206` comes back as an ordinary response. There is no streaming form, so an API that only offers one
+large representation and does not support `Range` cannot be read with this method at all.
 
 Set-Cookie headers are omitted and no cookie jar is used. The usual 262144-byte encoded bridge cap
 still applies, including JSON escaping. This method is for bounded text RPC, not binary downloads
 or multipart uploads. It does not queue, retry, populate SQLite or work offline.
+
+### A session-cookie API is out of scope
+
+Because there is no cookie jar, **a cookie-paired CSRF token cannot be completed, so an endpoint that
+requires one is unreachable from a Valence page.** The host can send neither half of the pair: not the
+cookie, since a page that can set one could forge it for the origin trusted with your bearer token, and
+not the matching header, since getting that token means a prior GET whose `Set-Cookie` is also discarded.
+
+That is the default shape of a Django `POST` (`csrftoken` cookie plus `X-CSRFToken`) and of the Rails
+equivalent, so **check for it while you are choosing the API, not after you have shipped against it.**
+Neither `doctor` nor `codegen` can predict it, and no app-side code works around it. What does work: a
+bearer-token or header-key API, an endpoint marked `csrf_exempt`, or your own adapter in front.
 
 Use HTTPS in production. Explicit HTTP origins can send tokens in cleartext in
 **release builds too**. Android's loopback-only network security XML does not

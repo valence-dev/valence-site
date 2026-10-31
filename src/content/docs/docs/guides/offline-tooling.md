@@ -108,9 +108,12 @@ Both CLI entry points run the checks in contracts section 7. Every FAIL includes
 
 One row **passes with a number instead of warning**: `oldest servable bundle` reports the lowest
 `requires.bridge` among the bundles a device can still be served — every local release plus the built-in
-bundle — and names any [retired method](/docs/guides/bridge/#retiring-a-method-you-no-longer-call) beside
-it. That number is what says whether a retirement is safe, and it was arithmetic by hand across
-`baseline.json` and `dist-ota/manifests/` before. The published floor is **not** subtracted: a floor binds
+bundle. That number is what says whether a
+[retirement](/docs/guides/bridge/#retiring-a-method-you-no-longer-call) is safe, and it was arithmetic by
+hand across `baseline.json` and `dist-ota/manifests/` before. For each retired method the row also
+searches every servable bundle's files — discounting the `METHOD_SINCE` table codegen writes into all of
+them — and either reports that nothing references the name, saying what a text search cannot prove, or
+**WARNs** naming the newest bundle that still does, because a device on that bundle gets `E_UNSUPPORTED`. The published floor is **not** subtracted: a floor binds
 only a device that has already committed a bundle carrying it, so subtracting it would report a safer
 number than the field. The row WARNs when there is no readable local bundle, and when `baseline.json`
 records a release whose manifest is not in this checkout (`dist-ota/` is gitignored, so that is what a
@@ -137,7 +140,7 @@ Map app tests in `.valence/test-matrix.json`:
 }
 ```
 
-Stable IDs are `bridge`, `loopback`, `updater`, `store-sync`, `integration`; every ID gets a row. Paths are relative to the Flutter host and must name existing `test/` or `integration_test/` Dart test files. Package invariants belong to the package suite; app mappings point to app wiring and device evidence. A mapping is an evidence pointer, not proof that its assertions cover every contract clause.
+Stable IDs are `bridge`, `loopback`, `updater`, `store-sync`, `integration`; every ID gets a row. Paths are relative to the Flutter host and must name existing `test/` or `integration_test/` Dart test files. **Nothing prunes this file for you,** so a mapped test you delete is a FAIL that names the mapping and asks you to remove it — the usual reason it happens is a [retirement](/docs/guides/bridge/#retiring-a-method-you-no-longer-call) that made the test deletable in the first place. Package invariants belong to the package suite; app mappings point to app wiring and device evidence. A mapping is an evidence pointer, not proof that its assertions cover every contract clause.
 
 `--tests` executes mapped unit tests. Integration files stay WARN until a separate emulator/device run supplies evidence. Missing or unexecuted checks are WARN, executed failures are FAIL, and any FAIL exits nonzero. A passing doctor cannot establish store compliance or device behavior. Android is tested; iOS remains experimental and untested.
 
