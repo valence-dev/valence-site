@@ -1,3 +1,21 @@
+## Unreleased - native HTTP failures, retirement safety and what a forced update does not promise
+
+- **Your own backend** documents `E_TIMEOUT` and `E_OFFLINE`, why `E_OFFLINE` deserves a different UI,
+  and why a captive portal is not it; that every size refusal names the size and the limit; and that
+  `Range` is how a page reads more than 64 KiB. A new section says a session-cookie API needing a
+  cookie-paired CSRF token — the default Django and Rails `POST` shape — is out of scope for this method,
+  and what to use instead.
+- The bridge protocol reference lists both new codes.
+- **Bridge** and **Offline tooling** document the `oldest servable bundle` row answering whether a
+  servable bundle still *references* a retired method, including the declaration-table trap and what a
+  text search cannot prove, and that a deleted mapped test is named rather than reported as an errno.
+- **Forcing an update** states three things it did not: `--min-host` does not carry forward and the
+  release that drops it warns; a policy has no freshness bound, so a held or cached pointer keeps a
+  device on a withdrawn block; and the blocking screen's button is built from the Valence `appId` while
+  the Play listing is keyed on the Android `applicationId`, which `doctor`'s new `store listing` row
+  compares.
+- `llms.txt` carries all of the above.
+
 ## Unreleased - custom deep links survive migration
 
 ## Unreleased - store-host update policy
