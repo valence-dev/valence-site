@@ -208,6 +208,19 @@ PopScope(
 
 Two things worth knowing. `onNavigationRequest` never fires for `history.pushState`, so the navigation lock gives you no hint that the page has history at all — your web app needs real History API routes for there to be anything to go back to. And going back is safe against a reverted trial: every entry is a same-origin loopback path answered from the *currently served* manifest, so the URL survives and the bytes behind it are always whatever is live.
 
+## When the OS kills the WebView
+
+The page runs in its own, lower-priority process. Under memory pressure Android
+kills that one before yours — and because no released `webview_flutter_android`
+exposes `onRenderProcessGone`, the WebView then kills your app process too, so the
+user is back on the launcher. **Valence 0.4 cannot prevent this on Android;**
+closing it needs native code, and the honest version of that is in
+[startup diagnostics](/docs/guides/startup-diagnostics/). Where a platform does
+report the loss — iOS, which blanks rather than killing — the host reloads the same
+bundle at the route you were on, spends no trial strike on it, and your page sees
+an ordinary reload. Keep anything the user would miss in SQLite, which survives
+either outcome.
+
 ## The navigation lock
 
 - The main frame is locked to `http://127.0.0.1:<port>/`. Other URLs open externally through `url_launcher`.

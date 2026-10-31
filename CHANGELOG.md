@@ -1,3 +1,13 @@
+## Unreleased - what happens when the OS kills the WebView
+
+- **Startup diagnostics** gains "Recognise a WebView eviction": the exit-info and logcat captures for a
+  renderer killed under memory pressure, why the host process dies with it on Android, the two failures
+  it is mistaken for (an ANR, and an lmkd kill of the host itself), and what the host does on a platform
+  that reports the loss. It says plainly that 0.4 cannot prevent it on Android.
+- **The host** gains a short section pointing there, so an adopter reading about the WebView meets the
+  limitation rather than discovering it on a cheap phone.
+- `llms.txt` carries the same statement, including the `aw_browser_terminator` line that identifies it.
+
 ## Unreleased - native HTTP failures, retirement safety and what a forced update does not promise
 
 - **Your own backend** documents `E_TIMEOUT` and `E_OFFLINE`, why `E_OFFLINE` deserves a different UI,
