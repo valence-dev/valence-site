@@ -68,6 +68,60 @@ Use your actual app PID and package id. A logcat PID filter ends at process deat
 capture the next PID separately for a restarted app. Keep captures local and
 review existing app/native logs for private data before sharing them.
 
+## Recognise a WebView eviction
+
+One kind of death writes no host line at all, and the silence is the signature.
+The WebView runs its page in a separate, lower-priority process. Under memory
+pressure Android kills that one first, and because `webview_flutter_android`
+4.14.1 exposes no `onRenderProcessGone` callback, the WebView then kills your app
+process — within about 70 ms, with no Dart frame in between. There is no failed
+phase, no exception and no ANR to find, and the user lands back on the launcher.
+
+Read it out of exit-info rather than the log: a renderer exiting `LOW_MEMORY`,
+then the host exiting `SIGNALED` in the same second, from the background.
+
+```text
+process=com.google.android.webview:sandboxed_process0:…SandboxedProcessService0:0
+    reason=3 (LOW_MEMORY) … rss=208MB
+process=<your app>  reason=2 (SIGNALED) subreason=0 (UNKNOWN) status=9
+    importance=400 … rss=529MB
+```
+
+In logcat the same moment reads:
+
+```text
+lowmemorykiller: Kill '…SandboxedProcessService0:0' (19933) … min watermark is breached
+chromium: [ERROR:…/aw_browser_terminator.cc:124] Render process (19933) kill (OOM or
+          update) wasn't handed by all associated webviews, killing application.
+```
+
+That line is the whole diagnosis: nothing your app did caused it, and no host code
+ran. Distinguish it from the two neighbours it is mistaken for — an ANR names your
+app in `dumpsys activity anr` or `/data/anr`, and an lmkd kill of the *host* names
+your package in the `lowmemorykiller` line instead of the sandboxed process. A
+renderer `LOW_MEMORY` followed by a host `SIGNALED/9` is this and only this.
+
+**Valence 0.4 cannot prevent it on Android**, because the callback that would is
+not exposed by any released version of the plugin; closing it needs native code.
+
+It has one consequence worth planning for. Because no host code runs, the next
+launch cannot tell this apart from the app crashing on the bundle's own page —
+and that check is what makes OTA rollback work. So **an eviction while a release
+is on trial spends one of its two strikes**, and two of them retire a healthy
+release on that install. Nothing in 0.4 can distinguish the two cases; rolling
+out to 10% first is the practical answer, and the logs above are how you tell
+afterwards that memory, not your release, was the cause.
+
+Where a platform does report the loss — iOS, as a `webContentProcessTerminated`
+resource error, where the app is not killed — the host reloads the same bundle at
+the route you were on, counts no trial failure against it, and after three
+recoveries releases the WebView and clears the trial marker so the next launch
+does not count one either. Your page sees nothing but an ordinary reload.
+
+Keep durable state in SQLite (it survives either way) and treat a relaunch as
+expected on a device under pressure. Contracts section 3, "Renderer loss",
+carries the full statement.
+
 Preserve the database and account. A successful restart does not isolate the cause
 of an earlier stall, and absence of a wait line does not prove absence of a lock.
 Unit regression coverage is separate from Android device acceptance; iOS is

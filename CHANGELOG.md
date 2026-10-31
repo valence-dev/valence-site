@@ -1,3 +1,34 @@
+## Unreleased - what happens when the OS kills the WebView
+
+- **Startup diagnostics** gains "Recognise a WebView eviction": the exit-info and logcat captures for a
+  renderer killed under memory pressure, why the host process dies with it on Android, the two failures
+  it is mistaken for (an ANR, and an lmkd kill of the host itself), and what the host does on a platform
+  that reports the loss. It says plainly that 0.4 cannot prevent it on Android, and that an eviction
+  during a trial therefore spends one of that release's two strikes — so start rollouts at 10%.
+- **The host** gains a short section pointing there, so an adopter reading about the WebView meets the
+  limitation rather than discovering it on a cheap phone.
+- The home FAQ answers "What happens if the phone runs out of memory?" — the Android limit, where your
+  data stands, and that a page killed this way no longer counts against a release.
+- `llms.txt` carries the same statement, including the `aw_browser_terminator` line that identifies it.
+
+## Unreleased - native HTTP failures, retirement safety and what a forced update does not promise
+
+- **Your own backend** documents `E_TIMEOUT` and `E_OFFLINE`, why `E_OFFLINE` deserves a different UI,
+  and why a captive portal is not it; that every size refusal names the size and the limit; and that
+  `Range` is how a page reads more than 64 KiB. A new section says a session-cookie API needing a
+  cookie-paired CSRF token — the default Django and Rails `POST` shape — is out of scope for this method,
+  and what to use instead.
+- The bridge protocol reference lists both new codes.
+- **Bridge** and **Offline tooling** document the `oldest servable bundle` row answering whether a
+  servable bundle still *references* a retired method, including the declaration-table trap and what a
+  text search cannot prove, and that a deleted mapped test is named rather than reported as an errno.
+- **Forcing an update** states three things it did not: `--min-host` does not carry forward and the
+  release that drops it warns; a policy has no freshness bound, so a held or cached pointer keeps a
+  device on a withdrawn block; and the blocking screen's button is built from the Valence `appId` while
+  the Play listing is keyed on the Android `applicationId`, which `doctor`'s new `store listing` row
+  compares.
+- `llms.txt` carries all of the above.
+
 ## Unreleased - custom deep links survive migration
 
 ## Unreleased - store-host update policy
