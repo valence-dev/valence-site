@@ -69,8 +69,29 @@ signature, malformed metadata or an offline request cannot clear it. The host's
 Check again button discovers a signed withdrawal and recreates the web page.
 Upgrading the host to a sufficient bridge version also unblocks use.
 
+**`--min-host` does not carry forward, and `--floor` does.** That is deliberate — omitting it is how you
+withdraw a mistake, so it cannot also be what preserves one — but it means your next ordinary
+`bundle` with no flags unblocks everyone the previous release was holding at the store. For a
+security-motivated requirement that is the release lapsing by accident, so the build warns, names the
+number the last release signed, and tells you to pass `--min-host N` again to keep it.
+
+**A held pointer can keep a device on a block you have withdrawn.** The policy itself is signed, so
+nobody can author one for you, but the unsigned pointer still decides *which* signed release a device
+evaluates. A device that never receives the withdrawal — a cached CDN edge, a pointer that stops
+advancing, an OTA host under someone else's control — stays blocked, offline and across restarts, until
+it sees a higher signed manifest. There is no freshness bound on a policy in 0.4. So sign `--min-host`
+only when you are sure, and if you do withdraw one, check that the pointer really moved.
+
 This is an availability policy with consequences: do not require a store build
 that users cannot install yet. Staged rollout still controls discovery; an offline
 phone that has never received the policy cannot be forced, nor can an older runtime
 that ignores minHost. This is not a replacement for server-side authorization or
 store review. Data and the outbox are retained throughout.
+
+**Check the store listing id before you need it.** The Android destination is built from your Valence
+`appId`, while the Play listing is keyed on the Android `applicationId` in
+`<host>/android/app/build.gradle.kts`. Those are two independently editable values, and if they differ
+the only button on the blocking screen opens a listing that does not exist. `valence doctor` has a
+**`store listing`** row that compares them and warns. On iOS, set `store.iosAppId` or `app.openStore`
+answers `E_UNSUPPORTED` and the screen has no button at all. [Android is tested; iOS is experimental and
+untested.](/docs/getting-started/beta/)
