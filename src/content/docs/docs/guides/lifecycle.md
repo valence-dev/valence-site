@@ -196,6 +196,7 @@ event-driven status read sees the ready reason, offered sequence and timestamp t
 | `bad` | the offered seq is on this install's rejected list, for ever | nothing user-facing; it will never be offered again |
 | `offline` | the pointer, the manifest, the signature or a file could not be fetched | "could not check on the last attempt"; historical until another check completes |
 | `rejected` | the manifest or a file failed its checks | nothing user-facing — **alert yourself** |
+| `needsStoreUpdate` | verified offer needs a newer store host (revision 17) | "update the app from the store"; [setup and mandatory policies](/docs/guides/forcing-an-update/) |
 | `toobig` | over the bundle size cap, or the data pull hit its cap | "update too large on this connection" |
 | `waitingForData` | the release is downloaded but its `requires.data` pairs are not synced yet | "preparing an update" |
 | `busy` | another sync held the lease; the next check retries | nothing; it is transient |
@@ -204,7 +205,8 @@ event-driven status read sees the ready reason, offered sequence and timestamp t
 Two of these deserve a second look.
 
 **`rejected` is the one to wire into your own telemetry.** It means a published release is unservable —
-a wrong signing key, a tampered file, a manifest for a different `appId` — and *no* device will take it.
+a wrong signing key, a tampered file, a manifest for a different `appId` — and the device refuses it. Legacy status shapes without `requiredBridge` also use
+`rejected` for host incompatibility; revision 17 distinguishes that case.
 It is the only reason in the set that describes a broken release rather than a working system, and
 before `bundle.status` the only way to see it was to read a phone's log.
 

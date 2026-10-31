@@ -154,12 +154,13 @@ Every stop in the algorithm above is a decision the page cannot otherwise see: `
 | `bad` | step 1 — the offered seq is on this install's `bad` list |
 | `offline` | a fetch failed: the pointer, the manifest, the signature or a file; describes the attempt at `checkedAt` until another check completes |
 | `rejected` | step 4 or check 7 — the manifest or a file's bytes failed verification |
+| `needsStoreUpdate` | authenticated check-5 host incompatibility; revision-17 status includes requiredBridge |
 | `toobig` | step 5, or step 7's data cap |
 | `waitingForData` | step 7 — the `requires.data` pairs are not synced yet |
 | `busy` | step 7 could not take the sync lease within its bounded wait |
 | `ready` | step 8 — a `pending` is waiting for `bundle.applyUpdate` |
 
-It reads state the host already keeps and never starts a request, so a page may poll it. `rejected` is the value to alert on in your own telemetry: it means a published release is unservable on every device, not just this one. `waitingForData` is the one to show a user, because it is a healthy state that can last for days on an offline device.
+It reads state the host already keeps and never starts a request, so a page may poll it. `rejected` is the value to alert on in your own telemetry: it means verification failed. Legacy status declarations without requiredBridge also use it for host incompatibility. `waitingForData` is the one to show a user, because it is a healthy state that can last for days on an offline device.
 
 ## Rollback
 
