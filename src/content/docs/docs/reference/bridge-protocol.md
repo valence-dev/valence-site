@@ -150,3 +150,13 @@ Host-to-page push events are capped at 256 KiB including script escaping. Succes
 Schema 14 adds `share.image({bytes?: string, path?: string, fileName?: string, caption?: string}): string`. Exactly one source is required. Inline data is canonical padded base64 up to 128 KiB decoded; active-manifest PNG/JPEG files are capped at 5 MiB and rehashed before sharing a copy. The envelope remains capped at 256 KiB. Captions are capped at 4096 UTF-8 bytes; names must be plain leaves with a matching PNG/JPEG extension. Unsafe/off-bundle paths and concurrent calls are denied. Returns `selected`, `dismissed`, or `unavailable`, never a delivery receipt. Pre-14 custom declarations retain their handlers. [Full contract and error cases](/docs/guides/image-sharing/). iOS is experimental and untested.
 
 Schema 15 adds nullable builtins, persisted sync reason and signed pending urgency. [Capability revisions and durable status](/docs/guides/capabilities-and-status/) explains the schema opt-in, older-host fallbacks and scope limits.
+
+## Store-host updates
+
+Revision 17 adds `needsStoreUpdate`, nullable `BundleStatus.requiredBridge` and
+`minHost`, and fixed-destination `app.openStore()` (since 17). A signed manifest
+`minHost` can require a newer native host and is cached for offline blocking.
+Older schemas keep `rejected`; older runtimes cannot be forced. iOS uses the
+store-compiled numeric `store.iosAppId` and remains experimental and untested.
+See [Forcing an update](/docs/guides/forcing-an-update/) for setup, signed
+withdrawal, rollout limits and retained-data behavior.

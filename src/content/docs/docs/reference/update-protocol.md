@@ -172,3 +172,13 @@ Exclude all of `<appSupport>/valence/` from device backups, so a restore starts 
 Concurrent update checks share one in-flight check. Step 7 reads completion evidence under the sync lease and holds that lease through durable pending publication. It waits up to five seconds for a competing ordinary sync, then defers without a trial failure. Required pairs remain incomplete after a partial page/chunk pull, including HTTP errors and byte-budget stops.
 
 GC keeps in-flight publication manifests as well as hashes. If publication changes while a kept-set signature or asset verification awaits, GC rebuilds its snapshot before deleting files or manifests. It also validates that snapshot under the data lease before deleting read-only pairs. A newly pending bundle therefore retains both its code and its required data.
+
+## Store-host updates
+
+Revision 17 adds `needsStoreUpdate`, nullable `BundleStatus.requiredBridge` and
+`minHost`, and fixed-destination `app.openStore()` (since 17). A signed manifest
+`minHost` can require a newer native host and is cached for offline blocking.
+Older schemas keep `rejected`; older runtimes cannot be forced. iOS uses the
+store-compiled numeric `store.iosAppId` and remains experimental and untested.
+See [Forcing an update](/docs/guides/forcing-an-update/) for setup, signed
+withdrawal, rollout limits and retained-data behavior.
