@@ -5,9 +5,11 @@ sidebar:
   order: 6
 ---
 
-An existing REST API gives you two choices. For an online action, `http.request` calls it from the
-native host without the WebView's CORS restrictions. For records that must work offline, keep using
-SQLite and sync through an adapter that translates your API into Valence's protocol.
+For an online action, `http.request` calls your existing API from the native host
+without the WebView's CORS restrictions. To keep selected responses offline,
+revision-18 [REST caching](/docs/guides/rest-cache/) adds disposable SQLite overlays
+behind compiled bucket grants. For server-managed offline datasets and queued user
+edits, use an adapter that translates your API into Valence's sync protocol.
 
 ## Call an API from the host
 

@@ -77,6 +77,7 @@ store compatibility rules.
 | `ota.base` | no | The static host that serves signed bundles. **`codegen` compiles it into `config.g.dart` and therefore into the binary, so changing it needs a store release** — pick a hostname you will control long-term and put it in front of whatever storage you actually use, the same way you would treat the app id. |
 | `sync.base` | no | The sync API base URL. Its origin is added to the CSP. |
 | `data` | no | Read-only buckets and their schema numbers (integers of at least 1). |
+| `cache` | no | Unique names from `data` granted disposable REST overlays through revision-18 `data.cache`, compiled as `cacheBuckets`. Empty denies all cache writes. Removing a grant clears retained overlays at native open, preserving server rows. [REST cache lifetimes](/docs/guides/rest-cache/). |
 | `writable` | no | Buckets the user can write. They always use schema 1. A bucket cannot also be in `data`. |
 
 `http.origins` grants token trust in release builds too. Use HTTPS for remote APIs;

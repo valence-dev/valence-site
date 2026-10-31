@@ -427,3 +427,7 @@ Older schemas keep `rejected`; older runtimes cannot be forced. iOS uses the
 store-compiled numeric `store.iosAppId` and remains experimental and untested.
 See [Forcing an update](/docs/guides/forcing-an-update/) for setup, signed
 withdrawal, rollout limits and retained-data behavior.
+
+Revision 18 adds `data.cache({bucket, key, value}) -> void` for disposable REST
+responses, behind a compiled bucket grant. List/batch cache rows use `usn: -2`;
+`-1` keeps its pending-write meaning. [REST cache contract](/docs/guides/rest-cache/).

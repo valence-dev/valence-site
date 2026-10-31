@@ -202,3 +202,7 @@ handed over — a Firebase ID token, say. Most apps should not need it.
 ## Call your API natively
 
 [`http.request`](/docs/guides/your-backend/) uses this same token on every request to an exact origin compiled from `http.origins`. A token-bearing 401 emits `auth.expired` once per HTTP request, independently of sync's once-per-run event. Redirects are never followed. Every allowed API is trusted with the token: do not allow third-party origins or an endpoint that reflects credentials.
+
+Recorded account changes also clear every REST cache overlay, including values
+in read-only buckets. Refresh and first account adoption retain them. Discard
+in-flight API responses on an account change. [Cache lifetimes](/docs/guides/rest-cache/).

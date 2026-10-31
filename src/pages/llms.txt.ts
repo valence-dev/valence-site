@@ -12,6 +12,7 @@ export const GET: APIRoute = async () => {
       .map((d) => `- [${d.data.title}](${SITE_URL}/${d.id.replace(/\/index$/, '')}/): ${d.data.description ?? ''}`);
 
   const body = [
+    'Revision 18 data.cache stores disposable REST response overlays in compiled cache-enabled read-only buckets. usn -2 means local-only, not pending (-1). Pulls replace matching cache values; recorded account changes clear all cache. No cursor, outbox, freshness or OTA readiness is created. See /docs/guides/rest-cache/.',
     `# ${SITE_NAME}`,
     '',
     'Both doctor entry points check schema/generated bridge agreement, recorded store baselines, verified local OTA bridge requirements, database file names, PEM signing keys in Git and browser/native connection origins. Failures include a fix and exit nonzero. Database adoption requires device evidence; key scanning excludes ignored files and history. See the mechanical doctor section of Offline tooling.',
