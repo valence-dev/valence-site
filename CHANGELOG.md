@@ -3,7 +3,8 @@
 - **Startup diagnostics** gains "Recognise a WebView eviction": the exit-info and logcat captures for a
   renderer killed under memory pressure, why the host process dies with it on Android, the two failures
   it is mistaken for (an ANR, and an lmkd kill of the host itself), and what the host does on a platform
-  that reports the loss. It says plainly that 0.4 cannot prevent it on Android.
+  that reports the loss. It says plainly that 0.4 cannot prevent it on Android, and that an eviction
+  during a trial therefore spends one of that release's two strikes — so start rollouts at 10%.
 - **The host** gains a short section pointing there, so an adopter reading about the WebView meets the
   limitation rather than discovering it on a cheap phone.
 - The home FAQ answers "What happens if the phone runs out of memory?" — the Android limit, where your

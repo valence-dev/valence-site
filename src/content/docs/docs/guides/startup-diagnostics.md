@@ -103,12 +103,24 @@ renderer `LOW_MEMORY` followed by a host `SIGNALED/9` is this and only this.
 
 **Valence 0.4 cannot prevent it on Android**, because the callback that would is
 not exposed by any released version of the plugin; closing it needs native code.
+
+It has one consequence worth planning for. Because no host code runs, the next
+launch cannot tell this apart from the app crashing on the bundle's own page —
+and that check is what makes OTA rollback work. So **an eviction while a release
+is on trial spends one of its two strikes**, and two of them retire a healthy
+release on that install. Nothing in 0.4 can distinguish the two cases; rolling
+out to 10% first is the practical answer, and the logs above are how you tell
+afterwards that memory, not your release, was the cause.
+
 Where a platform does report the loss — iOS, as a `webContentProcessTerminated`
 resource error, where the app is not killed — the host reloads the same bundle at
-the route you were on, counts no trial failure against it, gives up after three
-recoveries, and your page sees nothing but an ordinary reload. Keep durable state
-in SQLite (it survives either way) and treat a relaunch as expected on a device
-under pressure. Contracts section 3, "Renderer loss", carries the full statement.
+the route you were on, counts no trial failure against it, and after three
+recoveries releases the WebView and clears the trial marker so the next launch
+does not count one either. Your page sees nothing but an ordinary reload.
+
+Keep durable state in SQLite (it survives either way) and treat a relaunch as
+expected on a device under pressure. Contracts section 3, "Renderer loss",
+carries the full statement.
 
 Preserve the database and account. A successful restart does not isolate the cause
 of an earlier stall, and absence of a wait line does not prove absence of a lock.

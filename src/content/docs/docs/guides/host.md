@@ -214,7 +214,8 @@ The page runs in its own, lower-priority process. Under memory pressure Android
 kills that one before yours — and because no released `webview_flutter_android`
 exposes `onRenderProcessGone`, the WebView then kills your app process too, so the
 user is back on the launcher. **Valence 0.4 cannot prevent this on Android;**
-closing it needs native code, and the honest version of that is in
+closing it needs native code, and the honest version of that — including why an
+eviction during a trial costs that release one of its two strikes — is in
 [startup diagnostics](/docs/guides/startup-diagnostics/). Where a platform does
 report the loss — iOS, which blanks rather than killing — the host reloads the same
 bundle at the route you were on, spends no trial strike on it, and your page sees
