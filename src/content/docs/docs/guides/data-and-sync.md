@@ -19,6 +19,8 @@ CREATE TABLE bucket (name TEXT NOT NULL, schema INTEGER NOT NULL, max_usn INTEGE
 CREATE TABLE outbox (ordinal INTEGER PRIMARY KEY AUTOINCREMENT, id TEXT NOT NULL UNIQUE, bucket TEXT NOT NULL, key TEXT NOT NULL, value TEXT,
                      deleted INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL);
 CREATE TABLE prefs (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+CREATE TABLE cache (bucket TEXT NOT NULL, schema INTEGER NOT NULL, key TEXT NOT NULL, value TEXT NOT NULL,
+                    PRIMARY KEY (bucket, schema, key)) WITHOUT ROWID;
 ```
 
 The database uses WAL mode with a 5-second busy timeout, and migrations are append-only. Two things about opening it that cost every one of our beta testers a device cycle:
@@ -39,7 +41,7 @@ There are two kinds of bucket:
 
 | Kind | In config | Schema | Written by |
 |---|---|---|---|
-| **Read-only** | Listed in `data` with a schema number | May change, per version | The server |
+| **Read-only** | Listed in `data` with a schema number | May change, per version | Server history; optional compiled `cache` grant permits disposable page overlays |
 | **Writable** | Listed in `writable` | Always `1`, never changes | The user, then pushed to the server |
 
 A bucket cannot be both. `valence` refuses a config that lists a bucket in `data` and `writable`.
@@ -299,3 +301,11 @@ Remote push is opt-in in schema 12: `push.token`, passive/explicit `push.permiss
 Schema 15 adds nullable builtins, persisted sync reason and signed pending urgency. [Capability revisions and durable status](/docs/guides/capabilities-and-status/) explains the schema opt-in, older-host fallbacks and scope limits.
 
 A failed HTTP or protocol response reports `reason: "failed"`; a 401 means `unauthorized` only when that request carried a bearer token. [Sync outcomes](/docs/guides/sync-outcomes/) covers partial changes, retries and freshness.
+
+## Keep selected REST responses offline
+
+For APIs that do not speak the sync protocol, revision-18 `data.cache` stores
+selected JSON values in a separate local overlay. A store-compiled `cache`
+bucket grant is required. Reads merge it with server rows; pulls replace it.
+It never creates an outbox operation, advances sync freshness or proves OTA data
+readiness. [Setup and lifetimes](/docs/guides/rest-cache/).

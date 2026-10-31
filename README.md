@@ -129,3 +129,6 @@ Schema 16 adds `notify.pendingIds()` for cancellation by difference even when fu
 
 [Forcing an update](src/content/docs/docs/guides/forcing-an-update.md) covers revision-17
 store prompts, signed minHost, offline native blocking and signed withdrawal.
+
+[REST caching](src/content/docs/docs/guides/rest-cache.md) covers revision-18
+`data.cache`, compiled bucket grants and disposable offline REST overlays.
