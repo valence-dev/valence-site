@@ -41,6 +41,11 @@ These are the decisions the tests exercise:
 - A ready trial commits. A foreground timeout counts one failure and reloads current without spending
   the next UI start's retry. Time in the background counts nothing; late/current ready calls cannot
   commit a trial.
+- A dead WebView content process reloads the same bundle at the same route and spends no trial strike;
+  one that keeps dying stops after three recoveries, releases the WebView and clears the trial marker
+  on disk so the next launch spends none either. A resume that reclaims the same port reloads the page
+  when none is loaded. Android's half of this has no behaviour test — the process is killed with no
+  Dart frame in between — only a tripwire that fails if the plugin ever exposes the callback.
 - Disposal cancels timers, connectivity and lifecycle triggers, closes the socket and keeps SQLite
   usable.
 
