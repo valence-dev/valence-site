@@ -6,6 +6,8 @@
   that reports the loss. It says plainly that 0.4 cannot prevent it on Android.
 - **The host** gains a short section pointing there, so an adopter reading about the WebView meets the
   limitation rather than discovering it on a cheap phone.
+- The home FAQ answers "What happens if the phone runs out of memory?" — the Android limit, where your
+  data stands, and that a page killed this way no longer counts against a release.
 - `llms.txt` carries the same statement, including the `aw_browser_terminator` line that identifies it.
 
 ## Unreleased - native HTTP failures, retirement safety and what a forced update does not promise
