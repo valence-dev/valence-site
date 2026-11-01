@@ -95,11 +95,13 @@ chromium: [ERROR:…/aw_browser_terminator.cc:124] Render process (19933) kill (
           update) wasn't handed by all associated webviews, killing application.
 ```
 
-That line is the whole diagnosis: nothing your app did caused it, and no host code
-ran. Distinguish it from the two neighbours it is mistaken for — an ANR names your
-app in `dumpsys activity anr` or `/data/anr`, and an lmkd kill of the *host* names
-your package in the `lowmemorykiller` line instead of the sandboxed process. A
-renderer `LOW_MEMORY` followed by a host `SIGNALED/9` is this and only this.
+The Chromium termination line establishes the unhandled-renderer-loss path for
+that process. Exit-info alone does not establish the cause: correlate timestamps
+and PIDs with full logcat. A direct lmkd kill of the *host* names your package in
+the `lowmemorykiller` line; handling a renderer callback cannot prevent that kill.
+An ANR names the affected package in `dumpsys activity anr` or `/data/anr`.
+Neither this signature nor a successful relaunch establishes a Valence memory
+leak or rules out memory use by the app.
 
 **Valence 0.4 cannot prevent it on Android**, because the callback that would is
 not exposed by any released version of the plugin; closing it needs native code.
@@ -115,12 +117,30 @@ afterwards that memory, not your release, was the cause.
 Where a platform does report the loss — iOS, as a `webContentProcessTerminated`
 resource error, where the app is not killed — the host reloads the same bundle at
 the route you were on, counts no trial failure against it, and after three
-recoveries releases the WebView and clears the trial marker so the next launch
-does not count one either. Your page sees nothing but an ordinary reload.
+recoveries releases the WebView and clears `serving` in `state.json`. It retains
+`trial` and its existing failure count, so the next launch retries that trial
+without charging a strike for this reported renderer loss. Within the recovery
+limit your page sees an ordinary reload; at the cap the host shows its error view.
+iOS remains experimental and untested on hardware.
 
 Keep durable state in SQLite (it survives either way) and treat a relaunch as
 expected on a device under pressure. Contracts section 3, "Renderer loss",
 carries the full statement.
+
+## Distinguish a camera or picker failure
+
+If capture stops responding, preserve full logcat, exit-info and the ANR record
+before recovery. Record which package owns the foreground activity and which
+package the ANR names. An ANR in `com.android.camera2` is an external camera
+failure; it does not establish an ANR in the Valence host or a renderer eviction.
+App-c iteration 37 recorded this distinction after a successful Settings return.
+
+Exclude the failed capture from acceptance. After preserving the evidence, retry
+the external activity and verify that the returned image actually decodes. A
+successful retry is a separate result; it does not identify or repair the earlier
+failure. Preserve the host's database and account, and record any process stop or
+data reset explicitly. Custom media handlers remain responsible for their own
+cancellation and error results; these diagnostics add no automatic recovery.
 
 Preserve the database and account. A successful restart does not isolate the cause
 of an earlier stall, and absence of a wait line does not prove absence of a lock.
