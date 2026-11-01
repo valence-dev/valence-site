@@ -113,9 +113,12 @@ bundle. That number is what says whether a
 hand across `baseline.json` and `dist-ota/manifests/` before. For each retired method the row also
 searches every servable bundle's files — discounting the `METHOD_SINCE` table codegen writes into all of
 them — and either reports that nothing references the name, saying what a text search cannot prove, or
-**WARNs** naming the newest bundle that still does, because a device on that bundle gets `E_UNSUPPORTED`. The published floor is **not** subtracted: a floor binds
-only a device that has already committed a bundle carrying it, so subtracting it would report a safer
-number than the field. The row WARNs when there is no readable local bundle, and when `baseline.json`
+**WARNs** naming the newest bundle that still does, because a device on that bundle gets `E_UNSUPPORTED`. The published floor is **not** subtracted from the
+`requires.bridge` number: a floor binds only a device that has already committed a bundle carrying it, so
+subtracting it would report a safer number than the field. It does split the *reference* count, which is
+what makes the warning clearable at all — warning with no floor published, warning with a count while any
+referencing bundle is at or above it, and passing with the never-committed-the-floor residue stated once
+every referencing bundle is below it. The row WARNs when there is no readable local bundle, and when `baseline.json`
 records a release whose manifest is not in this checkout (`dist-ota/` is gitignored, so that is what a
 fresh clone or a CI release pipeline looks like). Like every row here it FAILs on an unreadable config or
 schema.

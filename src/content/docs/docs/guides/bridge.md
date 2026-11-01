@@ -340,9 +340,10 @@ every servable bundle's files for the name. If one still references it you get a
 
 ```
 ! oldest servable bundle  requires bridge 4 (OTA seq 1793303571); … notify.daily is still referenced by
-                          22 servable bundles, newest OTA seq 1793303605 (requires bridge 16): a device on
-                          one of them gets E_UNSUPPORTED. Retire it once those bundles are no longer
-                          servable.
+                          22 servable bundles, newest OTA seq 1793303605 (requires bridge 16), of which 3
+                          are at or above the published floor 1793300000: a device on one of those gets
+                          E_UNSUPPORTED whatever it has committed. Publish a floor above 1793303605 to
+                          bring this to zero.
 ```
 
 That search has one trap and `doctor` handles it: `codegen` writes a `METHOD_SINCE` table —
@@ -351,9 +352,24 @@ counts bundles that never called the method. The row discounts the declaration t
 cannot do is prove a negative: a method name your page assembles at runtime, or a file that will not
 decode as text, is unknown rather than clear, and the row says so instead of telling you it is safe.
 
-The passing form passes rather than warns, on purpose: a row that warns for ever is the problem this
-feature is fixing. The warning form is different — it names a hazard that ends when the hazard does, once
-those bundles are no longer servable.
+**The warning is measured against the floor, so it can be cleared.** This is the half that was missing,
+and it mattered: the first version stated the hazard and then refused to use the one lever that ends it,
+so an app that retired a method and kept its release history carried the warning for ever. Publishing a
+floor above every referencing bundle — the only supported way to make an old bundle unservable — moved
+nothing, and the only thing that silenced the row was deleting release manifests out of ,
+which trades a warning for your local record of what you signed.
+
+Now the references are split by the floor:
+
+- **No floor published:** warning. Every install can be on any of those bundles, and the row names the
+  seq to publish a floor above.
+- **Some at or above the floor:** warning, with the count. Those break on every device, so this is the
+  part you can act on, and the row names the seq that brings the count to zero.
+- **All below the floor:** it passes, and says what is left: the only install still affected is one that
+  has never committed that floor, so it is still serving an older bundle — which nothing in your
+  checkout can see. 
+A row that warns for ever is the problem this feature is fixing, so the warning has to be one you can
+end.
 
 Two honest limits come with it. **The [floor](/docs/guides/releasing/) is not subtracted**, because a floor
 is a per-install high-water mark raised only when a device *commits* a bundle carrying it — a device whose
