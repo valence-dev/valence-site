@@ -29,7 +29,13 @@ automatically. Existing generated hosts need codegen and a new store build for t
 Do not change the shipped event, its `since`, or the baseline to adopt native scheduling.
 
 An event qualifies for automatic emission at `since: 11` or above with `id` declared
-`int` — what the native scheduler actually produces. Anything else stays yours, and
+`int` — what the native scheduler actually produces — **and with every response field you
+declare typed to hold what the response fills**: `payload` is a `string` or `string?`, and
+`action` is `string?` on `notify.tapped`, because that is the event the runtime chooses
+*because* the action is null. (`notify.action` takes either width, since its action is
+never null.) A `payload: int` or an `action: bool` used to qualify on the strength of the
+`id` check alone, and the runtime then sent a string through a field your generated types
+call a number. Anything else stays yours, and
 codegen **warns rather than refusing**, naming `notificationEventAdapter`: your shipped
 event cannot be changed (that is the additive-only rule), so a refusal would leave you
 nothing but a rebaseline. Read those warnings — without an adapter the tap is not

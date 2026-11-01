@@ -76,6 +76,18 @@ an OTA requiring a new schema still needs the normal sync readiness protocol.
 
 A new data schema starts with no cached values. Old-schema values remain for
 rollback until ordinary post-commit garbage collection removes that pair.
+
+**A bundle that fails its trial takes every cached value with it.** The host drops
+the whole cache on each of the two strikes, because one strike already puts the last
+good bundle back on screen. The reason is that a cache key is not versioned by
+anything a rollback moves: `requires.data` is the *bucket* schema, and a release
+that changes the shape of a REST payload it caches normally leaves that alone — so
+the same bucket, schema and key would hand the reverted bundle the failed one's
+shape, through a read that prefers the cached value over the server row. Your
+server rows, cursors and queued writes are untouched; the cache costs a refetch,
+which is what makes it disposable. The schema-bump sentence above is the other
+case: there the old schema's values are still the right shape for the bundle being
+reverted to.
 Recorded account switch/sign-out clears **all** cached values alongside writable
 rows, and emits `sync.changed` for cache-enabled buckets. A refused `E_PENDING`
 switch leaves them intact; refresh and first account adoption preserve them.
