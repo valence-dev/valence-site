@@ -1,5 +1,9 @@
 ## Unreleased - the cookie jar, for a CSRF-protected API
 
+## Unreleased: explicit update checks
+
+Document schema-19 bundle.check and bundle.checked, including incompatible offers, coalescing, native policy enforcement and the host rebuild required to opt in. Existing updateReady subscriptions keep their pending-only meaning.
+
 - **Your own backend** replaces "A session-cookie API is out of scope" with the opt-in that closes it:
   the `http.cookieJar` config, the four refusals `codegen` makes and why each one is a refusal rather
   than a warning, the new `cookie jar` `doctor` row, how the jar treats `Domain`, `Path`, `Max-Age` and
