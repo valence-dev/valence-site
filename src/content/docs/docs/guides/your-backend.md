@@ -144,17 +144,22 @@ that looks like it works and does not:
 on?" is answerable without reading generated Dart.
 
 **What the jar does with a cookie.** It is host-only: a `Domain` that is not exactly your host is
-dropped, so a cookie can never reach a sibling subdomain. `Path` is matched as a browser matches it.
-`Max-Age` wins over `Expires`, and a `Max-Age` of zero deletes. A cookie with **no** expiry is a session
+dropped, so a cookie can never reach a sibling subdomain. `Path` is matched the way a browser matches it, for the mirrored header as well as for `Cookie` — but the
+jar holds **one cookie per name**, not one per name and path, so a second `Set-Cookie` for the same name
+replaces the first whatever its `Path`. `Max-Age` wins over `Expires`, and a `Max-Age` of zero deletes.
+A `Secure` cookie is dropped rather than downgraded when the jar origin is the cleartext loopback one. A cookie with **no** expiry is a session
 cookie and lives in memory only — a restart is a new session, so it is gone. One with an expiry is kept
 in the same Keystore/Keychain storage as your bearer token, where nothing can read it back. The jar
 holds at most 16 cookies, 4096 bytes each, 8 KiB in total; a cookie over a cap is dropped and logged,
 and the request still succeeds, because a server's `Set-Cookie` is not your page's mistake.
 
-**When it is cleared.** Every path that clears the bearer token clears the jar in the same step:
+**When it is cleared.** Signing the user out clears the jar in the same step:
 `auth.setToken(null)` — including the sign-out of an app that never passed an `account` and therefore
 clears no rows — and an [account switch](/docs/guides/accounts/). A token *refresh* for the same account
-clears nothing, exactly as it moves no row. It **survives an OTA update**, deliberately: the jar's origin
+clears nothing, exactly as it moves no row, and neither does `auth.setToken({token: &#39;&#39;})`, which is not a
+sign-out. The clear runs **before** the token is written, so a device whose Keystore cannot delete the jar
+fails the sign-out with the user still signed in, rather than leaving their session cookie behind for
+whoever signs in next. It **survives an OTA update**, deliberately: the jar's origin
 is compiled into the native build, no manifest can change it, and signing a user out of their session
 for a UI update would cost something and protect nothing. If you drop `cookieJar` from a later store
 build, or point it somewhere else, the old origin's cookies are revoked on the next launch.
