@@ -32,7 +32,10 @@ When it is a **different** id — or when you sign out — the host does three t
    token, not the recorded id, not a row.
 2. **It clears every writable bucket:** its rows, its `max_usn` cursor, the whole outbox and the
    host's own freshness record, in one transaction. Read-only buckets are untouched — they are the same
-   public rows for everybody, and they are what your app shows while nobody is signed in.
+   public rows for everybody, and they are what your app shows while nobody is signed in. Disposable
+   [REST cache](/docs/guides/rest-cache/) overlays and the optional
+   [cookie jar](/docs/guides/your-backend/#a-session-cookie-api-needs-the-cookie-jar-and-it-is-off-by-default)
+   go too: both can hold something that belongs to the account that just left.
 3. **Then it stores the new token,** still holding the sync lease it took for the clear. That matters
    as much as the clear does: a sync starting in the gap would pull the previous account's rows straight
    back, under the previous account's token, because the host builds the header when it makes the
@@ -97,7 +100,10 @@ There is nothing to delete, but rows queued under the config that admitted them 
 
 **It does that only for an app that has recorded an account.** If you have never passed `account`, sign-out
 keeps the 0.3 behaviour exactly — the token goes, the rows stay — so upgrading your host does not hand
-any app a data wipe it did not ask for. The first call that names an id when none is recorded **adopts**
+any app a data wipe it did not ask for. One exception, and it is not a row: the
+[cookie jar](/docs/guides/your-backend/#a-session-cookie-api-needs-the-cookie-jar-and-it-is-off-by-default)
+is cleared by **every** sign-out, recorded account or not. Those cookies are credentials of the user who
+just left, and no app signs a user out meaning to keep their session. The first call that names an id when none is recorded **adopts**
 it and clears nothing, which is what makes the upgrade safe: your current user is signed in on the
 device right now, and wiping there would destroy the data of the person holding the phone.
 
