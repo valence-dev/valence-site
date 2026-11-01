@@ -1,3 +1,15 @@
+## Unreleased - the cookie jar, for a CSRF-protected API
+
+- **Your own backend** replaces "A session-cookie API is out of scope" with the opt-in that closes it:
+  the `http.cookieJar` config, the four refusals `codegen` makes and why each one is a refusal rather
+  than a warning, the new `cookie jar` `doctor` row, how the jar treats `Domain`, `Path`, `Max-Age` and
+  a session cookie, when it is cleared, why it survives an OTA update, and the one honest sentence about
+  what it does and does not grant the page. The header deny-list now notes the mirrored CSRF header.
+- **Accounts** lists the jar among what a switch clears, and says that a sign-out clears it even for an
+  app that never recorded an account and therefore clears no rows.
+- The native-HTTP paragraph in **Bridge**, **Spec**, **Beta**, **Migrating from 0.3** and `llms.txt` no
+  longer says there is no cookie jar.
+
 ## Unreleased - what happens when the OS kills the WebView
 
 - **Startup diagnostics** gains "Recognise a WebView eviction": the exit-info and logcat captures for a

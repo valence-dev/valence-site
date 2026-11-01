@@ -61,7 +61,9 @@ if (has('http.request')) {
 
 The host reads the token stored by `auth.setToken` for each request and sets `Authorization: Bearer`
 itself. A Dart `ValenceConfig.authToken` callback takes precedence, just as it does for sync.
-The page cannot supply Authorization, cookies, Origin, Host, transport headers, Proxy-* or Sec-*.
+The page cannot supply Authorization, cookies, Origin, Host, transport headers, Proxy-* or Sec-* —
+nor, when a [cookie jar](#a-session-cookie-api-needs-the-cookie-jar-and-it-is-off-by-default) is
+configured, the CSRF header it mirrors.
 Do not put a shared server secret in a web bundle or APK: native HTTP does not make that secret safe.
 Use user tokens and keep service credentials on your server. Every allowed origin is trusted with
 the user token; an API that reflects credentials in its response can disclose them to the page.
@@ -92,21 +94,74 @@ host sees network interfaces and cannot tell those apart.
 `206` comes back as an ordinary response. There is no streaming form, so an API that only offers one
 large representation and does not support `Range` cannot be read with this method at all.
 
-Set-Cookie headers are omitted and no cookie jar is used. The usual 262144-byte encoded bridge cap
-still applies, including JSON escaping. This method is for bounded text RPC, not binary downloads
-or multipart uploads. It does not queue, retry, populate SQLite or work offline.
+Set-Cookie headers are omitted from what your page receives, always. The usual 262144-byte encoded
+bridge cap still applies, including JSON escaping. This method is for bounded text RPC, not binary
+downloads or multipart uploads. It does not queue, retry, populate SQLite or work offline.
 
-### A session-cookie API is out of scope
+### A session-cookie API needs the cookie jar, and it is off by default
 
-Because there is no cookie jar, **a cookie-paired CSRF token cannot be completed, so an endpoint that
-requires one is unreachable from a Valence page.** The host can send neither half of the pair: not the
-cookie, since a page that can set one could forge it for the origin trusted with your bearer token, and
-not the matching header, since getting that token means a prior GET whose `Set-Cookie` is also discarded.
+**With no jar configured, a cookie-paired CSRF token cannot be completed, so an endpoint that requires
+one is unreachable from a Valence page.** The host can send neither half of the pair: not the cookie,
+since a page that can set one could forge it for the origin trusted with your bearer token, and not the
+matching header, since getting that token means a prior GET whose `Set-Cookie` is also discarded.
 
 That is the default shape of a Django `POST` (`csrftoken` cookie plus `X-CSRFToken`) and of the Rails
-equivalent, so **check for it while you are choosing the API, not after you have shipped against it.**
-Neither `doctor` nor `codegen` can predict it, and no app-side code works around it. What does work: a
-bearer-token or header-key API, an endpoint marked `csrf_exempt`, or your own adapter in front.
+equivalent — two of the most widely deployed server frameworks — so it is worth a minute while you are
+choosing the API rather than after you have shipped against it. A bearer-token or header-key API, or an
+endpoint marked `csrf_exempt`, needs nothing below.
+
+**The opt-in: one origin, a host-held jar your page never sees.**
+
+```json
+"http": {
+  "origins": ["https://api.example.com"],
+  "cookieJar": {
+    "origin": "https://api.example.com",
+    "csrf": { "cookie": "csrftoken", "header": "X-CSRFToken" }
+  }
+}
+```
+
+The host then replays that origin's cookies on every request to it, and sets `X-CSRFToken` from the
+`csrftoken` cookie it holds. Your page is unchanged: it still cannot read a cookie, set one, or send
+one anywhere. `Cookie` stays on the forbidden list, and so does the mirrored header — a value your page
+chose would not match the cookie the server is about to compare it with, so supplying it is `E_DENIED`.
+Drop `csrf` if your API only needs a session cookie replayed.
+
+Four rules, all of them refusals at `codegen` rather than warnings, because each one is configuration
+that looks like it works and does not:
+
+- **The origin must also be in `http.origins`.** A jar for an origin `http.request` cannot reach never
+  fills.
+- **One origin.** Not a list. A jar is a credential store.
+- **HTTPS, except loopback.** `127.0.0.1`, `[::1]` and `localhost` may be cleartext for local testing;
+  anything else must be HTTPS, because a jar replays a credential on *every* request rather than on a
+  grant you make per call.
+- **The mirrored header cannot be one the host already sets** — `Authorization`, `Cookie`, `Sec-*` and
+  the rest of the forbidden list.
+
+`valence doctor` has a **cookie jar** row that prints the configured origin and the pair, so "is the jar
+on?" is answerable without reading generated Dart.
+
+**What the jar does with a cookie.** It is host-only: a `Domain` that is not exactly your host is
+dropped, so a cookie can never reach a sibling subdomain. `Path` is matched as a browser matches it.
+`Max-Age` wins over `Expires`, and a `Max-Age` of zero deletes. A cookie with **no** expiry is a session
+cookie and lives in memory only — a restart is a new session, so it is gone. One with an expiry is kept
+in the same Keystore/Keychain storage as your bearer token, where nothing can read it back. The jar
+holds at most 16 cookies, 4096 bytes each, 8 KiB in total; a cookie over a cap is dropped and logged,
+and the request still succeeds, because a server's `Set-Cookie` is not your page's mistake.
+
+**When it is cleared.** Every path that clears the bearer token clears the jar in the same step:
+`auth.setToken(null)` — including the sign-out of an app that never passed an `account` and therefore
+clears no rows — and an [account switch](/docs/guides/accounts/). A token *refresh* for the same account
+clears nothing, exactly as it moves no row. It **survives an OTA update**, deliberately: the jar's origin
+is compiled into the native build, no manifest can change it, and signing a user out of their session
+for a UI update would cost something and protect nothing. If you drop `cookieJar` from a later store
+build, or point it somewhere else, the old origin's cookies are revoked on the next launch.
+
+One thing the jar does not change: your page could already make the host send the user's bearer token to
+this origin, and it can now make the host send the user's cookies to the same origin. What it still
+cannot do is read either, set either, or aim either anywhere else.
 
 Use HTTPS in production. Explicit HTTP origins can send tokens in cleartext in
 **release builds too**. Android's loopback-only network security XML does not
