@@ -15,10 +15,21 @@ The existing signed UI keeps working. Signature, identity, sequence, floor, meta
 and file failures continue to mean `rejected`.
 
 To opt in, add nullable `requiredBridge: "int?"` and `minHost: "int?"` to your
-BundleStatus type; declare `app.openStore` with `since: 17`, no params, `returns:
-"void"`; increase your own schema above its last store baseline (at least 17),
-regenerate and ship a store build. Do not change existing method shapes or since
-values. `app.info().builtins >= 17` identifies the new runtime revision; older
+BundleStatus type; declare `app.openStore` with `since` **at or above 17 — use your
+schema's next version number, not the literal 17**; no params, `returns: "void"`;
+increase your own schema above its last store baseline (at least 17), regenerate and
+ship a store build. Do not change existing method shapes or since values.
+
+17 is the **reserved** number: the minimum at which the package implements `app.openStore`
+for you instead of generating an abstract handler. It is a floor, not the number to write.
+If your last store baseline is already 18 or higher, `since: 17` is refused by the
+additive-only rule — `method "app.openStore" is new since the store build, so it needs
+since > 18 … and at least 17 to use the package's implementation` — and that refusal
+reads like "the package has not shipped this yet", which sends you off to write native
+code you do not need. Read every built-in `since` in a guide as a floor and take the
+higher of it and your own next version. Then confirm the delegation in the generated Dart:
+`bridge.g.dart` should contain `await valence.openStore();` inside `ValenceBuiltins`, not
+an abstract member on `BridgeHandlers`. `app.info().builtins >= 17` identifies the new runtime revision; older
 schemas without requiredBridge keep the legacy rejected reason. A new declaration
 does not upgrade a previously installed runtime.
 
@@ -51,6 +62,15 @@ the web view. It retains users' rows and queued edits. A pending/trial bundle is
 not consumed and blocking does not count a failed trial. Exact signed policy bytes
 are cached and verified on restart, so a network failure does not remove a block.
 `BundleStatus.minHost` retains that policy even when the last attempt is offline.
+
+A block discovered mid-session **takes the page down rather than hiding it**: the web view
+controller goes, and so does the loopback server that was serving the bundle on
+`127.0.0.1`. The host also *forgets* that server, which matters because of an unrelated
+rule — iOS can reclaim a listening socket while an app is suspended, so the host rebinds
+any server whose liveness probe fails when it comes back. A deliberately closed one that
+was still being tracked looked exactly like a reclaimed one, and the next return from the
+background put the bundle back on the port behind the blocking screen. It does not any
+more, and a block now survives backgrounding with the port still closed.
 
 Android's destination is fixed from the compiled application ID at
 `https://play.google.com/store/apps/details?id=<appId>`. A page and the manifest
