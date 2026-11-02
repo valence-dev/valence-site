@@ -148,7 +148,7 @@ dropped, so a cookie can never reach a sibling subdomain. `Path` is matched the 
 jar holds **one cookie per name**, not one per name and path, so a second `Set-Cookie` for the same name
 replaces the first whatever its `Path`. `Max-Age` wins over `Expires`, and a `Max-Age` of zero deletes.
 A `Secure` cookie is dropped rather than downgraded when the jar origin is the cleartext loopback one. A cookie with **no** expiry is a session
-cookie and lives in memory only — a restart is a new session, so it is gone. One with an expiry is kept
+cookie and lives in memory only by default. A compiled `sessionCookieDays` of 1–30 opts into a fixed lifetime from receipt; see [Keep an API session across restarts](/docs/guides/persistent-sessions/). One with an expiry is kept
 in the same Keystore/Keychain storage as your bearer token, where nothing can read it back. The jar
 holds at most 16 cookies, 4096 bytes each, 8 KiB in total; a cookie over a cap is dropped and logged,
 and the request still succeeds, because a server's `Set-Cookie` is not your page's mistake.

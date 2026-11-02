@@ -56,6 +56,8 @@ export default defineConfig({
             'docs/guides/lifecycle',
             'docs/guides/your-backend',
             'docs/guides/http-response-limits',
+
+            'docs/guides/persistent-sessions',
             'docs/guides/deep-links',
 
             'docs/guides/image-sharing',

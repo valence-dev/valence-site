@@ -134,3 +134,5 @@ store prompts, signed minHost, offline native blocking and signed withdrawal.
 `data.cache`, compiled bucket grants and disposable offline REST overlays.
 
 [Response size grants](src/content/docs/docs/guides/http-response-limits.md) documents compiled `http.maxBodyBytes`, decompressed byte counting and the separate escaped bridge envelope.
+
+[Persistent API sessions](src/content/docs/docs/guides/persistent-sessions.md) documents the compiled opt-in and fixed deadlines for host-held session cookies.
