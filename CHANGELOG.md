@@ -8,6 +8,10 @@ Optional compiled `http.maxBodyBytes` accepts 1..262144 decompressed response by
 
 - Native `http.cookieJar.sessionCookieDays` opts into 1–30 days for session cookies across restarts. Off by default; run codegen and rebuild the host. Deadlines never renew on reload; sign-out and account-switch clearing still apply. [Guide](https://getvalence.pages.dev/docs/guides/persistent-sessions/).
 
+## Unreleased: explicit update checks
+
+Document schema-19 bundle.check and bundle.checked, including incompatible offers, coalescing, native policy enforcement and the host rebuild required to opt in. Existing updateReady subscriptions keep their pending-only meaning.
+
 - **Your own backend** replaces "A session-cookie API is out of scope" with the opt-in that closes it:
   the `http.cookieJar` config, the four refusals `codegen` makes and why each one is a refusal rather
   than a warning, the new `cookie jar` `doctor` row, how the jar treats `Domain`, `Path`, `Max-Age` and

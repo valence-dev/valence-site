@@ -447,3 +447,5 @@ withdrawal, rollout limits and retained-data behavior.
 Revision 18 adds `data.cache({bucket, key, value}) -> void` for disposable REST
 responses, behind a compiled bucket grant. List/batch cache rows use `usn: -2`;
 `-1` keeps its pending-write meaning. [REST cache contract](/docs/guides/rest-cache/).
+
+Revision 19 adds [`bundle.check` and `bundle.checked`](/docs/guides/bundle-checks/): request discovery explicitly, and re-read `bundle.status` after every completed check, including `needsStoreUpdate`. `bundle.updateReady` remains limited to bundles that become pending. Refresh tooling, declare the new names, regenerate and rebuild the host to opt in.

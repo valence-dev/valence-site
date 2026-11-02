@@ -103,3 +103,5 @@ Third-party mini-app stores are not supported. If your app ever hosts other deve
 ## Local reminders
 
 Local reminders can provide native value only when delivery is checked on a device. Request exact-alarm access only for a product that needs it and meets store requirements; inexact delivery must be labelled honestly. [Setup and API details](/docs/guides/local-notifications/).
+
+Revision 19 adds [`bundle.check` and `bundle.checked`](/docs/guides/bundle-checks/): request discovery explicitly, and re-read `bundle.status` after every completed check, including `needsStoreUpdate`. `bundle.updateReady` remains limited to bundles that become pending. Refresh tooling, declare the new names, regenerate and rebuild the host to opt in.
