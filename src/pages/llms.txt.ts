@@ -13,6 +13,8 @@ export const GET: APIRoute = async () => {
 
   const body = [
     'Web app standard: docs/guides/web-app-checklist lists the build, security, bridge, network and store rules a web app must meet. Native http.request calls do not appear in browser network panels; use traceBridge from @getvalence/bridge in debug builds (no params, bodies, headers or query strings; a path can hold an identifier), or adb logcat. Debug builds support chrome://inspect.',
+
+    "Revision 19: bundle.check requests signed discovery through the coalesced native policy path. bundle.checked reports completion (reason, requiredBridge), including needsStoreUpdate; updateReady remains pending-only. Subscribe before mount status read; regenerate and rebuild to opt in. Guide: /docs/guides/bundle-checks/",
     'Revision 18 data.cache stores disposable REST response overlays in compiled cache-enabled read-only buckets. usn -2 means local-only, not pending (-1). Pulls replace matching cache values; recorded account changes clear all cache, and a trial the host gives up on drops every overlay on each of its two strikes, because a cache key is versioned by nothing a rollback moves — server rows, cursors and the outbox survive. No cursor, outbox, freshness or OTA readiness is created. See /docs/guides/rest-cache/.',
     `# ${SITE_NAME}`,
     '',

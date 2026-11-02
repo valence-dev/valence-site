@@ -1,8 +1,12 @@
-## Unreleased - the cookie jar, for a CSRF-protected API
-
 ## Unreleased: bounded session-cookie persistence
 
 - Native `http.cookieJar.sessionCookieDays` opts into 1–30 days for session cookies across restarts. Off by default; run codegen and rebuild the host. Deadlines never renew on reload; sign-out and account-switch clearing still apply. [Guide](https://getvalence.pages.dev/docs/guides/persistent-sessions/).
+
+## Unreleased: explicit update checks
+
+Document schema-19 bundle.check and bundle.checked, including incompatible offers, coalescing, native policy enforcement and the host rebuild required to opt in. Existing updateReady subscriptions keep their pending-only meaning.
+
+## Unreleased - the cookie jar, for a CSRF-protected API
 
 - **Your own backend** replaces "A session-cookie API is out of scope" with the opt-in that closes it:
   the `http.cookieJar` config, the four refusals `codegen` makes and why each one is a refusal rather
@@ -28,6 +32,8 @@
 - `llms.txt` carries the same statement, including the `aw_browser_terminator` line that identifies it.
 
 ## Unreleased - native HTTP failures, retirement safety and what a forced update does not promise
+
+## Unreleased - the cookie jar, for a CSRF-protected API
 
 - **Your own backend** documents `E_TIMEOUT` and `E_OFFLINE`, why `E_OFFLINE` deserves a different UI,
   and why a captive portal is not it; that every size refusal names the size and the limit; and that

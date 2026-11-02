@@ -54,6 +54,7 @@ export default defineConfig({
             'docs/guides/local-notifications',
             'docs/guides/accounts',
             'docs/guides/lifecycle',
+            'docs/guides/bundle-checks',
             'docs/guides/your-backend',
             'docs/guides/persistent-sessions',
             'docs/guides/deep-links',
