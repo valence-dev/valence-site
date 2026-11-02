@@ -71,12 +71,17 @@ And the events: `sync.changed` (`buckets`), `sync.done` (`result`), `bundle.upda
 
 ### A built-in's `since` is reserved
 
-Your app's schema `version` is its own history, and you choose it. A built-in's `since` is **not** yours
-to choose: it is the version the runtime reserved for that name, and the generated delegation only
-appears at or above it. Declare one below and the name becomes **yours to implement** — codegen emits an
-abstract handler, `ValenceBuiltins` does not satisfy it, and the host stops compiling with a message that
-looks like the package forgot to ship something. Writing the handler yourself compiles, and silently
-reimplements a built-in.
+Your app's schema `version` and each name's `since` record your app's own history.
+A new method or event needs `since` above the shipped store schema version, and
+`version` must be at least that high. Preserve already-shipped declarations unchanged.
+Some built-ins also have a reserved delegation floor: use at least
+`max(reserved minimum, shipped store schema version + 1)` when introducing one.
+The template's number alone is not enough once your app has shipped that version.
+
+Below a delegation floor, codegen would otherwise emit an abstract handler instead
+of delegating to `ValenceBuiltins`. Implementing that handler yourself silently
+reimplements a built-in. Permissions have no such runtime floor; the permissions
+guide uses the template's introduction version 10 together with the additive rule.
 
 `codegen` now refuses that outright and names the number to use. Four groups carry a floor:
 
