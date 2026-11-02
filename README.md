@@ -132,3 +132,5 @@ store prompts, signed minHost, offline native blocking and signed withdrawal.
 
 [REST caching](src/content/docs/docs/guides/rest-cache.md) covers revision-18
 `data.cache`, compiled bucket grants and disposable offline REST overlays.
+
+[Persistent API sessions](src/content/docs/docs/guides/persistent-sessions.md) documents the compiled opt-in and fixed deadlines for host-held session cookies.

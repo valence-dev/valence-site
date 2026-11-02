@@ -55,6 +55,7 @@ export default defineConfig({
             'docs/guides/accounts',
             'docs/guides/lifecycle',
             'docs/guides/your-backend',
+            'docs/guides/persistent-sessions',
             'docs/guides/deep-links',
 
             'docs/guides/image-sharing',
