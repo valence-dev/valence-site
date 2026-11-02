@@ -1,0 +1,99 @@
+---
+title: Debugging
+description: Inspect a Valence app with Chrome DevTools, read host logs, see native requests with traceBridge, and add an on-device console to test builds.
+sidebar:
+  order: 3
+---
+
+Debugging a Valence app is mostly ordinary web debugging, with one catch: **native requests do not appear in a browser's network panel.** `http.request` runs in the host, not in the page, so DevTools and on-device consoles never see it. `traceBridge` closes that gap.
+
+## Chrome DevTools
+
+On Android, a debug build of the host enables WebView inspection. Run it on an emulator, or on a phone connected over USB:
+
+```sh
+flutter run --debug
+```
+
+Then open `chrome://inspect` in desktop Chrome and click **inspect** under your app. Profile and release builds never enable this, so a store build does not expose the page to a USB-attached browser. The host does not turn on iOS inspection yet.
+
+For fast edits, add [the development server](/docs/guides/development/).
+
+## Host logs
+
+The host forwards the page's console output and its own bridge errors to the system log, in every build:
+
+```sh
+adb logcat -s flutter
+```
+
+Look for `webview[error]`, which includes content security policy blocks, and for `bridge error`, which names the code and reason, such as `E_TOO_LARGE` with the size that was refused. Because this covers release builds too, **never log tokens, passwords or personal data from the page.**
+
+For a launch that is slow or stuck, see [Startup diagnostics](/docs/guides/startup-diagnostics/).
+
+## See native requests with traceBridge
+
+`traceBridge` reports each finished `call()` to a listener. It belongs in debug builds only, because the host forwards console output to the system log in release builds too. Use the build-time flag from [the next section](#an-on-device-console-for-test-builds):
+
+```ts
+import { traceBridge } from '@getvalence/bridge';
+
+if (import.meta.env.VITE_VALENCE_DEBUG === '1') {
+  traceBridge(({ method, ms, code, url, status }) => {
+    const failed = code || (status && status >= 400);
+    console[failed ? 'warn' : 'debug']('[bridge]', method, url ?? '', status ?? code ?? 'ok', `${ms}ms`);
+  });
+}
+```
+
+It reports the method, the time taken and the `BridgeError` code. For `http.request` it adds the origin and path, without credentials, query string or fragment, and the HTTP status. It never carries bodies or headers. **A path can still hold an identifier,** such as `/users/alice@example.com`, so check a screenshot before sharing it. A listener that throws or rejects has no effect on the app's own call, and with no listener a call does no extra work.
+
+It also sees refusals that happen in the page before anything reaches the host, such as an oversized message or a method the host is too old for. Those never appear in `adb logcat`.
+
+Writing to the console means one listener feeds every tool on this page in a debug build.
+
+## An on-device console for test builds
+
+With no cable, or for testers, add [Eruda](https://github.com/liriliri/eruda) (MIT). It gives a console, an element inspector and a network panel on the phone. Its logs and panels work under the host's content security policy without changes. Typing JavaScript into its console does not, because the policy forbids `eval`.
+
+```sh
+npm install --save-dev eruda
+```
+
+Load it behind a build-time flag, with a dynamic import so a normal build leaves it out:
+
+```ts
+// src/debug.ts
+import { traceBridge } from '@getvalence/bridge';
+
+export async function startDebugTools() {
+  if (import.meta.env.VITE_VALENCE_DEBUG !== '1') return;
+  const { default: eruda } = await import('eruda');
+  eruda.init();
+  traceBridge(({ method, ms, code, url, status }) => {
+    console.log('[bridge]', method, url ?? '', status ?? code ?? 'ok', `${ms}ms`);
+  });
+}
+```
+
+Use your framework's equivalent of `import.meta.env`, such as `process.env.NEXT_PUBLIC_VALENCE_DEBUG` in Next.js. It has to be a value the bundler replaces at build time, so the import is removed from a normal build.
+
+:::caution
+**Never ship this to users.** An in-app console exposes whatever the page can see, and a feature hidden in a store build can break [store rules](/docs/guides/store-policy/). Eruda also adds about 150 KB gzipped. Before a release, build without the flag and confirm it is gone:
+
+```sh
+grep -rl "eruda" <your web output directory>
+```
+
+That should print nothing.
+:::
+
+## Which tool to use
+
+| Situation | Use |
+|---|---|
+| Developing on an Android emulator or a phone with a cable | Chrome DevTools |
+| A native request fails or is refused | `traceBridge`, which sees everything, or `adb logcat -s flutter`, which sees what reached the host |
+| A tester's phone with no cable | Eruda in a test build |
+| A blank screen or a slow launch | `adb logcat -s flutter` and [Startup diagnostics](/docs/guides/startup-diagnostics/) |
+| Update, rollback or trial behaviour | [Local testing](/docs/guides/local-testing/) |

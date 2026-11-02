@@ -158,6 +158,8 @@ Because one build serves both, you ship the website and the app UI from the same
 
 ## Rules for web code
 
+The short version is below. The full standard is the [web app checklist](/docs/guides/web-app-checklist/).
+
 1. **Durable data goes in native SQLite** through `data.*` and `prefs.*`. `localStorage` and IndexedDB are only a cache inside the app.
 2. **Call `ready()` once per page load, on every path that paints**, including a first-run gate, an empty state, a permission prompt and an error screen. Not at the end of the data load.
 3. **No iframes to other origins and no CSP meta tag.** The host sends a strict Content-Security-Policy header taken from the signed manifest. If your app calls API origins other than `sync.base`, list them in `web.connect` in `valence.config.json`.
@@ -168,6 +170,8 @@ Because one build serves both, you ship the website and the app UI from the same
 
 ## Next
 
+- Check your app against the [web app checklist](/docs/guides/web-app-checklist/).
+- Set up [debugging](/docs/guides/debugging/).
 - Define your own native methods in the [bridge guide](/docs/guides/bridge/).
 - Read and write data with the [data and sync guide](/docs/guides/data-and-sync/).
 

@@ -33,6 +33,8 @@ export default defineConfig({
           label: 'Guides',
           items: [
             'docs/guides/web-app',
+            'docs/guides/web-app-checklist',
+            'docs/guides/debugging',
             'docs/guides/bridge',
             'docs/guides/capabilities-and-status',
             'docs/guides/plugins',
