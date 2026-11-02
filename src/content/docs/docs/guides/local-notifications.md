@@ -167,7 +167,11 @@ exactly as `notify.pending()` does.
 Actions are the compiled `open`, `done`, `snooze` IDs, with English labels; every action opens the UI.
 The app decides what Done and Snooze mean. Reply inputs and custom layouts are deferred.
 
-Declare `notify.pendingIds` with `since: 16`, regenerate and ship a store build. **Run
+For a new `notify.pendingIds` declaration, use `since` at least
+`max(16, shipped store schema version + 1)` and raise the app's schema `version` to
+at least that value. The reserved revision 16 is a minimum: an app that already
+shipped schema 16 without this method must introduce it at 17 or higher. Preserve
+an already-shipped declaration's `since` unchanged. Regenerate and ship a store build. **Run
 `npx create-valence update` first.** A vendored CLI that predates schema 16 generates `notify.pendingIds`
 as *your* method — the delegation never appears and the host fails to compile with `Missing concrete
 implementation of 'BridgeHandlers.notifyPendingIds'`, which looks like the package has not shipped it.
