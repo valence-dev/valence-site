@@ -274,3 +274,5 @@ reachability. An immediate status read on `app.online` can race the check. Liste
 observations. See [Update checks after reconnect](/docs/guides/update-reconnect/).
 
 For a freshness line, `reason: "failed"` means "Could not sync", even if some rows changed. A response from the server is not proof that the run succeeded. See [Sync outcomes](/docs/guides/sync-outcomes/).
+
+Revision 19 adds [`bundle.check` and `bundle.checked`](/docs/guides/bundle-checks/): request discovery explicitly, and re-read `bundle.status` after every completed check, including `needsStoreUpdate`. `bundle.updateReady` remains limited to bundles that become pending. Refresh tooling, declare the new names, regenerate and rebuild the host to opt in.
