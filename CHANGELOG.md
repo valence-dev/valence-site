@@ -1,5 +1,9 @@
 ## Unreleased - the cookie jar, for a CSRF-protected API
 
+## Unreleased: response size grants
+
+Optional compiled `http.maxBodyBytes` accepts 1..262144 decompressed response bytes (default 65536). Regenerate and ship a host for larger REST responses. Request and escaped reply limits stay unchanged; doctor reports both limits.
+
 - **Your own backend** replaces "A session-cookie API is out of scope" with the opt-in that closes it:
   the `http.cookieJar` config, the four refusals `codegen` makes and why each one is a refusal rather
   than a warning, the new `cookie jar` `doctor` row, how the jar treats `Domain`, `Path`, `Max-Age` and

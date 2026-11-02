@@ -132,3 +132,5 @@ store prompts, signed minHost, offline native blocking and signed withdrawal.
 
 [REST caching](src/content/docs/docs/guides/rest-cache.md) covers revision-18
 `data.cache`, compiled bucket grants and disposable offline REST overlays.
+
+[Response size grants](src/content/docs/docs/guides/http-response-limits.md) documents compiled `http.maxBodyBytes`, decompressed byte counting and the separate escaped bridge envelope.

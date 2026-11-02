@@ -46,7 +46,7 @@ Everything a web app has to do to run well inside a Valence host, on one page. E
 A page cannot call an arbitrary API from the app's own origin, so use `http.request`. See [Your backend](/docs/guides/your-backend/).
 
 - [ ] **Every API origin is listed in `http.origins`.** The list is compiled into the store build, and an update cannot widen it. A missing origin fails with `E_DENIED`. Include every host your app calls, not only the main one.
-- [ ] **Responses and request bodies fit the limit:** 64 KiB each, **measured decompressed**. A response that is 5 KB gzipped can be 130 KB here. Over the limit is `E_TOO_LARGE`. Measure your real payloads early.
+- [ ] **Responses and request bodies fit the limit:** requests 64 KiB; responses default to 64 KiB, raised only by compiled `http.maxBodyBytes` (1..262144), **measured decompressed**. The escaped reply still fits the separate 256 KiB envelope. A response that is 5 KB gzipped can be 130 KB here. Over the limit is `E_TOO_LARGE`. Measure your real payloads early.
 - [ ] **Calls finish within 20 seconds,** and bodies are UTF-8 text. Multipart uploads and binary downloads are out of scope for this method.
 - [ ] **Your code handles redirects itself.** They come back as 3xx and are never followed.
 - [ ] **You know how your API authenticates.** A bearer token works by default. A cookie session needs `http.cookieJar`, and a cookie with no expiry lasts only until the app restarts.
