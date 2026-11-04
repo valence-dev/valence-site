@@ -1,3 +1,7 @@
+## Unreleased: a busy sync can say who is holding it
+
+`sync.status()` gains `leaseKind` and `leaseAgeMs`: which run holds the sync lease — `foreground`, `background` or `push` — and for how long. Before this, `reason: "busy"` said a run was refused and nothing could say by what, so a stuck-looking sync could be described but not diagnosed. Both are null whenever a run starting now would not be refused, including a lease the host is about to take over. Nullable returned fields at built-in revision 20: declare them, regenerate and ship a store build. The host log carries the same facts, with one line per refusal and a line each for taking and releasing the lease, so a lease a cancelled background job never released is a missing line rather than a guess. [Sync outcomes](https://getvalence.pages.dev/docs/guides/sync-outcomes/#busy-finding-out-who-is-holding-the-lease), [startup diagnostics](https://getvalence.pages.dev/docs/guides/startup-diagnostics/).
+
 ## Unreleased: tell two copies of the CLI apart
 
 `valence version --build` appends a digest of the CLI file, and `doctor` opens with a `CLI build` row carrying the same pair and the path it read. The version names a release, so a vendored CLI and a newer published one can report the same string while generating different code — which is how a built-in the newer copy knows about silently becomes your own method. Plain `valence version` is unchanged. [CLI reference](https://getvalence.pages.dev/docs/reference/cli/#version).
