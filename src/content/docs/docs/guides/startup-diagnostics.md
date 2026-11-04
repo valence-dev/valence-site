@@ -121,6 +121,12 @@ recoveries releases the WebView and clears `serving` in `state.json`. It retains
 `trial` and its existing failure count, so the next launch retries that trial
 without charging a strike for this reported renderer loss. Within the recovery
 limit your page sees an ordinary reload; at the cap the host shows its error view.
+A recovery that happens while the app is in the **background** arms the trial's
+15-second ready window without starting it, and the resume starts it: the clock
+counts foreground time and is stopped by the pause transition, which has already
+been delivered by then, so a clock started there would have run unwatched through
+however long the app stayed backgrounded and spent a strike on a release that was
+never on screen.
 iOS remains experimental and untested on hardware.
 
 Keep durable state in SQLite (it survives either way) and treat a relaunch as

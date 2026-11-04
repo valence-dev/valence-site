@@ -19,8 +19,12 @@ Enable a bucket in the **store build**:
 }
 ```
 
-Declare the new method in your app's bridge schema, with `since: 18` or a higher
-unused app revision, and raise `version` accordingly:
+Declare the new method in your app's bridge schema. **18 is the revision the name was
+reserved in, not the number most apps write.** The number to declare is
+`max(18, your next schema version)`: 18 only if your last store build's schema version
+was below it, and otherwise one above that baseline, with `version` raised to match.
+`valence codegen` does the arithmetic for you and refuses anything lower, naming the
+number — so if it says `declare 20`, declare 20 and never lower it again.
 
 ```json
 "data.cache": {
@@ -29,6 +33,25 @@ unused app revision, and raise `version` accordingly:
   "returns": "void"
 }
 ```
+
+**A cache-enabled bucket is still a data bucket, so it is still pulled.** The grant adds
+an overlay; it does not take the bucket out of `data`. Every declared bucket is requested
+on every sync, so a bucket you declared purely to hold REST overlays will ask your sync
+server for rows it is never going to have — and a backend that answers `404 unknown
+bucket`, which is a reasonable answer to that question, **fails the run, not just that
+bucket.** Any non-200 pull makes the result `reason: "failed"` and stops
+`lastSyncedAt` advancing, so every page reading `sync.status` is told the sync failed —
+permanently, on an app whose data is otherwise fine. The other buckets' rows still arrive.
+Serve overlay-only buckets as an empty page instead:
+
+```json
+{ "rows": [], "max": 0, "more": false }
+```
+
+So adopting the REST cache is a change on your sync server as well as in your config. The
+reference REST-to-sync adapter in the repo serves its one bucket and answers 404 for every
+other name on purpose — an unknown bucket is usually a typo — so add your overlay-only
+buckets to it as you would to any backend.
 
 Regenerate and ship the native host. An OTA cannot add the compiled grant. Removing a grant in a store build
 clears that bucket's retained overlays before native startup exposes reads;
@@ -87,7 +110,12 @@ shape, through a read that prefers the cached value over the server row. Your
 server rows, cursors and queued writes are untouched; the cache costs a refetch,
 which is what makes it disposable. The schema-bump sentence above is the other
 case: there the old schema's values are still the right shape for the bundle being
-reverted to.
+reverted to. **The failing page cannot refill it on the way out:** dropping the cache is
+one step of a rollback whose other steps are asynchronous, and the failed bundle's page is
+still on screen and still able to call the bridge through all of them — so from just before
+the drop until the replacement page starts, `data.cache` fails `E_DENIED` and says why. A
+REST response that lands in that window is simply not cached; the page that replaces it
+fetches again.
 Recorded account switch/sign-out clears **all** cached values alongside writable
 rows, and emits `sync.changed` for cache-enabled buckets. A refused `E_PENDING`
 switch leaves them intact; refresh and first account adoption preserve them.

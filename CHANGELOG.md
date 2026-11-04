@@ -1,3 +1,15 @@
+## Unreleased: four fixes from two independent reviews
+
+- A sign-out or account switch can no longer be undone by a response already in flight: each `http.request` carries the cookie jar's generation, and a response whose generation has moved on has its `Set-Cookie` dropped. [Accounts](https://getvalence.pages.dev/docs/guides/accounts/), [persistent sessions](https://getvalence.pages.dev/docs/guides/persistent-sessions/).
+- A renderer recovery while the app is backgrounded arms the trial's ready window without starting it, so background time no longer spends a strike. [Startup diagnostics](https://getvalence.pages.dev/docs/guides/startup-diagnostics/).
+- A bundle being rolled back cannot refill the REST cache on its way out: `data.cache` answers `E_DENIED` from before the drop until the replacement page starts. [REST cache](https://getvalence.pages.dev/docs/guides/rest-cache/).
+- `codegen` no longer throws on an event payload field named after an `Object` member.
+
+## Unreleased: two confusing numbers, named properly
+
+- A built-in's reserved revision is not the `since` to declare: the REST cache guide and the config reference now say `max(18, your next schema version)`, and a changed built-in is told to restore its recorded `since` rather than offered a `.v2` rename.
+- A cache-enabled bucket is still pulled, so a sync server must answer for it — an overlay-only bucket with an empty page, because any non-200 pull makes the run report `failed` and stops sync freshness advancing. [REST cache](https://getvalence.pages.dev/docs/guides/rest-cache/), [config](https://getvalence.pages.dev/docs/reference/config/).
+
 ## Unreleased: response size grants
 
 Optional compiled `http.maxBodyBytes` accepts 1..262144 decompressed response bytes (default 65536). Regenerate and ship a host for larger REST responses. Request and escaped reply limits stay unchanged; doctor reports both limits.
