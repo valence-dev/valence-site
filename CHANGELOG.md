@@ -1,3 +1,7 @@
+## Unreleased: tell a direct host kill apart from a renderer eviction
+
+Android has two ways of taking your process, and until now the guide described one of them in detail and the other in a clause. A direct low-memory kill names *your* package in the `lowmemorykiller` line, reports `reason=3 (LOW_MEMORY)` for the host itself and carries no Chromium termination line — so it is not the unhandled renderer loss that the rest of that section is about, and no renderer callback or future shim would prevent it. The startup-diagnostics guide now gives it its own case, side by side with the eviction signature, says it is likeliest during an excursion to native Settings or a picker (a backgrounded process is what the OS picks), and says what recovery you actually get: durable data always, the route and blob only if the OS kept the task, and nothing at all that keeps the process alive. Capture logcat and exit-info before letting the app restart. [Startup diagnostics](https://getvalence.pages.dev/docs/guides/startup-diagnostics/#the-other-death-android-kills-the-host-directly).
+
 ## Unreleased: four things an app has to get right that the docs only implied
 
 Each one cost a test app an iteration and looked like a host defect until it wasn't.

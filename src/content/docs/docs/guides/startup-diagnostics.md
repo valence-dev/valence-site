@@ -193,6 +193,46 @@ Keep durable state in SQLite (it survives either way) and treat a relaunch as
 expected on a device under pressure. Contracts section 3, "Renderer loss",
 carries the full statement.
 
+### The other death: Android kills the host directly
+
+**A direct low-memory kill of your own process is a different failure with the
+same ending, and the log is the only thing that tells them apart.** Here the
+renderer is not the cause — lmkd names *your* package, and there is no Chromium
+termination line claiming an unhandled renderer loss:
+
+```text
+lowmemorykiller: Kill 'com.example.app' (5151) … min watermark is breached
+process=com.example.app  reason=3 (LOW_MEMORY) … rss=533MB
+```
+
+Compare that with the signature above: there, the `lowmemorykiller` line names a
+`SandboxedProcessService`, the renderer's exit-info reason is `LOW_MEMORY`, and
+the host's is `SIGNALED` because the WebView killed it. Here the host's own
+reason is `LOW_MEMORY` and nothing was signalled. **Do not read the second as the
+first.** They lead to different conclusions: a renderer loss is a plugin gap that
+native code could close, and a direct host kill is the OS reclaiming a process
+that was using half a gigabyte. Neither establishes a leak in Valence, and
+neither is established by exit-info alone — correlate the PIDs and timestamps
+with full logcat, and capture both *before* letting the app restart, because an
+ordinary relaunch overwrites the evidence.
+
+It is likeliest during an excursion to another app — native Settings, a photo
+picker, a camera — because your process is then backgrounded and cached, which is
+exactly what lmkd chooses. What the user sees on return is a cold start rather
+than the page they left.
+
+**What recovery you get, and what you do not.** Durable data survives: SQLite,
+the secure store, `state.json` and the outbox are all on disk and untouched.
+`state.restore()` may give you back the route and blob, because `ValenceApp`
+records them into the OS task snapshot — but **OS snapshots are best effort**
+(contracts §4.8). A kill while backgrounded usually keeps the task, and the next
+launch resumes it; a task the OS drops, or one the user swipes out of Recents,
+starts at `/` with `null`. So save small UI changes as they happen rather than
+only on the way out, and never put anything in that blob you could not
+regenerate. **Nothing keeps the process alive.** No callback, no Dart code and no
+amount of renderer handling prevents a direct host kill; the only levers are the
+app's own memory use and how long it stays backgrounded.
+
 ## Distinguish a camera or picker failure
 
 If capture stops responding, preserve full logcat, exit-info and the ANR record
