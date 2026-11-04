@@ -1,3 +1,12 @@
+## Unreleased: four things an app has to get right that the docs only implied
+
+Each one cost a test app an iteration and looked like a host defect until it wasn't.
+
+- **Back closes your app if a view has no history entry.** `canGoBack()` sees History API entries and nothing else, so a detail screen switched on by component state leaves the back stack empty and the host finishes the activity. The host guide says what the user sees and why nothing can warn you about it — `onNavigationRequest` never fires for `pushState`. [Host guide](https://getvalence.pages.dev/docs/guides/host/#the-android-back-gesture).
+- **A cold start can carry both a link and a reminder, and the last event wins — not the last `await`.** `link.initial` and `notify.initial` are separate mailboxes; applying them in a fixed order routes to the older destination whenever the user's tap was the other one. [Deep links](https://getvalence.pages.dev/docs/guides/deep-links/).
+- **`timing` describes one request, not the page.** Exact-alarm access can change between two calls, so a "may be late" warning kept in module state outlives the condition and tells a user who has just granted access that their reminders are still inexact. [Local notifications](https://getvalence.pages.dev/docs/guides/local-notifications/).
+- **A prerelease tarball replaced at the same path can keep its old lock integrity**, `--force` included, so verify the lock entry and uninstall before reinstalling. [Migrating from 0.3](https://getvalence.pages.dev/docs/getting-started/migrating-from-0-3/).
+
 ## Unreleased: say what bounds the REST cache, because nothing does
 
 `data.cache` caps one value at 64 KiB and nothing else — not the row count, not the total bytes, not their age — so a page that never prunes fills the device, and clearing app data is then the user's only remedy. The REST cache guide now has a section on it with the prune pattern that works and the measurement nobody had written down (`data.list` returns `usn: -2` for exactly the cache rows, which `data.count` cannot tell you because it counts the merged view on purpose). `valence doctor` reports the grant and the missing ceiling in a `REST cache` row. The compiled ceiling itself — per-bucket `maxRows` or one `cacheMaxBytes`, oldest write evicted first — is not in 0.4: the cache table has no written-at column. [REST cache](https://getvalence.pages.dev/docs/guides/rest-cache/#nothing-bounds-the-cache-except-you).

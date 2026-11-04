@@ -135,6 +135,13 @@ access is absent or revoked during the call. Even `exact` means the OS accepted 
 delivery was observed: channel settings, power management and vendor restrictions still apply.
 Do not label `inexact` as an on-time reminder. `blocked` adds nothing and leaves any existing ID intact.
 
+**Read the grant per call, never once per page.** `timing` is the answer for *that* request, and exact
+access can be granted or revoked between two of them without your page reloading. So a "reminders may be
+late" warning derived from one result and then kept in a module-level variable outlives the condition it
+describes: the user grants exact access, the next reminder comes back `exact`, and the warning is still on
+screen. Scope the state to the scheduling call that produced it. App-c hit exactly this — a flag only ever
+assigned `true` — and it reads as a host bug from the outside.
+
 `at` is a future Unix millisecond instant within 366 days. Reminders are one-shot absolute times,
 so a phone timezone change does not move them. For “6 AM local time every day”, calculate a rolling
 window using the user's IANA timezone and rebuild it after timezone/settings changes. Cancel obsolete
