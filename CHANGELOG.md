@@ -1,3 +1,7 @@
+## Unreleased: tell two copies of the CLI apart
+
+`valence version --build` appends a digest of the CLI file, and `doctor` opens with a `CLI build` row carrying the same pair and the path it read. The version names a release, so a vendored CLI and a newer published one can report the same string while generating different code — which is how a built-in the newer copy knows about silently becomes your own method. Plain `valence version` is unchanged. [CLI reference](https://getvalence.pages.dev/docs/reference/cli/#version).
+
 ## Unreleased: four fixes from two independent reviews
 
 - A sign-out or account switch can no longer be undone by a response already in flight: each `http.request` carries the cookie jar's generation, and a response whose generation has moved on has its `Set-Cookie` dropped. [Accounts](https://getvalence.pages.dev/docs/guides/accounts/), [persistent sessions](https://getvalence.pages.dev/docs/guides/persistent-sessions/).

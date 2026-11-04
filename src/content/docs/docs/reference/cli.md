@@ -40,7 +40,15 @@ ignore the define. No signing, baseline or codegen writes occur. [Guide](/docs/g
 
 ## `version`
 
-Prints the CLI version. `/valence doctor` compares it with the skill's copy.
+Prints the CLI version, as exactly one line, so a script can compare it.
+
+`version --build` appends a digest of the CLI file itself:
+`0.4.0-beta.0+build.54954a1846cf`. The version names a *release*, so two copies that generate
+different code can report the same string — your vendored `valence/valence.mjs` against a newer
+published one, or two pre-release snapshots. The digest changes whenever the generator does. Use it
+when a built-in looks like it "has not shipped yet": if the build moved, run
+`npx create-valence update` before anything else, because a CLI that has never heard of a built-in
+silently generates it as *your* method. `doctor` prints the same pair in its `CLI build` row.
 
 ## `keygen`
 
@@ -169,7 +177,7 @@ node valence/valence.mjs doctor --tests
 npx create-valence@latest doctor --tests
 ```
 
-Checks cover generated freshness, built-in compatibility, current seed coverage, baseline and stack report, native-value declarations, resolved Flutter dependencies and §8 mappings. The `oldest servable bundle` row passes with the lowest `requires.bridge` across the built-in bundle and every local release, which is the number a [method retirement](/docs/guides/bridge/#retiring-a-method-you-no-longer-call) turns on; it warns instead when the baseline records a release whose manifest is not in this checkout, or when a servable bundle at or above the published floor still references a retired method — references entirely below the floor pass, with the residue (an install that never committed that floor) stated, which is what makes the warning clearable by the one supported action. The `store listing` row compares `appId` with the Android `applicationId`, because a [forced update](/docs/guides/forcing-an-update/)'s only button is built from the first and the Play listing is keyed on the second. The wizard adds its installation/key/attributes checks. Any FAIL exits nonzero. Missing or unexecuted evidence is WARN. See [Offline tooling](/docs/guides/offline-tooling/#mechanical-doctor) for the test matrix format and limits.
+Checks start with `CLI build` — the version and the digest of the CLI that is about to generate your code (see [`version`](#version)) — and then cover generated freshness, built-in compatibility, current seed coverage, baseline and stack report, native-value declarations, resolved Flutter dependencies and §8 mappings. The `oldest servable bundle` row passes with the lowest `requires.bridge` across the built-in bundle and every local release, which is the number a [method retirement](/docs/guides/bridge/#retiring-a-method-you-no-longer-call) turns on; it warns instead when the baseline records a release whose manifest is not in this checkout, or when a servable bundle at or above the published floor still references a retired method — references entirely below the floor pass, with the residue (an install that never committed that floor) stated, which is what makes the warning clearable by the one supported action. The `store listing` row compares `appId` with the Android `applicationId`, because a [forced update](/docs/guides/forcing-an-update/)'s only button is built from the first and the Play listing is keyed on the second. The wizard adds its installation/key/attributes checks. Any FAIL exits nonzero. Missing or unexecuted evidence is WARN. See [Offline tooling](/docs/guides/offline-tooling/#mechanical-doctor) for the test matrix format and limits.
 
 ## `pointer`
 
