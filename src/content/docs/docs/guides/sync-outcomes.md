@@ -64,14 +64,20 @@ if (s.leaseKind == null) {
 
 `leaseKind` is `foreground` (UI start, resume, reconnect, `sync.now`, or an update
 check's data pull), `background` (the periodic job), `push` (woken by a data-only
-message), or `unknown` on a host older than revision 20 that is nevertheless
-holding one. Like `reason`, it is an **open set** — treat a value you do not
+message). **It names the class of run, not the individual run:** the UI isolate
+has one sync driver, so two overlapping foreground triggers read
+`holder=foreground refused=foreground`. That rules out the background isolate,
+which is usually the question; the host log distinguishes the rest. Or `unknown`
+for a lease row written before revision 20 that is
+nevertheless held. (A host older than revision 20 does not return the field at
+all — it is undefined, which is what the `builtins` gate below is for.) Like `reason`, it is an **open set** — treat a value you do not
 recognise as "something holds it".
 
 Both fields are null whenever a run starting now would **not** be refused. That
 includes a lease the host is about to take over: one that has passed its two-minute
 expiry, one dated in the future, or one left behind by a launch that crashed. Those
-are not what a `busy` is about, and the host's log names them instead.
+are not what a `busy` is about, and the host's log names every row a takeover
+displaces, with which of the three cases it was.
 
 Declare them as nullable returned fields to receive them:
 
@@ -99,10 +105,13 @@ over; if you keep seeing one, that is worth a bug report, and these two fields p
 the host log are what makes it a reportable one.
 
 On the host side, the log carries the same facts. A refused run prints
-`holder=`, `heldForMs=` and its own `refused=` kind; each run prints taking and
-releasing the lease; and the background isolate prints entering and leaving. A
-"took the lease" with no matching "released" is a lease a torn-down isolate never
-gave back — which is a thing you can see rather than infer.
+`holder=`, `heldForMs=` and its own `refused=` kind; taking and releasing the
+lease are each a line, from the lease itself, so an update check's data pull and
+an account switch are bracketed as well as an ordinary run; and the background
+isolate prints entering and leaving. A "took the lease" with no matching
+"released" is a lease a torn-down isolate never gave back — which is a thing you
+can see rather than infer. See [startup
+diagnostics](/docs/guides/startup-diagnostics/#find-out-why-a-sync-says-busy).
 
 This outcome handling is covered by host and generated-bridge tests. iOS remains
 experimental and untested.

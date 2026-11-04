@@ -70,6 +70,15 @@ data-only message). The same two facts are readable from the page through
 `sync.status().leaseKind` and `.leaseAgeMs`
 ([sync outcomes](/docs/guides/sync-outcomes/#busy-finding-out-who-is-holding-the-lease)).
 
+**It names the class of run, not the individual run.** The UI isolate has one
+sync driver, so two foreground triggers overlapping — the UI-start sync and the
+connectivity sync, which fire milliseconds apart on a reconnect — read
+`holder=foreground refused=foreground`. That rules out the background isolate,
+which is usually what you are asking about. To tell the two foreground triggers
+apart, read the trigger lines immediately above (`sync: connectivity came back`,
+`update: ...`) and match the refused run's `heldForMs` against the timestamp of
+the `took the lease` line.
+
 **The pair of lines is the thing to look for.** A `took the lease` with no
 matching `released the lease` is a run that was torn down while holding it — a
 cancelled background job gets no chance to clean up — and the background isolate
@@ -87,9 +96,22 @@ than permanent — but it is now something the log shows rather than something y
 infer from a `busy`. If you see it, that is a reportable bug: include these lines,
 the `adb shell dumpsys activity exit-info` output below, and the PID.
 
+The take and release lines come from the lease itself, so a path that acquires
+without a full run — an update check's data pull, the garbage collector's pair
+step, an account switch — is bracketed too.
+
 These lines change no lease deadline and no takeover rule. A lease past its
 expiry, dated in the future, or left by a process that is gone is taken over as
-before, and each of those cases logs its own line when it happens.
+before, and **each of the three now says which it was**:
+
+```text
+sync: taking over a lease (kind=background, written 183001ms ago): past its 2-minute expiry
+```
+
+One thing to know about a `heldForMs` above 120000 on a release line: the lease
+had already expired and may have been taken over mid-run, and releasing deletes
+the row unconditionally, so it clears the new holder's lease out from under it.
+That behaviour is not new — this number is the first thing that makes it visible.
 
 ## Capture a recurrence
 
