@@ -119,9 +119,10 @@ case: there the old schema's values are still the right shape for the bundle bei
 reverted to. **The failing page cannot refill it on the way out:** dropping the cache is
 one step of a rollback whose other steps are asynchronous, and the failed bundle's page is
 still on screen and still able to call the bridge through all of them — so from just before
-the drop until the replacement page starts, `data.cache` fails `E_DENIED` and says why. A
-REST response that lands in that window is simply not cached; the page that replaces it
-fetches again.
+the drop until the document *that rollback asked for* starts, `data.cache` fails `E_DENIED`
+and says why. Not merely until the next page load: the failed page can navigate itself, and
+a rollback whose own reload fails leaves the cache closed rather than open. A REST response
+that lands in that window is simply not cached; the page that replaces it fetches again.
 Recorded account switch/sign-out clears **all** cached values alongside writable
 rows, and emits `sync.changed` for cache-enabled buckets. A refused `E_PENDING`
 switch leaves them intact; refresh and first account adoption preserve them.
