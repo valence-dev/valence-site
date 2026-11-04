@@ -11,7 +11,7 @@ target; iOS remains experimental and untested.
 ## Gate grown parameters
 
 `app.info().bridge` is your app's schema number. `builtins` is Valence's capability
-revision, currently 16, independent of how many custom methods your app added.
+revision, currently 20, independent of how many custom methods your app added.
 
 ```ts
 const info = await call('app.info');
@@ -73,5 +73,17 @@ discover pending IDs for a cancel-by-difference refill. `notify.pending()` keeps
 every field it has. Gate it with `has('notify.pendingIds')`; see
 [Local notifications](/docs/guides/local-notifications/).
 
-Source of truth: contracts, "Schema 15 returned-field additions (R17)" and
-"Schema 16: `notify.pendingIds` (R28)".
+## Revision 20: who holds the sync lease
+
+Two more nullable returned fields, on `SyncStatus`: `leaseKind` and `leaseAgeMs`.
+`reason` says a run was refused; these say by what, and for how long. `leaseKind`
+is `foreground`, `background`, `push`, or `unknown` for a held lease written by an
+older host — and both fields are null whenever a run starting now would not be
+refused, including a lease this host is about to take over. Gate on
+`(info.builtins ?? 0) >= 20`. They are for reporting a stuck-looking sync
+accurately, not for deciding a holder has leaked: full rules and an example in
+[Sync outcomes](/docs/guides/sync-outcomes/#busy-finding-out-who-is-holding-the-lease).
+
+Source of truth: contracts, "Schema 15 returned-field additions (R17)",
+"Schema 16: `notify.pendingIds` (R28)" and
+"Revision 20 returned-field additions (S9)".

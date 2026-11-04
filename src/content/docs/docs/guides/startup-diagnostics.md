@@ -53,6 +53,44 @@ app/plugin queries through `store.db` need their own instrumentation. The first
 opener owns the cached store's logger in each isolate; direct `ValenceStore.open`
 callers can pass `log` too.
 
+## Find out why a sync says `busy`
+
+A `busy` reply means a run was refused because another one holds the sync lease.
+The log names which one, and for how long it had held it:
+
+```text
+sync: took the lease kind=background pid=4893
+sync: another sync holds the lease; skipping this run holder=background heldForMs=7001 refused=foreground
+sync: released the lease kind=background heldForMs=11280
+```
+
+`kind` is `foreground` (UI start, resume, reconnect, `sync.now`, or an update
+check's data pull), `background` (the periodic job) or `push` (woken by a
+data-only message). The same two facts are readable from the page through
+`sync.status().leaseKind` and `.leaseAgeMs`
+([sync outcomes](/docs/guides/sync-outcomes/#busy-finding-out-who-is-holding-the-lease)).
+
+**The pair of lines is the thing to look for.** A `took the lease` with no
+matching `released the lease` is a run that was torn down while holding it — a
+cancelled background job gets no chance to clean up — and the background isolate
+brackets its whole run as well:
+
+```text
+sync: background isolate entered kind=background pid=4893
+sync: background isolate left kind=background pid=4893
+```
+
+An `entered` with no `left`, followed by `busy` replies naming
+`holder=background`, is a lease a cancelled isolate did not give back. The next
+run takes it over once it passes its two-minute expiry, so this is slow rather
+than permanent — but it is now something the log shows rather than something you
+infer from a `busy`. If you see it, that is a reportable bug: include these lines,
+the `adb shell dumpsys activity exit-info` output below, and the PID.
+
+These lines change no lease deadline and no takeover rule. A lease past its
+expiry, dated in the future, or left by a process that is gone is taken over as
+before, and each of those cases logs its own line when it happens.
+
 ## Capture a recurrence
 
 Record the installed build and snapshot revision, and establish that Android

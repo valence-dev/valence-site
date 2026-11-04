@@ -47,5 +47,62 @@ types. Older hosts can still report `ok` for these failures; this is not a
 capability test for their behavior. See [Login and secrets](/docs/guides/auth/)
 for token rejection and [Lifecycle](/docs/guides/lifecycle/) for event handling.
 
+## `busy`: finding out who is holding the lease
+
+`busy` says a run was refused, not who refused it. On a host at built-in revision
+20 or above, `sync.status()` answers that: `leaseKind` is the kind of run holding
+the lease and `leaseAgeMs` is how long it has held it.
+
+```ts
+const s = await call('sync.status');
+if (s.leaseKind == null) {
+  // Nothing is holding it. A `busy` a moment ago has already cleared.
+} else {
+  console.log(`held by ${s.leaseKind} for ${s.leaseAgeMs} ms`);
+}
+```
+
+`leaseKind` is `foreground` (UI start, resume, reconnect, `sync.now`, or an update
+check's data pull), `background` (the periodic job), `push` (woken by a data-only
+message), or `unknown` on a host older than revision 20 that is nevertheless
+holding one. Like `reason`, it is an **open set** — treat a value you do not
+recognise as "something holds it".
+
+Both fields are null whenever a run starting now would **not** be refused. That
+includes a lease the host is about to take over: one that has passed its two-minute
+expiry, one dated in the future, or one left behind by a launch that crashed. Those
+are not what a `busy` is about, and the host's log names them instead.
+
+Declare them as nullable returned fields to receive them:
+
+```json
+"SyncStatus": {
+  "pending": "int",
+  "lastSyncedAt": "int?",
+  "offline": "bool",
+  "reason": "string?",
+  "leaseKind": "string?",
+  "leaseAgeMs": "int?"
+}
+```
+
+Gate on `(info.builtins ?? 0) >= 20`, not on your own schema number
+([capabilities and status](/docs/guides/capabilities-and-status/)).
+
+**Use them to report, not to decide.** They exist so a stuck-looking sync can be
+described accurately — in a diagnostics screen, a support log, or a bug report —
+and so the host's own log can be read. Do not spin on `leaseAgeMs` waiting to
+declare the holder dead and do something about it: the expiry and takeover rules
+are the host's, and a page cannot release someone else's lease. If you are looking
+at a `background` lease older than a couple of minutes, the next run will take it
+over; if you keep seeing one, that is worth a bug report, and these two fields plus
+the host log are what makes it a reportable one.
+
+On the host side, the log carries the same facts. A refused run prints
+`holder=`, `heldForMs=` and its own `refused=` kind; each run prints taking and
+releasing the lease; and the background isolate prints entering and leaving. A
+"took the lease" with no matching "released" is a lease a torn-down isolate never
+gave back — which is a thing you can see rather than infer.
+
 This outcome handling is covered by host and generated-bridge tests. iOS remains
 experimental and untested.
