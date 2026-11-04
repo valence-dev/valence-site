@@ -34,8 +34,10 @@ never extended by this option.
 
 Sign-out and an account switch empty the jar, and a response that was already in flight
 cannot refill it: the host stamps each request with the jar's generation and drops the
-`Set-Cookie` of a response whose generation has moved on. The page still receives the
-response; only its cookies are refused.
+`Set-Cookie` of a response whose generation has moved on. The same stamp governs the
+outgoing side — a request that began before the change sends no `Cookie` and no CSRF
+mirror, because its bearer token belongs to the account that is leaving. The page still
+receives the response; only its credentials are refused.
 
 Cookies remain in the reserved secure-storage key, never readable or writable by
 the page. The same one-origin grant, HTTPS rule (loopback excepted), path matching

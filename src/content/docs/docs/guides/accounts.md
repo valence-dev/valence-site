@@ -107,8 +107,10 @@ just left, and no app signs a user out meaning to keep their session. **A reques
 flight cannot put them back either:** `http.request` takes no lease, so a response begun as one user can
 arrive after the sign-out, and its `Set-Cookie` would otherwise refill the jar the sign-out just emptied
 for the next user's requests to send. The host stamps each request with the jar's generation and drops
-the cookies of a response whose generation no longer matches. Your page still gets the response — only
-its credentials are refused — so discard results fetched under the previous account yourself. The first call that names an id when none is recorded **adopts**
+the cookies of a response whose generation no longer matches — and a request that straddles the change
+sends no cookie out either, because its bearer token belongs to the account that is leaving. Your page
+still gets the response — only its credentials are refused — so discard results fetched under the
+previous account yourself. The first call that names an id when none is recorded **adopts**
 it and clears nothing, which is what makes the upgrade safe: your current user is signed in on the
 device right now, and wiping there would destroy the data of the person holding the phone.
 
