@@ -19,39 +19,26 @@ Enable a bucket in the **store build**:
 }
 ```
 
-Declare the new method in your app's bridge schema. **18 is the revision the name was
-reserved in, not the number most apps write.** The number to declare is
-`max(18, your next schema version)`: 18 only if your last store build's schema version
-was below it, and otherwise one above that baseline, with `version` raised to match.
-`valence codegen` does the arithmetic for you and refuses anything lower, naming the
-number — so if it says `declare 20`, declare 20 and never lower it again.
+Revision 18 is the package's reserved minimum, not the number every app should
+copy. For a **new** declaration use `since >= max(18, shipped store schema
+version + 1)` and raise the app schema `version` to at least that number. For
+example, an app whose store baseline is 19 declares `since: 20` and `version: 20`.
+The starter template uses 18 because it has no previous store baseline.
+
+If `data.cache` already shipped, preserve its recorded `since` and shape. If the
+CLI refuses a change, restore the recorded declaration from
+`.valence/baseline.json` (`storeSchema.methods["data.cache"]`); do not rename it
+to `data.cache.v2` or rebaseline to bypass the refusal. A renamed method does not
+delegate to the package implementation. The following declaration is for the
+store-19 example:
 
 ```json
 "data.cache": {
-  "since": 18,
+  "since": 20,
   "params": { "bucket": "string", "key": "string", "value": "json?" },
   "returns": "void"
 }
 ```
-
-**A cache-enabled bucket is still a data bucket, so it is still pulled.** The grant adds
-an overlay; it does not take the bucket out of `data`. Every declared bucket is requested
-on every sync, so a bucket you declared purely to hold REST overlays will ask your sync
-server for rows it is never going to have — and a backend that answers `404 unknown
-bucket`, which is a reasonable answer to that question, **fails the run, not just that
-bucket.** Any non-200 pull makes the result `reason: "failed"` and stops
-`lastSyncedAt` advancing, so every page reading `sync.status` is told the sync failed —
-permanently, on an app whose data is otherwise fine. The other buckets' rows still arrive.
-Serve overlay-only buckets as an empty page instead:
-
-```json
-{ "rows": [], "max": 0, "more": false }
-```
-
-So adopting the REST cache is a change on your sync server as well as in your config. The
-reference REST-to-sync adapter in the repo serves its one bucket and answers 404 for every
-other name on purpose — an unknown bucket is usually a typo — so add your overlay-only
-buckets to it as you would to any backend.
 
 Regenerate and ship the native host. An OTA cannot add the compiled grant. Removing a grant in a store build
 clears that bucket's retained overlays before native startup exposes reads;
@@ -96,6 +83,25 @@ no sync cursor, outcome or freshness. Await the write and refetch. `sync.status`
 describes server sync, not REST freshness. Cache-only data never satisfies the
 OTA updater's synced-pair gate. For an API-only app, keep the bucket schema stable;
 an OTA requiring a new schema still needs the normal sync readiness protocol.
+
+A cache grant does **not** remove a bucket from sync. With `sync.base` configured,
+normal unscoped sync pulls the active manifest's read-only data pairs, including
+cache-enabled buckets. A scoped sync may select fewer buckets. Publish the
+normal sync endpoint even when a bucket will contain only REST overlays. For a
+new empty `days` bucket at schema 1, the dynamic endpoint answers HTTP 200:
+
+```json
+{ "bucket": "days", "schema": 1, "rows": [], "max": 0, "more": false }
+```
+
+Keep any existing server history and cursor; never replace a nonempty bucket's
+endpoint with this example. Static sync needs the equivalent valid empty index
+under the normal static protocol. A 404 makes the run incomplete (`failed`),
+without undoing successful work in other buckets or deleting queued edits;
+it is not an instruction to skip this bucket. With no `sync.base`, no pull is
+attempted. There is no per-bucket cache-only sync exemption in 0.4.
+The reference adapter in `examples/rest-sync-adapter` serves only `items` and
+returns 404 for other names; add empty overlay buckets there explicitly too.
 
 A new data schema starts with no cached values. Old-schema values remain for
 rollback until ordinary post-commit garbage collection removes that pair.

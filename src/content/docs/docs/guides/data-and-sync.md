@@ -310,4 +310,7 @@ For APIs that do not speak the sync protocol, revision-18 `data.cache` stores
 selected JSON values in a separate local overlay. A store-compiled `cache`
 bucket grant is required. Reads merge it with server rows; pulls replace it.
 It never creates an outbox operation, advances sync freshness or proves OTA data
-readiness. [Setup and lifetimes](/docs/guides/rest-cache/).
+readiness. New declarations use `since >= max(18, shipped store schema version + 1)`;
+preserve an already-shipped declaration. Cache-enabled buckets are still pulled
+when sync is configured: serve a valid empty page/index for an empty bucket,
+not a 404, which makes the run incomplete. [Setup and lifetimes](/docs/guides/rest-cache/).
