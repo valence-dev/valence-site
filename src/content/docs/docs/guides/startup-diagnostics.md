@@ -70,6 +70,15 @@ data-only message). The same two facts are readable from the page through
 `sync.status().leaseKind` and `.leaseAgeMs`
 ([sync outcomes](/docs/guides/sync-outcomes/#busy-finding-out-who-is-holding-the-lease)).
 
+**It names the class of run, not the individual run.** The UI isolate has one
+sync driver, so two foreground triggers overlapping — the UI-start sync and the
+connectivity sync, which fire milliseconds apart on a reconnect — read
+`holder=foreground refused=foreground`. That rules out the background isolate,
+which is usually what you are asking about. To tell the two foreground triggers
+apart, read the trigger lines immediately above (`sync: connectivity came back`,
+`update: ...`) and match the refused run's `heldForMs` against the timestamp of
+the `took the lease` line.
+
 **The pair of lines is the thing to look for.** A `took the lease` with no
 matching `released the lease` is a run that was torn down while holding it — a
 cancelled background job gets no chance to clean up — and the background isolate

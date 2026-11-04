@@ -64,7 +64,11 @@ if (s.leaseKind == null) {
 
 `leaseKind` is `foreground` (UI start, resume, reconnect, `sync.now`, or an update
 check's data pull), `background` (the periodic job), `push` (woken by a data-only
-message), or `unknown` for a lease row written before revision 20 that is
+message). **It names the class of run, not the individual run:** the UI isolate
+has one sync driver, so two overlapping foreground triggers read
+`holder=foreground refused=foreground`. That rules out the background isolate,
+which is usually the question; the host log distinguishes the rest. Or `unknown`
+for a lease row written before revision 20 that is
 nevertheless held. (A host older than revision 20 does not return the field at
 all — it is undefined, which is what the `builtins` gate below is for.) Like `reason`, it is an **open set** — treat a value you do not
 recognise as "something holds it".
