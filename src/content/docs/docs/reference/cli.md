@@ -147,7 +147,17 @@ node valence/valence.mjs bundle --requires-bridge 2
 
 `bundle` warns whenever the value lands above the version recorded by your last `--store` build, and tells you which number to pass. It stays quiet when a store build raises the floor itself.
 
-**It also warns when you pin it *below* the schema version,** listing the methods that then need a `has()` guard. That is the other half of the trap: a bundle pinned to 1 which calls a `since: 2` method *unguarded* passes check 5 on every bridge-1 host, loads fine, and throws `E_UNSUPPORTED` on every call — a feature dead in the field with no build-time and no store signal.
+**It also warns when you pin it *below* the schema version,** listing the methods **and the events** that then need a `has()` guard, with what each one does on the older host:
+
+```
+warning: requires.bridge is pinned to 20, below the schema version 21, so 1 method and
+1 event need a newer host than this bundle asks for: bundle.check (throws E_UNSUPPORTED),
+bundle.checked (never emitted). Gate every one of them on has(): an ungated call throws
+E_UNSUPPORTED on an older host, and an ungated subscription waits for an event that never
+arrives, which is the failure you are least likely to notice.
+```
+
+That is the other half of the trap: a bundle pinned to 1 which calls a `since: 2` method *unguarded* passes check 5 on every bridge-1 host, loads fine, and throws `E_UNSUPPORTED` on every call — a feature dead in the field with no build-time and no store signal. **An event fails more quietly than that**, which is why it is named here too: the older host emits nothing, the subscription never fires, and there is no error anywhere to find.
 
 **The baseline records only your newest store build.** If an older one is still in the field, that is the number to pin to, and only you know it — so silence from this warning does not mean nothing is stranded.
 
