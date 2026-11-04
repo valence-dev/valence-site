@@ -313,4 +313,6 @@ It never creates an outbox operation, advances sync freshness or proves OTA data
 readiness. New declarations use `since >= max(18, shipped store schema version + 1)`;
 preserve an already-shipped declaration. Cache-enabled buckets are still pulled
 when sync is configured: serve a valid empty page/index for an empty bucket,
-not a 404, which makes the run incomplete. [Setup and lifetimes](/docs/guides/rest-cache/).
+not a 404, which makes the run incomplete. Nothing bounds a granted bucket but your own
+pruning: one value is capped at 64 KiB and the row count, total bytes and age are not.
+[Setup and lifetimes](/docs/guides/rest-cache/).

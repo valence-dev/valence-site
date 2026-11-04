@@ -1,3 +1,7 @@
+## Unreleased: say what bounds the REST cache, because nothing does
+
+`data.cache` caps one value at 64 KiB and nothing else — not the row count, not the total bytes, not their age — so a page that never prunes fills the device, and clearing app data is then the user's only remedy. The REST cache guide now has a section on it with the prune pattern that works and the measurement nobody had written down (`data.list` returns `usn: -2` for exactly the cache rows, which `data.count` cannot tell you because it counts the merged view on purpose). `valence doctor` reports the grant and the missing ceiling in a `REST cache` row. The compiled ceiling itself — per-bucket `maxRows` or one `cacheMaxBytes`, oldest write evicted first — is not in 0.4: the cache table has no written-at column. [REST cache](https://getvalence.pages.dev/docs/guides/rest-cache/#nothing-bounds-the-cache-except-you).
+
 ## Unreleased: the release warning names the events too
 
 `valence bundle --requires-bridge <n>` warns when you pin below your schema version, and it listed only the methods. An event declared above the pin needs the newer host exactly as much — the older host never emits it — and failed more quietly: nothing thrown, nothing logged, a subscription that waits for ever. Both kinds are now counted and named, with what each does on the old host (`throws E_UNSUPPORTED` / `never emitted`), and the singular case reads as a sentence. [CLI reference](https://getvalence.pages.dev/docs/reference/cli/#requiresbridge-is-a-one-way-door).
