@@ -144,3 +144,11 @@ diagnostics](/docs/guides/startup-diagnostics/#find-out-why-a-sync-says-busy).
 
 This outcome handling is covered by host and generated-bridge tests. iOS remains
 experimental and untested.
+
+
+Background SQLite lock recovery keeps committed page counts, touched buckets and the
+remaining outbox count, including pages committed before a later page or lease renewal
+fails. Authorization and offline outcomes keep their precedence. A throwing diagnostic
+sink cannot fail recovery. If the final outbox-count read also fails, that error reaches
+the job rather than returning a fabricated zero. A cleanup lock cannot hide an earlier
+non-lock work error. Lease ownership, expiry and pre-emption rules are unchanged.
