@@ -41,6 +41,10 @@ These are the decisions the tests exercise:
 - A ready trial commits. A foreground timeout counts one failure and reloads current without spending
   the next UI start's retry. Time in the background counts nothing; late/current ready calls cannot
   commit a trial.
+- A timeout refuses the given-up page's `data.cache` with `E_DENIED` until the document *that swap*
+  asked for starts, and accepts it again after, with the trial's overlays gone. A swap with nothing
+  left to serve throws, loads no page and logs it, and neither that failure nor a self-navigation by
+  the given-up page releases the refusal.
 - A dead WebView content process reloads the same bundle at the same route and spends no trial strike;
   one that keeps dying stops after three recoveries, releases the WebView and clears the trial marker
   on disk so the next launch spends none either. A resume that reclaims the same port reloads the page
