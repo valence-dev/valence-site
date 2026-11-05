@@ -152,3 +152,11 @@ diagnostics](/docs/guides/startup-diagnostics/#find-out-why-a-sync-says-busy).
 
 This outcome handling is covered by host and generated-bridge tests. iOS remains
 experimental and untested.
+
+Committed HTTP pages and static chunks remain in `changed` and `buckets` even
+when a later page or lease renewal locks. Earlier unauthorized/offline outcomes
+retain precedence. A cleanup lock cannot hide a primary non-lock failure or its
+stack, and a non-lock cleanup failure still surfaces. A release-only lock retains
+the completed result and logs safely. Lease ownership and timing are unchanged.
+The background final-read lock fallback remains and cannot report unreadable
+progress or pending counts.
