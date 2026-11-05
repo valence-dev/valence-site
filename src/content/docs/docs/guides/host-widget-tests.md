@@ -20,6 +20,12 @@ flutter test test/app_widget_test.dart
 The command is also included in `flutter test`. Run the full suite and `dart analyze --fatal-infos .`
 before handing off a runtime change.
 
+The framework example has a separate wiring suite: run `flutter test` in
+`packages/valence/example`. It checks generated dispatch against the runtime's
+public results. For `app.info`, the built-in capability revision comes from the
+runtime, while `bridge` comes from the app's generated `hostBridgeVersion`.
+The core runtime suite checks the expected capability revision separately.
+
 ## What stays real
 
 The fixture verifies signed bundles, opens a temporary SQLite database and binds a loopback socket.
