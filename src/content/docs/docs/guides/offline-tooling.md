@@ -147,4 +147,34 @@ Stable IDs are `bridge`, `loopback`, `updater`, `store-sync`, `integration`; eve
 
 `--tests` executes mapped unit tests. Integration files stay WARN until a separate emulator/device run supplies evidence. Missing or unexecuted checks are WARN, executed failures are FAIL, and any FAIL exits nonzero. A passing doctor cannot establish store compliance or device behavior. Android is tested; iOS remains experimental and untested.
 
+### Reading a doctor run that did not finish
+
+Doctor prints `running <name>` before each check and `<status> <name> (<ms> ms) <detail>` after it, to
+**stderr**; stdout stays exactly one JSON document, and each row in it ends with its own elapsed
+milliseconds. Capture both streams in CI. If your own wrapper kills doctor on a timeout, the completed
+checks and the name of the one that was still running are in the stderr capture — a trailing
+`running <name>` with no result after it **is** the answer to "where did the time go", and stdout in that
+case is empty, because the JSON document is written once at the end.
+
+`--tests` takes as long as your mapped suites take. Every child command doctor spawns is bounded at
+**180 seconds** — one `flutter test` per mapped layer, `flutter pub deps --json`, and the Git
+private-key scan, which walks every tracked and non-ignored file and so grows with your repository rather
+than with your app. Budget the sum of those bounds, not one of them.
+
+A command killed by its bound is **not** a failing test, and doctor says which of the two happened:
+
+```text
+FAIL §8 bridge  flutter test failed for bridge | Fix: correct the mapped test path or failing test, …
+FAIL §8 bridge  flutter test for bridge was killed by its own 180s timeout; no assertion ran, so this
+                says nothing about whether the app is correct | Fix: run "flutter test …" in host.dir
+                yourself; doctor runs one Flutter command at a time and a second concurrent run is the
+                usual cause
+```
+
+Both are FAIL and both exit nonzero — doctor could not establish what the row claims — but only the first
+is a statement about your app. The same distinction applies to `flutter pub deps --json` and to the
+private-key scan, where it matters most: a scan that could not finish must never be read as "no key
+found". If you reach a bound, check that nothing else is running a Flutter command in the same checkout;
+doctor itself never runs two at once.
+
 The packaged example combines the schema-3 batch/status demo with the login and secure-storage demo. Both use the generated host capabilities and the same signed built-in bundle.
