@@ -81,6 +81,22 @@ Your router must listen to History API navigation. For routers with their own AP
 const stopLinks = onLink(({ path }) => router.navigate(path), reportError);
 ```
 
+The handler also receives `initial`, which says **which arrival this was**: `true` for the
+link that was waiting when the page started, `false` for one opened while the app was
+already running. The helper has always known the difference — it is what makes a live
+event supersede a pending launch reply — and this is how it tells you, so you can write
+the cross-source rule below without hand-rolling the subscription.
+
+```ts
+const stopLinks = onLink(({ path, initial }) => {
+  if (!initial) return arbiter.apply(path);   // a live tap always wins
+  arbiter.applyLaunch(path);                  // the first launch reply; later ones are dropped
+});
+```
+
+`initial` is added by the client, not sent by the host, so there is no schema to check and
+no `has()` gate. Handlers that ignore it keep working unchanged.
+
 Install one subscription at the app root after `connect()`. Unsupported schemas,
 older hosts and browsers without a `link.initial` shim are a no-op. The helper
 subscribes before requesting the initial link, drops a delayed initial reply if a
@@ -98,6 +114,17 @@ which destination arrived most recently, apply that, and have each handler clear
 target. Pass over a pending initial reply once a live event has superseded it, rather than letting the
 await order decide. App-c reproduced the failure in an isolated scheduler before it ever saw it on a
 device, which is the cheap way to find it.
+
+With `initial` on the link side and the two names `notify.initial` / `notify.tapped` on the
+notification side, both sources now label themselves, so one shared arbiter can hold the rule: a live
+event always applies, the first launch reply applies, every later launch reply is dropped.
+
+**One part of this is not solvable, and it is worth knowing where the floor is.** Neither launch
+mailbox carries an arrival *time*, so "most recently" can only ever mean the order your page observed,
+never the order the user tapped. On a cold start holding both a tapped reminder and a deep link,
+whichever mailbox resolves first wins, and it may be the older tap. Closing that needs a timestamp on
+both initial replies, which is a schema change and is not in 0.4. The rule above is the limit of what a
+page can do today, and it is worth doing: it fixes every case where the two arrive at different times.
 
 For manual integration, subscribe to `link.opened` before calling
 `call('link.initial')`. The call consumes the latest pending accepted link once;

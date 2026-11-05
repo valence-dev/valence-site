@@ -13,7 +13,7 @@ description: Show honest sync status when a server rejects a request, sends inva
 | `busy` | Another sync held the lease; no request was attempted | Check already running |
 | `offline` | At least one request had a transport failure | Could not connect |
 | `unauthorized` | A request carrying a bearer token received 401 | Sign in again |
-| `failed` | A server response or protocol error left a pull or push incomplete, **or a scoped run matched no bucket and attempted nothing** | Could not sync |
+| `failed` | A server response or protocol error left a pull or push incomplete, **a scoped run matched no bucket and attempted nothing, or a background run met the database lock once it was already going** | Could not sync |
 
 HTTP 403, HTTP 500, an anonymous HTTP 401, an invalid response body and invalid
 pull ordering all count as `failed`. So does `sync.now({ buckets })` naming only
@@ -103,6 +103,35 @@ are the host's, and a page cannot release someone else's lease. If you are looki
 at a `background` lease older than a couple of minutes, the next run will take it
 over; if you keep seeing one, that is worth a bug report, and these two fields plus
 the host log are what makes it a reportable one.
+
+## When a launch and a background sync collide
+
+Android's WorkManager reschedules an unfinished periodic job **immediately** on the next launch — so
+after a force-stop, a crash, a task swipe or a reboot, the one moment a background sync is most likely
+to be running is the moment your first screen needs the database most. What that launch looks like:
+
+- your page's first reads queue behind the background write, and the host logs
+  `store: waiting operation=… elapsedMs=…` for each one that waited;
+- the foreground sync is refused by a run in its own process, with `holder=background`;
+- **the update check gives up, so an OTA that is already published does not install on that launch.**
+  It logs `update: step 7 stopped, another sync holds the lease after a 5-second wait holder=…
+  heldForMs=…`.
+
+This resolves itself. The next launch finds a lease left by a process that is gone, takes it over and
+installs the bundle in under a second. The host deliberately does **not** take the lease away from a run
+that is still going: the holder is mid-transaction and has no idea it was displaced, so a second sync
+starting underneath it is exactly the concurrent write over the user's own rows that the lease exists to
+prevent.
+
+What you can do from the page is make the wait visible rather than blank. Render your first screen from
+whatever you already have before awaiting a read, and treat a slow first read as a loading state rather
+than an empty one — the collision is the worst case of the general rule that an offline-first screen
+should never depend on a read finishing quickly.
+
+If the background run itself meets the lock, it reports `failed` and does not fail the WorkManager job.
+Only a locked *open* answers `busy`; once a run has taken the lease and may already have pulled a
+bucket, "nothing was attempted" would not be true. A non-lock error still reaches your worker, so a real
+bug is not hidden by this.
 
 On the host side, the log carries the same facts. A refused run prints
 `holder=`, `heldForMs=` and its own `refused=` kind; taking and releasing the
