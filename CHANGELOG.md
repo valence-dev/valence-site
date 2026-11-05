@@ -1,5 +1,13 @@
 ## Unreleased: a rollback that cannot serve its replacement now says so
 
+## Unreleased: background lock result accuracy
+
+Background SQLite lock recovery now retains committed page counts and remaining queued
+writes instead of returning zeros. Diagnostic failures do not fail recovery, and a cleanup
+lock cannot hide a different work error. An unreadable final outbox count still throws,
+because reporting zero would be false. No schema or package version change.
+
+
 A release given up on after its ready window has its cached rows dropped and its `data.cache` writes refused until the replacement document starts. If serving that replacement fails, the refusal correctly stays up — but until now nothing said so: the error escaped a timer unnamed, and the app sat on the failed page with its cache closed and no line in the log. The host now logs it, naming the trial and the error. Nothing an app does changes. [REST cache](https://getvalence.pages.dev/docs/guides/rest-cache/)
 
 ## Unreleased: four review findings in the same day's own work

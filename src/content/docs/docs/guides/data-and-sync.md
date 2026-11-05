@@ -316,3 +316,5 @@ when sync is configured: serve a valid empty page/index for an empty bucket,
 not a 404, which makes the run incomplete. Nothing bounds a granted bucket but your own
 pruning: one value is capped at 64 KiB and the row count, total bytes and age are not.
 [Setup and lifetimes](/docs/guides/rest-cache/).
+
+Background lock recovery retains committed progress and queued-write counts. If the final count cannot be read, the error propagates instead of reporting an empty outbox. See [sync outcomes](/docs/guides/sync-outcomes/).
