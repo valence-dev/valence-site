@@ -157,7 +157,7 @@ E_UNSUPPORTED on an older host, and an ungated subscription waits for an event t
 arrives, which is the failure you are least likely to notice.
 ```
 
-That is the other half of the trap: a bundle pinned to 1 which calls a `since: 2` method *unguarded* passes check 5 on every bridge-1 host, loads fine, and throws `E_UNSUPPORTED` on every call — a feature dead in the field with no build-time and no store signal. **An event fails more quietly than that**, which is why it is named here too: the older host emits nothing, the subscription never fires, and there is no error anywhere to find.
+(Those numbers are a real release: an app whose last store build recorded schema 20 declares a built-in reserved at revision 19 as `since: 21`, because the rule is `max(reserved, baseline + 1)`.) That is the other half of the trap: a bundle pinned to 1 which calls a `since: 2` method *unguarded* passes check 5 on every bridge-1 host, loads fine, and throws `E_UNSUPPORTED` on every call — a feature dead in the field with no build-time and no store signal. **An event fails more quietly than that**, which is why it is named here too: the older host emits nothing, the subscription never fires, and there is no error anywhere to find.
 
 **The baseline records only your newest store build.** If an older one is still in the field, that is the number to pin to, and only you know it — so silence from this warning does not mean nothing is stranded.
 
