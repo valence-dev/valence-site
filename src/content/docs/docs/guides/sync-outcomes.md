@@ -128,10 +128,18 @@ whatever you already have before awaiting a read, and treat a slow first read as
 than an empty one — the collision is the worst case of the general rule that an offline-first screen
 should never depend on a read finishing quickly.
 
-If the background run itself meets the lock, it reports `failed` and does not fail the WorkManager job.
-Only a locked *open* answers `busy`; once a run has taken the lease and may already have pulled a
-bucket, "nothing was attempted" would not be true. A non-lock error still reaches your worker, so a real
-bug is not hidden by this.
+If the background run itself meets the lock, it does not fail the WorkManager job — and **where the lock
+lands decides which answer you get**, because the two are not interchangeable:
+
+- **taking the sync lease — `busy`.** The lease is the first write any run makes, so no lease means no
+  pull, no push and nothing observed, which is exactly what `busy` has always promised.
+- **once the run is going — `failed`,** carrying the buckets and `changed` count it had already earned
+  rather than zeros, so your freshness line still learns what moved before the lock stopped it.
+- **anything that is not a lock still throws,** so a real bug is not hidden by this.
+
+A lease the host cannot release does not throw the run's result away either; the row then stands until
+its two-minute expiry, and the log says so, because a "took the lease" with no matching "released" would
+otherwise read as a torn-down isolate.
 
 On the host side, the log carries the same facts. A refused run prints
 `holder=`, `heldForMs=` and its own `refused=` kind; taking and releasing the

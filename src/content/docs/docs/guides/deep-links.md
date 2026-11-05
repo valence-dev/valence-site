@@ -95,7 +95,10 @@ const stopLinks = onLink(({ path, initial }) => {
 ```
 
 `initial` is added by the client, not sent by the host, so there is no schema to check and
-no `has()` gate. Handlers that ignore it keep working unchanged.
+no `has()` gate. Handlers that ignore it keep working unchanged. If you want to *name* the
+parameter type for a router function declared elsewhere, your generated `bridge.g.ts`
+re-exports `ReceivedLink` (and `AppLink`), so you never need to import from
+`@getvalence/bridge` yourself.
 
 Install one subscription at the app root after `connect()`. Unsupported schemas,
 older hosts and browsers without a `link.initial` shim are a no-op. The helper
