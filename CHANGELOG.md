@@ -1,3 +1,7 @@
+## Unreleased: a rollback that cannot serve its replacement now says so
+
+A release given up on after its ready window has its cached rows dropped and its `data.cache` writes refused until the replacement document starts. If serving that replacement fails, the refusal correctly stays up — but until now nothing said so: the error escaped a timer unnamed, and the app sat on the failed page with its cache closed and no line in the log. The host now logs it, naming the trial and the error. Nothing an app does changes. [REST cache](https://getvalence.pages.dev/docs/guides/rest-cache/)
+
 ## Unreleased: four review findings in the same day's own work
 
 - **A pulled row with a negative `usn` is refused by the row shape.** `usn: -2` means a cache overlay and `-1` means a pending write, so a pulled row at either would be a server row no page could tell from its own cache — and the static sync variant, which takes its cursor from the index rather than from the rows, had no check that would stop it. No change if you run a sync server: a USN counts from 1.
