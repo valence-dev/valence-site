@@ -149,6 +149,11 @@ Stable IDs are `bridge`, `loopback`, `updater`, `store-sync`, `integration`; eve
 
 ### Reading a doctor run that did not finish
 
+On Windows, the `where.exe flutter.bat` discovery command uses the same child
+budget. A timeout or failed discovery stays FAIL and never starts Flutter; only a
+completed lookup with no match reports Flutter unavailable. This prevents a
+timed-out lookup from turning an unexecuted check into a harmless missing-SDK warning.
+
 Doctor prints `running <name>` before each check and `<status> <name> (<ms> ms) <detail>` after it, to
 **stderr**; stdout stays exactly one JSON document, and each row in it ends with its own elapsed
 milliseconds. Capture both streams in CI. If your own wrapper kills doctor on a timeout, the completed
