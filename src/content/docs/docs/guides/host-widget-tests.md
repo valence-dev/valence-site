@@ -56,6 +56,11 @@ These are the decisions the tests exercise:
 
 ## Timing and limits
 
+Cold startup behind the native update blocker still arms sync. Mount that case
+through `tester.runAsync`, as the shared mounting helper does, and drain real I/O
+after disposal before closing the test-owned database. A painted blocker alone
+does not mean the startup sync has finished; its diagnostic timer can still be active.
+
 Production measures foreground time with a Dart `Stopwatch`, which Flutter's fake clock cannot
 advance. Page-start callbacks run through `tester.runAsync` with short configured deadlines and real
 ticker waits. Disposal waits beyond the configured update interval. Do not replace those waits with
