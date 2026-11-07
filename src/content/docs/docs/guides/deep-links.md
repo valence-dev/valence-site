@@ -129,6 +129,13 @@ whichever mailbox resolves first wins, and it may be the older tap. Closing that
 both initial replies, which is a schema change and is not in 0.4. The rule above is the limit of what a
 page can do today, and it is worth doing: it fixes every case where the two arrive at different times.
 
+**There used to be a third destination your page could not see, and that one is fixed in the host.** If
+Android had reclaimed the task, a cold start also restored the route the user was last on — and the
+host loaded it before your page existed, so an arbiter doing the above perfectly could still be looking
+at a screen neither mailbox chose. A launch destination in any mailbox now pre-empts that route: the
+host opens `/` and leaves the choice to you, keeping the saved draft. See
+[state restoration](/docs/guides/state-restoration/).
+
 For manual integration, subscribe to `link.opened` before calling
 `call('link.initial')`. The call consumes the latest pending accepted link once;
 it returns `null` on later calls unless a new page has started. Each WebView page start re-arms the mailbox, retaining pending links without replaying consumed ones. Until that call,

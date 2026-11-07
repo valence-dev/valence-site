@@ -45,6 +45,7 @@ These are the decisions the tests exercise:
   asked for starts, and accepts it again after, with the trial's overlays gone. A swap with nothing
   left to serve throws, loads no page and logs it, and neither that failure nor a self-navigation by
   the given-up page releases the refusal.
+- A launch destination waiting in a mailbox pre-empts the restored route: the host ends up at `/` with the saved draft intact, the mailbox unconsumed and the source named in the log, and a reload after that goes to `/` too. A start with no launch tap restores its route unchanged. The decision is driven through the host's own `prepareRestoration` call rather than by restarting the widget tree — a restart in one process is not the launch under test, because `ValenceApp.dispose` closes the link mailbox that a real cold start refills before its first frame.
 - A dead WebView content process reloads the same bundle at the same route and spends no trial strike;
   one that keeps dying stops after three recoveries, releases the WebView and clears the trial marker
   on disk so the next launch spends none either. A resume that reclaims the same port reloads the page
