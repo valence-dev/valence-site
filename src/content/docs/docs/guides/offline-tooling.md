@@ -180,7 +180,7 @@ FAIL §8 bridge  flutter test failed for bridge | Fix: correct the mapped test p
 FAIL §8 bridge  flutter test for bridge was killed by its own 180s timeout; no assertion ran, so this
                 says nothing about whether the app is correct | Fix: run "flutter test …" in host.dir
                 yourself; doctor runs one Flutter command at a time and a second concurrent run is the
-                usual cause
+                usual cause, or raise the budget with doctor --timeout <seconds>
 ```
 
 Both are FAIL and both exit nonzero — doctor could not establish what the row claims — but only the first
