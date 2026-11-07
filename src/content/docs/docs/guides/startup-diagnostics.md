@@ -79,6 +79,15 @@ apart, read the trigger lines immediately above (`sync: connectivity came back`,
 `update: ...`) and match the refused run's `heldForMs` against the timestamp of
 the `took the lease` line.
 
+Every `heldForMs` here — on a refusal and on a release alike — is measured from
+when the holder **took** the lease, so subtracting it from the line's own
+timestamp lands on the `took the lease` line. Before `0.4.0-beta.0` the refusal
+lines measured from the host's internal lease renewal instead, which happens after
+every applied page: during a long sync they counted up from zero again on each
+page, so a refusal could report tens of milliseconds for a lease that was minutes
+old. Only the release line was right. If you are reading logs from an older build,
+date the holder from its `took the lease` line and ignore the refusals' number.
+
 **The pair of lines is the thing to look for.** A `took the lease` with no
 matching `released the lease` is a run that was torn down while holding it — a
 cancelled background job gets no chance to clean up — and the background isolate

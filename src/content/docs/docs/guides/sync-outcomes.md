@@ -53,6 +53,13 @@ for token rejection and [Lifecycle](/docs/guides/lifecycle/) for event handling.
 20 or above, `sync.status()` answers that: `leaseKind` is the kind of run holding
 the lease and `leaseAgeMs` is how long it has held it.
 
+`leaseAgeMs` counts from the moment the holder **took** the lease, so it only ever
+increases while one run holds it and two samples can be subtracted. (Before
+`0.4.0-beta.0` it was measured from the host's own lease renewal, which happens
+after every applied page, so it fell back towards zero as a long sync progressed
+and could read *lower* than a moment earlier. If you worked around that by timing
+the holder from your own page, you can delete it.)
+
 ```ts
 const s = await call('sync.status');
 if (s.leaseKind == null) {
@@ -97,7 +104,8 @@ Gate on `(info.builtins ?? 0) >= 20`, not on your own schema number
 
 **Use them to report, not to decide.** They exist so a stuck-looking sync can be
 described accurately — in a diagnostics screen, a support log, or a bug report —
-and so the host's own log can be read. Do not spin on `leaseAgeMs` waiting to
+and so the host's own log can be read. A refusal's `heldForMs=` in the log is the
+same measurement as `leaseAgeMs`, so the two can be read together. Do not spin on `leaseAgeMs` waiting to
 declare the holder dead and do something about it: the expiry and takeover rules
 are the host's, and a page cannot release someone else's lease. If you are looking
 at a `background` lease older than a couple of minutes, the next run will take it
