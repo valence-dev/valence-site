@@ -110,7 +110,7 @@ without a full run — an update check's data pull, the garbage collector's pair
 step, an account switch — is bracketed too.
 
 These lines change no lease deadline and no takeover rule. A lease past its
-expiry, further ahead than its expiry, or left by a process that is gone is taken
+expiry, at least its expiry ahead, or left by a process that is gone is taken
 over, and **each of the three says which it was**:
 
 ```text
