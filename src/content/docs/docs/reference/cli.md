@@ -216,6 +216,18 @@ Doctor narrates itself while it runs. Each check prints `running <name>` before 
 
 `--tests` is as slow as your mapped suites. Each child command doctor spawns — a `flutter test` per mapped layer, `flutter pub deps --json`, and the whole-checkout Git private-key scan — is bounded at 180 seconds, so budget the sum, not one bound. A command killed by that bound is reported as a timeout that names the bound and says **no assertion ran**, and tells you to run the command yourself; it never reads as a failing test, and a private-key scan that did not finish never reads as "no key found". Those rows are still FAIL and still exit nonzero, because doctor could not establish what the row claims. Doctor runs one child command at a time; a second Flutter command running concurrently in the same checkout is the usual reason a bound is reached at all.
 
+**A row that reports a child command failing says what the child said.** `flutter test failed for
+bridge` on its own is a failure with no explanation, and running the tests by hand afterwards and
+watching them pass leaves you with two facts and nothing to reconcile them with. The row carries the
+exit status (`none` when a signal killed it) and the last 8 non-empty lines of the child's output,
+clipped at 200 characters each and joined with ` | ` so the row stays one line:
+
+```
+FAIL §8 bridge (3052 ms) flutter test failed for bridge (exit 1), which said: Expected: <2> | Actual: <3> | 00:02 +11 -1: Some tests failed. | Fix: correct the mapped test path or failing test, then rerun valence doctor --tests
+```
+
+Nothing is written to disk — for the whole output, run the command yourself.
+
 ## `pointer`
 
 Writes the channel pointer.
