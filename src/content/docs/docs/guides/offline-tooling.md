@@ -157,9 +157,21 @@ checks and the name of the one that was still running are in the stderr capture 
 case is empty, because the JSON document is written once at the end.
 
 `--tests` takes as long as your mapped suites take. Every child command doctor spawns is bounded at
-**180 seconds** — one `flutter test` per mapped layer, `flutter pub deps --json`, and the Git
+**180 seconds by default** — one `flutter test` per mapped layer, `flutter pub deps --json`, and the Git
 private-key scan, which walks every tracked and non-ignored file and so grows with your repository rather
 than with your app. Budget the sum of those bounds, not one of them.
+
+```sh
+node valence/valence.mjs doctor --tests --timeout 600
+```
+
+**`--timeout <seconds>` raises or lowers that per-command bound**, which is the answer when the default
+is wrong for your checkout rather than wrong about your app: the private-key scan is the row that grows
+with the repository, and a large, long-lived one can reach 180 seconds while everything is fine. The
+value is an integer from 1 to 3600, it applies to each child command rather than to the whole run, and a
+timeout row then names the bound you chose. Anything outside that range is refused before the first check
+runs, by either entry point — `0` means "no timeout" to Node, which is the silent hang this whole section is about, and the
+one-hour ceiling catches a budget typed in milliseconds.
 
 A command killed by its bound is **not** a failing test, and doctor says which of the two happened:
 

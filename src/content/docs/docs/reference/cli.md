@@ -207,6 +207,7 @@ Run mechanical diagnostics without an AI session:
 ```sh
 node valence/valence.mjs doctor
 node valence/valence.mjs doctor --tests
+node valence/valence.mjs doctor --tests --timeout 600
 npx create-valence@latest doctor --tests
 ```
 
@@ -215,6 +216,8 @@ Checks start with `CLI build` — the version and the digest of the CLI that is 
 Doctor narrates itself while it runs. Each check prints `running <name>` before it starts and `<status> <name> (<ms> ms) <detail>` when it finishes — on **stderr**, so stdout stays exactly one JSON document you can pipe into `jq`, and every row in that document carries its own elapsed milliseconds. Keep the stderr stream if you wrap doctor in CI: if your wrapper kills it on a timeout of its own, the last `running …` line with no result after it is the check that was still going, which is the only thing that tells you where the time went.
 
 `--tests` is as slow as your mapped suites. Each child command doctor spawns — a `flutter test` per mapped layer, `flutter pub deps --json`, and the whole-checkout Git private-key scan — is bounded at 180 seconds, so budget the sum, not one bound. A command killed by that bound is reported as a timeout that names the bound and says **no assertion ran**, and tells you to run the command yourself; it never reads as a failing test, and a private-key scan that did not finish never reads as "no key found". Those rows are still FAIL and still exit nonzero, because doctor could not establish what the row claims. Doctor runs one child command at a time; a second Flutter command running concurrently in the same checkout is the usual reason a bound is reached at all.
+
+**`--timeout <seconds>` moves that bound** when 180 seconds is the wrong number for your checkout rather than a real problem with your app — the private-key scan grows with the repository, so a large, long-lived monorepo can hit it on a healthy app. It applies to every child command, not to the run as a whole, and the timeout row then names the bound you set. Both entry points take it. It is an integer from 1 to 3600, and anything else is refused before a single check runs: `0` is "no timeout" to Node, which is exactly the unattributable hang the bound exists to prevent, and the one-hour ceiling catches a budget typed in milliseconds that would otherwise leave a CI job hanging for weeks.
 
 **A row that reports a child command failing says what the child said.** `flutter test failed for
 bridge` on its own is a failure with no explanation, and running the tests by hand afterwards and
