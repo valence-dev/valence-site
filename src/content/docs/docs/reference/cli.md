@@ -50,6 +50,16 @@ when a built-in looks like it "has not shipped yet": if the build moved, run
 `npx create-valence update` before anything else, because a CLI that has never heard of a built-in
 silently generates it as *your* method. `doctor` prints the same pair in its `CLI build` row.
 
+**`update` cannot install the npm half of the snapshot, and it tells you when that matters.** It
+refreshes the vendored generator and re-runs codegen, but `@getvalence/bridge` is *declared* in your
+`package.json`, never installed — so a clean `update` can leave you with a `bridge.g.ts` importing a
+type the installed build has never exported, and the first `tsc` then blames the generated file rather
+than the stale dependency. When that happens, `update` prints a `web bridge` warning naming the missing
+names and the install command to run. It compares exported *names*, not versions, because the mismatch
+that actually happens is a rebuilt package at an unchanged version number — a stale lockfile against a
+caret range, or a pinned pre-release snapshot — which no version check can see. A changed field on a
+type whose name did not change still reaches `tsc`, so run your typecheck after every `update`.
+
 ## `keygen`
 
 Creates a new Ed25519 key in `~/.valence/keys/<appId>.<keyId>.pem` (mode `0600`) and adds the public half to `valence/keyring.json`.
@@ -232,7 +242,7 @@ Additional schemas must be declared under `seedSchemas`; current `data` schemas 
 | Command | Meaning |
 |---|---|
 | `npx create-valence@latest [init]` | Detect the project, write config, keys and generated code, declare `@getvalence/bridge` in the web app, install the Claude skill, and offer to launch Claude Code. |
-| `npx create-valence@latest update` | Update the vendored CLI, skill and agents to this version. Edits you made are kept, with backups. |
+| `npx create-valence@latest update` | Update the vendored CLI, skill and agents to this version, and re-run codegen. Edits you made are kept, with backups. Warns when the installed `@getvalence/bridge` does not export what the regenerated code imports. |
 | `npx create-valence@latest doctor` | Shared mechanical diagnostics plus installation checks; every failure includes a fix and exits nonzero. Device and policy evidence still needs review. See [doctor checks](/docs/guides/offline-tooling/#mechanical-doctor). |
 | `npx create-valence@latest <command>` | Any CLI command above. |
 
