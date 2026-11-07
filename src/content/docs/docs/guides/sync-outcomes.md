@@ -166,5 +166,9 @@ when a later page or lease renewal locks. Earlier unauthorized/offline outcomes
 retain precedence. A cleanup lock cannot hide a primary non-lock failure or its
 stack, and a non-lock cleanup failure still surfaces. A release-only lock retains
 the completed result and logs safely. Lease ownership and timing are unchanged.
-The background final-read lock fallback remains and cannot report unreadable
-progress or pending counts.
+A lock on the final outbox read keeps the classified result and reports
+`pending: 0` rather than throwing the result away — a page gets that, not only a
+background run, whose own fallback can only report zeros. When that read is the
+only thing that failed, the outcome is `failed` rather than `ok`: `ok` with
+`pending: 0` reads as "everything is saved", and nobody looked at the outbox.
+`sync.status()` still reports `ok`, because the data sync itself completed.
