@@ -110,12 +110,35 @@ without a full run — an update check's data pull, the garbage collector's pair
 step, an account switch — is bracketed too.
 
 These lines change no lease deadline and no takeover rule. A lease past its
-expiry, dated in the future, or left by a process that is gone is taken over as
-before, and **each of the three now says which it was**:
+expiry, further ahead than its expiry, or left by a process that is gone is taken
+over, and **each of the three says which it was**:
 
 ```text
 sync: taking over a lease (kind=background, written 183001ms ago): past its 2-minute expiry
 ```
+
+**A takeover whose reason reads "dated in the future" with a negative age was a
+bug, and it is fixed in `0.4.0-beta.0`.** If you see this in logs from an earlier
+build:
+
+```text
+sync: taking over a lease (kind=background, written -11080ms ago): dated in the future, so the clock moved
+```
+
+your device's clock did not move. The host sampled the clock *before* the lease
+transaction, and that transaction waits for whatever the other isolate is
+writing — so on a busy device it started seconds later and read a renewal newer
+than its own "now". The row looked future-dated, so a foreground run took the
+lease from a background sync that was still working, and two syncs ran over one
+database. The symptom to confirm it: two `released the lease` lines, one of each
+kind, milliseconds apart, with no `released` between the `took` lines.
+
+The fix samples the clock inside the transaction, and a lease row **this process
+wrote** now counts as held whichever side of "now" it falls, until it is further
+ahead than the two-minute expiry — a PID that is yours means a sibling isolate
+that is running, while a clock that genuinely moved backwards still frees the
+lease. No number reported as an age can be negative any more: a displaced row
+ahead of "now" logs `dated <n>ms in the future` and names the expiry it exceeded.
 
 One thing to know about a `heldForMs` above 120000 on a release line: the lease
 had already expired and may have been taken over mid-run, and releasing deletes

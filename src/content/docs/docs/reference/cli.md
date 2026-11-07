@@ -50,6 +50,19 @@ when a built-in looks like it "has not shipped yet": if the build moved, run
 `npx create-valence update` before anything else, because a CLI that has never heard of a built-in
 silently generates it as *your* method. `doctor` prints the same pair in its `CLI build` row.
 
+**It digests the CLI and nothing else, so an unchanged digest does not mean unchanged docs.** A
+snapshot is six files. `references/contracts.md` and `SKILL.md` can be rewritten while
+`valence.mjs` is byte-identical — which has happened, on a day the spec changed what the host does
+on every cold start. Do not use the digest to decide whether to re-read the spec. Use `update`: it
+now **names every file it refreshed**, and marks `contracts.md` and `SKILL.md` as the normative
+ones.
+
+```
+✓ claude skill     .claude: 0 added, 2 updated, 0 replaced, 0 removed
+✓ updated          .claude/skills/valence/SKILL.md — this is the spec; read what changed
+✓ updated          .claude/skills/valence/references/contracts.md — this is the spec; read what changed
+```
+
 **`update` cannot install the npm half of the snapshot, and it tells you when that matters.** It
 refreshes the vendored generator and re-runs codegen, but `@getvalence/bridge` is *declared* in your
 `package.json`, never installed — so a clean `update` can leave you with a `bridge.g.ts` importing a

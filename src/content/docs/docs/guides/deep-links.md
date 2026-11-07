@@ -98,7 +98,9 @@ const stopLinks = onLink(({ path, initial }) => {
 no `has()` gate. Handlers that ignore it keep working unchanged. If you want to *name* the
 parameter type for a router function declared elsewhere, your generated `bridge.g.ts`
 re-exports `ReceivedLink` (and `AppLink`), so you never need to import from
-`@getvalence/bridge` yourself.
+`@getvalence/bridge` yourself. If your own schema happens to declare a type with one of those
+names, **your type wins** and only that one re-export is dropped — regenerating never renames a
+type you have shipped, and never emits the same name twice.
 
 Install one subscription at the app root after `connect()`. Unsupported schemas,
 older hosts and browsers without a `link.initial` shim are a no-op. The helper
