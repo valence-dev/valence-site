@@ -80,26 +80,18 @@ from your own `pubspec.yaml` **only if nothing else in your app uses them direct
 Gradle Plugin and warns on every Android build — so if you register background sync, keep it, and point
 it at `Valence.backgroundSync(valenceConfig)`.
 
-:::caution[`pub add` can refuse outright, and the error names neither Valence nor the fix]
-If your app uses **`flutter_local_notifications`**, `pub get` fails here over two Linux-only transitive
-packages your Android build never compiles:
+:::note[The old notification dependency conflict is historical]
+The current built-in reminder stack uses `flutter_local_notifications` 22.3.2+ with
+`connectivity_plus` 7.3.2 and resolves without a `dbus` override. Follow the
+[current local-reminder setup](/docs/guides/local-notifications/#android-setup).
 
-```
-Because connectivity_plus >=7.0.0 depends on nm ^0.6.0 which depends on dbus ^0.8.0,
-and flutter_local_notifications depends on flutter_local_notifications_linux ^6.0.0
-which depends on dbus ^0.7.8, version solving failed.
-```
-
-Valence asks for `connectivity_plus` for the "connectivity came back" sync trigger. Resolve the pair and
-pin whichever gives way — both sides are Linux-only, so on Android and iOS the override is inert:
-
-```yaml
-dependency_overrides:
-  dbus: ^0.8.0
-```
-
-Check the live constraints before copying that: [resolving the stack together](/docs/guides/host/#native-value)
-has the longer version, and the versions above are what was current on 2026-10-17.
+The conflict observed on 2026-10-17 involved the older 19.x notification plugin:
+its Linux implementation required `dbus ^0.7.8`, while connectivity required
+`dbus ^0.8.0`. Do not copy that stack's override into a current host. If your app
+still pins 19.x directly, review its app-owned notification calls before upgrading.
+If you added a `dbus` override solely for this old conflict, remove it and run
+`flutter pub get` to check the complete dependency graph; keep any unrelated
+constraints your app still needs.
 :::
 
 ## 3. Delete the generated runtime
