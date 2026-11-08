@@ -120,3 +120,32 @@ curl -i http://127.0.0.1:9999/assets/index-Ba1jK_XS.js | head -20
 Bytes that contain your change, next to a screen that does not, with `max-age=31536000, immutable` in the headers, is this.
 
 Still stuck? Open an issue in the [Valence repository](https://github.com/Bishal-Pahari/valence/issues).
+
+## The app's storage keeps growing, far past the media the user has
+
+Count the published host files. Every `publishHostFile` call writes a separate
+durable copy, even for identical bytes, and nothing collects them: one test app
+reached 10,155 files and 963 MiB against 224 KiB of source media, because its host
+republished on every read of a row.
+
+```sh
+adb shell run-as <your.package.id> sh -c 'ls files/valence/host | wc -l; du -sk files/valence/host'
+```
+
+Two bugs produce it, and they need different fixes. **Publishing per read** is the
+common one: persist the returned URL in the row the first time and reuse it, rather
+than calling `publishHostFile` whenever an image renders. **Copies nothing
+references** are the rest — a delete path that removed the row but not the
+publication, or a crash between the publish and the insert. Revoke the first kind
+where the row is deleted, and reconcile the second:
+
+```dart
+for (final file in await valence.listHostFiles()) {
+  if (!myRowsReference(file.url)) await valence.revokeHostFile(file.url);
+}
+```
+
+Do not sweep that directory by age or file count from the shell, and do not tell a
+user to clear app data: durable rows may still hold those URLs, and clearing data
+also destroys the database and any unsent writes. See
+[publication lifetime](/docs/guides/host/#publication-lifetime-revocation-and-reconciling).

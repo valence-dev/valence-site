@@ -188,7 +188,7 @@ Cache it with `private, max-age=31536000, immutable` — the bytes and MIME type
 
 **Pass the type the bytes actually are, because `publishHostFile` will not work it out for you.** It takes `contentType` from you and only checks it against the non-scriptable allow-list; it does not sniff the bytes, and it deliberately cannot, because an id is immutable once published and deriving the type instead would make new URLs disagree with every one already stored in a row. So **derive it from the leading bytes, not from the file's name.** A picker's `imageQuality` is a re-encode *request*, not a guarantee: a gallery pick can come back as PNG bytes in a `.jpg` path, and a host that reads the extension then serves `image/jpeg` over `89 50 4E 47`. `nosniff` is what keeps that safe, so this is a correctness bug rather than a security one: the browser believes your header, the image decodes by luck, and anything that reads the stated type is wrong. A correction is a new id: the old URL keeps serving the same bytes under the type it was born with, and fixing this does not rewrite what you already published.
 
-#### Publication lifetime and removal
+#### Publication lifetime, revocation and reconciling
 
 Every successful `publishHostFile` call writes a separate durable copy and MIME
 sidecar with a fresh random id, even for identical bytes. Persist and reuse its
@@ -196,18 +196,58 @@ relative URL instead of publishing again whenever an image renders or a row is
 read. The copy is independent of the source file and SQLite row: deleting either
 does not revoke the URL.
 
-In 0.4, restart, server rebind, OTA commit/rollback, bundle garbage collection and
-sign-out do not collect published copies. There is no built-in quota, age limit,
-expiry, eviction or public revocation/cleanup API. The HTTP cache lifetime controls
-browser reuse; it is not a disk-retention deadline or a promise to recall cached
-bytes.
+Nothing collects these copies on its own. Restart, server rebind, OTA
+commit/rollback, bundle garbage collection and sign-out all leave them, and there
+is no quota, age limit, expiry or automatic eviction. **That is a decision, not a
+gap:** your published URLs live in rows only your app can read, so a host-side
+sweep by age or size would blank images you still reference, with nothing in
+either log. What the host gives you instead is the explicit half — revoke a
+publication in the same operation that deletes the thing that owned it:
 
-Do not treat publication as account-scoped authorization or secure erasure, and
-do not promise that removing a photo removes its published copies. Avoid publishing
-sensitive material that requires those guarantees. Sweeping the private `host/`
-directory by age can break URLs still held by durable rows. Resetting app data
-also destroys the user's database and unsent writes. A bounded lifecycle needs an
-explicit reference and revocation design; 0.4 does not provide one.
+```dart
+await valence.revokeHostFile(url); // the relative URL publishHostFile returned
+```
+
+It deletes that publication's bytes and MIME sidecar and returns whether a copy
+was there to delete, so revoking twice is a `false` rather than an error and a
+delete path is safe to re-run after a crash. Anything that is not one of your own
+publication URLs throws `ArgumentError`: the id is matched against the same
+pattern that minted it and the path is rebuilt from the match, so nothing a caller
+wrote is ever joined to a directory. The bytes go before the sidecar, because a
+serve needs both — if the process dies between the two deletes, the URL already
+404s.
+
+For the copies no delete path can reach — a publish whose owning row never got
+written, because the app died in between — list what is on disk and reconcile it
+against your own rows:
+
+```dart
+for (final file in await valence.listHostFiles()) {
+  // file.url, file.sizeBytes, file.modified
+  if (!myRowsReference(file.url)) await valence.revokeHostFile(file.url);
+}
+```
+
+`listHostFiles` reads the directory, not the sidecars, so it reports no content
+types. Its URLs are exactly what `revokeHostFile` takes.
+
+Two things revocation is not. **It is native-only, on purpose:** there is no
+bridge method for either call, because publishing is native-only too, so the page
+never holds the authority to delete bytes out of app-private storage or to
+enumerate what is there. It asks one of your methods, which decides. And **the
+WebView's cache is not the disk:** `/_host/` responses stay `immutable` for a
+year, so a document that already loaded one may keep rendering it from the browser
+cache after the file is gone, and bytes the page copied into a canvas, an object
+URL or its own storage were never yours to recall. Revocation reclaims disk and
+ends new reads; it is not secure erasure of what the page already has. A page that
+must stop showing an image drops the URL from its row and re-renders.
+
+So revoke in the same operation that deletes the row, and "removing the photo
+removed its copy" becomes a true thing to tell the user. Do not treat publication
+as account-scoped authorization, and avoid publishing material that needs
+guarantees the paragraph above withholds. Do not sweep the private `host/`
+directory by age — durable rows may still hold those URLs — and do not reset app
+data to reclaim space, which also destroys the user's database and unsent writes.
 
 There is deliberately no way in. The server is GET and HEAD only, the nonce is checked by `bridgeDispatch` and never on HTTP, and the port is not a secret, so a `PUT /_host/…` would let any app on the device write into your app's private storage unauthenticated. Bytes going outward are regenerated host-side from parameters: the page says what to draw, and the host draws it.
 
