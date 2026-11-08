@@ -88,10 +88,41 @@ grep -rl "eruda" <your web output directory>
 That should print nothing.
 :::
 
+## A call that seems not to come back
+
+There are three places a bridge call can be stuck, and they are told apart by
+different instruments. Work from the outside in, because the cheapest signal
+rules out the most.
+
+1. **The round trip completed and your own code is still waiting.**
+   `traceBridge` fires on every `call()` that *finishes*, with its duration — so
+   a line for the call means the bridge did its job, and what is waiting is an
+   unawaited promise, a listener that threw, or something reading the page from
+   outside it. No line at all, and only then are the other two live.
+2. **The message arrived and was answered with an error.** The host logs every
+   error reply it returns and nothing for a successful one, so a
+   `bridge error <code>: <message>` line in `adb logcat -s flutter` means the
+   message was received, decoded and answered, and the code names what refused
+   it.
+3. **Neither line: re-issue the call.** Every read is safe to repeat —
+   `app.state`, `app.info`, `sync.status`, `data.get` take no lease and start
+   nothing — so a retry that answers in milliseconds establishes that the
+   dispatch path was never broken. That is the common case, and it is **not** a
+   host hang.
+
+A stall seen through a wrapper whose own deadline is shorter than the deadline of
+the tool it wraps reports a timeout with the inner diagnostic suppressed, so it
+has no cause in it. If the page stays painted, the process stays alive and no ANR
+is recorded, the evidence is about the observer and not about the bridge. Keep the
+failed observation and the successful retry as **separate** records: a retry that
+works does not retract the one that did not, and collapsing them loses the only
+evidence that something intermittent happened.
+
 ## Which tool to use
 
 | Situation | Use |
 |---|---|
+| A call that never seems to return | [The three places it can be stuck](#a-call-that-seems-not-to-come-back) |
 | Developing on an Android emulator or a phone with a cable | Chrome DevTools |
 | A native request fails or is refused | `traceBridge`, which sees everything, or `adb logcat -s flutter`, which sees what reached the host |
 | A tester's phone with no cable | Eruda in a test build |

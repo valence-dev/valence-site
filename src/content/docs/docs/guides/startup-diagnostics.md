@@ -129,7 +129,7 @@ A `busy` reply means a run was refused because another one holds the sync lease.
 The log names which one, and for how long it had held it:
 
 ```text
-sync: took the lease kind=background pid=4893
+sync: took the lease kind=background pid=4893 (dated 2951ms ago)
 sync: another sync holds the lease; skipping this run holder=background heldForMs=7001 refused=foreground
 sync: released the lease kind=background heldForMs=11280
 ```
@@ -146,12 +146,22 @@ connectivity sync, which fire milliseconds apart on a reconnect — read
 `holder=foreground refused=foreground`. That rules out the background isolate,
 which is usually what you are asking about. To tell the two foreground triggers
 apart, read the trigger lines immediately above (`sync: connectivity came back`,
-`update: ...`) and match the refused run's `heldForMs` against the timestamp of
-the `took the lease` line.
+`update: ...`) and match the refused run's `heldForMs` against the holder's
+take-time, which the next paragraph explains how to find.
+
+**Date the hold from `(dated <n>ms ago)`, not from the `took the lease` line's own
+timestamp.** The line is written *after* the time it records — the database
+transaction's wait, the lease read and the commit all sit in between — so the
+trail on the line is how far back the take-time really is. Without it, bracketing
+`took` and `released` understates the hold: on a loaded device the two lines sat
+91 ms apart around a hold the host correctly reported as `heldForMs=3039`. That
+trail is also how long the acquisition waited on the database, and it never goes
+negative.
 
 Every `heldForMs` here — on a refusal and on a release alike — is measured from
 when the holder **took** the lease, so subtracting it from the line's own
-timestamp lands on the `took the lease` line. Before `0.4.0-beta.0` the refusal
+timestamp lands on the take-time: the `took the lease` line's timestamp **minus
+its own trail**. Before `0.4.0-beta.0` the refusal
 lines measured from the host's internal lease renewal instead, which happens after
 every applied page: during a long sync they counted up from zero again on each
 page, so a refusal could report tens of milliseconds for a lease that was minutes

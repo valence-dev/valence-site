@@ -153,7 +153,10 @@ On the host side, the log carries the same facts. A refused run prints
 `holder=`, `heldForMs=` and its own `refused=` kind; taking and releasing the
 lease are each a line, from the lease itself, so an update check's data pull and
 an account switch are bracketed as well as an ordinary run; and the background
-isolate prints entering and leaving. A "took the lease" with no matching
+isolate prints entering and leaving. The "took the lease" line carries
+`(dated <n>ms ago)`, because it is written after the time it records and the
+database wait sits in between — so date the hold from that rather than from the
+line's own timestamp. A "took the lease" with no matching
 "released" is a lease a torn-down isolate never gave back — which is a thing you
 can see rather than infer. See [startup
 diagnostics](/docs/guides/startup-diagnostics/#find-out-why-a-sync-says-busy).
