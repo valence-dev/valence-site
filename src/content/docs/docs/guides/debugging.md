@@ -90,9 +90,9 @@ That should print nothing.
 
 ## A call that seems not to come back
 
-There are three places a bridge call can be stuck, and they are told apart by
-different instruments. Work from the outside in, because the cheapest signal
-rules out the most.
+There are three places a bridge call can be stuck — plus one host state that
+drops it outright — and they are told apart by different instruments. Work from
+the outside in, because the cheapest signal rules out the most.
 
 1. **Check whether the call settled in the page.** A correlated `traceBridge`
    trace without an error code in host mode establishes a successful round trip
@@ -107,7 +107,13 @@ rules out the most.
    before delivery is attempted. It includes nonce and decoding refusals and
    does not prove the page received the reply. Successful replies have no
    corresponding host log line.
-3. **Use a known non-mutating read as a separate probe.** `app.state`,
+3. **Check whether the host is deliberately dropping messages.** Under a
+   mandatory store update the host discards bridge messages without replying.
+   It logs once per state:
+   `bridge: dropping messages, a store update is required (§2.5); calls will not be answered`.
+   The blocking screen is visible, and calls made by the page remain pending.
+   A repeated probe cannot bypass that state.
+4. **Use a known non-mutating read as a separate probe.** `app.state`,
    `app.info`, `sync.status` and `data.get` take no sync lease and start no sync.
    A successful probe establishes that its own request/reply path worked at that
    later time; it cannot rule out a lost or stalled earlier request. Check
