@@ -184,7 +184,28 @@ final url = await valence.publishHostFile(bytes, contentType: 'image/jpeg');
 - **These bytes are not yours, so they must never be a document.** This branch serves whatever a camera, a download or a remote server produced, on the same origin as your bundle. Send `X-Content-Type-Options: nosniff` and `Content-Security-Policy: default-src 'none'; sandbox`, and take the `Content-Type` from an **allow-list of non-scriptable types** — never `text/html`, `application/xhtml+xml` or `image/svg+xml`. Without all three, `location.href = '/_host/dl/<id>'` loads attacker-supplied markup same-origin with no CSP at all; a JavaScript channel is injected per WebView, not per document, so that page can `fetch('/')`, read the nonce out of the entry page's `<meta>` tag, and use the whole bridge.
 - **Keep `/_host/` out of the navigation allow-list.** Lock the main frame to the entry path and your bundle's own routes, not to the whole loopback origin. These URLs are for subresources.
 
-Cache it with `private, max-age=31536000, immutable` — the id is content-addressed by construction.
+Cache it with `private, max-age=31536000, immutable` — the bytes and MIME type at a published id never change.
+
+#### Publication lifetime and removal
+
+Every successful `publishHostFile` call writes a separate durable copy and MIME
+sidecar with a fresh random id, even for identical bytes. Persist and reuse its
+relative URL instead of publishing again whenever an image renders or a row is
+read. The copy is independent of the source file and SQLite row: deleting either
+does not revoke the URL.
+
+In 0.4, restart, server rebind, OTA commit/rollback, bundle garbage collection and
+sign-out do not collect published copies. There is no built-in quota, age limit,
+expiry, eviction or public revocation/cleanup API. The HTTP cache lifetime controls
+browser reuse; it is not a disk-retention deadline or a promise to recall cached
+bytes.
+
+Do not treat publication as account-scoped authorization or secure erasure, and
+do not promise that removing a photo removes its published copies. Avoid publishing
+sensitive material that requires those guarantees. Sweeping the private `host/`
+directory by age can break URLs still held by durable rows. Resetting app data
+also destroys the user's database and unsent writes. A bounded lifecycle needs an
+explicit reference and revocation design; 0.4 does not provide one.
 
 There is deliberately no way in. The server is GET and HEAD only, the nonce is checked by `bridgeDispatch` and never on HTTP, and the port is not a secret, so a `PUT /_host/…` would let any app on the device write into your app's private storage unauthenticated. Bytes going outward are regenerated host-side from parameters: the page says what to draw, and the host draws it.
 
