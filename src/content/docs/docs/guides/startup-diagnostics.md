@@ -150,13 +150,14 @@ apart, read the trigger lines immediately above (`sync: connectivity came back`,
 take-time, which the next paragraph explains how to find.
 
 **Date the hold from `(dated <n>ms ago)`, not from the `took the lease` line's own
-timestamp.** The line is written *after* the time it records — the database
-transaction's wait, the lease read and the commit all sit in between — so the
-trail on the line is how far back the take-time really is. Without it, bracketing
-`took` and `released` understates the hold: on a loaded device the two lines sat
-91 ms apart around a hold the host correctly reported as `heldForMs=3039`. That
-trail is also how long the acquisition waited on the database, and it never goes
-negative.
+timestamp.** The line is written *after* the time it records — the row insert, the
+commit and the hops back out all sit in between — so the trail on the line is how
+far back the take-time really is. Without it, bracketing `took` and `released`
+understates the hold: on a loaded device the two lines sat 91 ms apart around a
+hold the host correctly reported as `heldForMs=3039`. The trail is **not** the
+database wait — the host samples the clock after that wait on purpose, so that a
+sibling's renewal cannot read as future-dated — and the store's own `waiting` line
+is what reports the wait. The trail never goes negative.
 
 Every `heldForMs` here — on a refusal and on a release alike — is measured from
 when the holder **took** the lease, so subtracting it from the line's own
