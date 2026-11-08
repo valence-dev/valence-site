@@ -90,9 +90,9 @@ That should print nothing.
 
 ## A call that seems not to come back
 
-There are three places a bridge call can be stuck, and they are told apart by
-different instruments. Work from the outside in, because the cheapest signal
-rules out the most.
+There are three places a bridge call can be stuck — plus one host state that
+drops it outright — and they are told apart by different instruments. Work from
+the outside in, because the cheapest signal rules out the most.
 
 1. **The round trip completed and your own code is still waiting.**
    `traceBridge` fires on every `call()` that *finishes*, with its duration — so
@@ -104,9 +104,17 @@ rules out the most.
    `bridge error <code>: <message>` line in `adb logcat -s flutter` means the
    message was received, decoded and answered, and the code names what refused
    it.
-3. **Neither line: re-issue the call.** Every read is safe to repeat —
-   `app.state`, `app.info`, `sync.status`, `data.get` take no lease and start
-   nothing — so a retry that answers in milliseconds establishes that the
+3. **The host is dropping every message.** Under a mandatory store update the
+   host discards bridge messages without replying at all, so neither instrument
+   above has anything to carry — this is "never dispatched" in its one permanent
+   form. It logs one line when it starts doing so, once per state rather than
+   once per message:
+   `bridge: dropping messages, a store update is required (§2.5); calls will not be answered`.
+   The blocking screen is on the display at the same time, so this is rarely a
+   mystery for long — but a page is not told, and every `call()` it makes hangs.
+4. **No line from any of the three: re-issue the call.** Every read is safe to
+   repeat — `app.state`, `app.info`, `sync.status`, `data.get` take no lease and
+   start nothing — so a retry that answers in milliseconds establishes that the
    dispatch path was never broken. That is the common case, and it is **not** a
    host hang.
 

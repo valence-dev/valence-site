@@ -294,4 +294,4 @@ Options for `init` are listed in the [quick start](/docs/getting-started/quick-s
 
 `valence assetlinks --package <Android applicationId> --fingerprints <SHA256,...> --out <public directory>` writes `.well-known/assetlinks.json`. `valence aasa --app-id <TEAMID.bundle.id> --out <public directory>` writes `.well-known/apple-app-site-association`. Inputs are validated and existing files are refused. These commands need no Valence config, perform no deployment and do not register native filters. See [deep-link setup](/docs/guides/deep-links/).
 
-Windows SDK discovery is bounded too: a failed or timed-out lookup remains FAIL; only a completed no-match reports Flutter unavailable. Update the vendored CLI for this correction.
+Windows SDK discovery is bounded too: a failed or timed-out lookup remains FAIL; only a completed no-match reports Flutter unavailable. A failed lookup names `where.exe flutter.bat` and points at PATH, rather than reusing the Flutter command’s message and output. Update the vendored CLI for this correction.
