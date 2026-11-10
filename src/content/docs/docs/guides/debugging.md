@@ -94,34 +94,38 @@ There are three places a bridge call can be stuck — plus one host state that
 drops it outright — and they are told apart by different instruments. Work from
 the outside in, because the cheapest signal rules out the most.
 
-1. **The round trip completed and your own code is still waiting.**
-   `traceBridge` fires on every `call()` that *finishes*, with its duration — so
-   a line for the call means the bridge did its job, and what is waiting is an
-   unawaited promise, a listener that threw, or something reading the page from
-   outside it. No line at all, and only then are the other two live.
-2. **The message arrived and was answered with an error.** The host logs every
-   error reply it returns and nothing for a successful one, so a
-   `bridge error <code>: <message>` line in `adb logcat -s flutter` means the
-   message was received, decoded and answered, and the code names what refused
-   it.
-3. **The host is dropping every message.** Under a mandatory store update the
-   host discards bridge messages without replying at all, so neither instrument
-   above has anything to carry — this is "never dispatched" in its one permanent
-   form. It logs one line when it starts doing so, once per state rather than
-   once per message:
+1. **Check whether the call settled in the page.** A correlated `traceBridge`
+   trace without an error code in host mode establishes a successful round trip
+   for that call. An error trace can be a client-side refusal before dispatch;
+   a shim trace makes no native round trip. Missing output is inconclusive unless
+   the listener was installed before the call and its output was captured reliably.
+   Traces have a method name, not a request id: correlate overlapping calls in
+   app-owned instrumentation. `connect()` and `ready()` use the raw transport
+   and are not traced.
+2. **Check whether the host produced an error reply.** A
+   `bridge error <code>: <message>` line in `adb logcat -s flutter` is logged
+   before delivery is attempted. It includes nonce and decoding refusals and
+   does not prove the page received the reply. Successful replies have no
+   corresponding host log line.
+3. **Check whether the host is deliberately dropping messages.** Under a
+   mandatory store update the host discards bridge messages without replying.
+   It logs once per state:
    `bridge: dropping messages, a store update is required (§2.5); calls will not be answered`.
-   The blocking screen is on the display at the same time, so this is rarely a
-   mystery for long — but a page is not told, and every `call()` it makes hangs.
-4. **No line from any of the three: re-issue the call.** Every read is safe to
-   repeat — `app.state`, `app.info`, `sync.status`, `data.get` take no lease and
-   start nothing — so a retry that answers in milliseconds establishes that the
-   dispatch path was never broken. That is the common case, and it is **not** a
-   host hang.
+   The blocking screen is visible, and calls made by the page remain pending.
+   A repeated probe cannot bypass that state.
+4. **Use a known non-mutating read as a separate probe.** `app.state`,
+   `app.info`, `sync.status` and `data.get` take no sync lease and start no sync.
+   A successful probe establishes that its own request/reply path worked at that
+   later time; it cannot rule out a lost or stalled earlier request. Check
+   app/plugin method semantics before repeating any other call. Do not replay
+   writes, native actions or network requests merely because an observer timed
+   out: the first call may already have taken effect.
 
 A stall seen through a wrapper whose own deadline is shorter than the deadline of
 the tool it wraps reports a timeout with the inner diagnostic suppressed, so it
-has no cause in it. If the page stays painted, the process stays alive and no ANR
-is recorded, the evidence is about the observer and not about the bridge. Keep the
+does not locate the cause. Record both deadlines and the last completed phase.
+A painted page, live process and absent ANR do not locate the failed
+dispatch/reply/observer boundary. Keep the
 failed observation and the successful retry as **separate** records: a retry that
 works does not retract the one that did not, and collapsing them loses the only
 evidence that something intermittent happened.
