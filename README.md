@@ -58,6 +58,11 @@ scripts/check-seo.mjs     the build-time SEO check
 
 ## Keeping the docs true
 
+[Background scheduling](src/content/docs/docs/guides/host.md#background-work) documents
+Android's 15-minute minimum repeat interval, delayed or skipped runs and foreground
+fallbacks. Periodic sync provides no freshness deadline; iOS remains experimental
+and untested.
+
 [Startup diagnostics](src/content/docs/docs/guides/startup-diagnostics.md) explains
 native phase timings, named database waits and app-scoped evidence capture.
 
