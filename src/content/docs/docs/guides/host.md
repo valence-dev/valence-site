@@ -402,8 +402,13 @@ background run has a better trigger waiting for it than an exponential backoff. 
 you have a reason WorkManager's schedule is the right recovery, and look at `result.reason` to decide:
 `offline` and `busy` both mean "nothing is wrong, try later".
 
-Drive it from `workmanager` (at least every 15 minutes on Android) or `BGTaskScheduler` (best effort on
-iOS). `valence` does not depend on `workmanager` on purpose: it applies the Kotlin Gradle Plugin, which
+Drive it from `workmanager` on Android or `BGTaskScheduler` on iOS. Android's
+[minimum repeat interval is 15 minutes](https://developer.android.com/develop/background-work/background-tasks/persistent/getting-started/define-work#schedule_periodic_work),
+not a guaranteed cadence: constraints and system optimizations can delay or skip a run. Keep the
+foreground and reconnect triggers; one successful background callback does not prove when the next
+will run. BGTaskScheduler is best effort, and iOS remains experimental and untested.
+
+`valence` does not depend on `workmanager` on purpose: it applies the Kotlin Gradle Plugin, which
 makes every Android build warn that future Flutter versions will refuse such plugins. If that lands,
 drive `WorkManager` and `BGTaskScheduler` through a platform channel — what Valence specifies is the
 triggers, not the package. Update transitions never run from a background isolate, so a background launch
