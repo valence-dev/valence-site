@@ -49,6 +49,14 @@ It brings `webview_flutter`, `sqflite`, `path_provider`, `cryptography`, `crypto
 deliberately **not** a dependency: it applies the Kotlin Gradle Plugin and warns on every Android build,
 so registering background sync stays your choice (see [background work](#background-work)).
 
+**That warning is a warning, not a failure, and it is not specific to `workmanager`.** Any plugin that
+applies the Kotlin Gradle Plugin makes every Android build print that future Flutter versions may refuse
+it — `workmanager_android`, `home_widget` and `app_badge_plus` are the ones Valence's own guides point
+you at, and a build with all three still succeeds in debug and in release. Valence pins no Flutter or
+plugin combination for you: it specifies the triggers and the capabilities, not the packages, so when a
+plugin you chose does get refused you replace that plugin or drive the platform API through a channel of
+your own. Nothing in `valence` applies KGP, so this warning never comes from the core package itself.
+
 ## What your app owns
 
 ```

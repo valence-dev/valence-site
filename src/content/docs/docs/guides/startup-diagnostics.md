@@ -23,6 +23,28 @@ startup: phase=store status=complete elapsedMs=48 phaseMs=36
 startup: phase=state status=begin elapsedMs=48 phaseMs=0
 ```
 
+### What each phase does
+
+A duration is not a judgement until there is something to compare it with, so here
+is the shape rather than a budget:
+
+| phase | what it does |
+|---|---|
+| `binding`, `state`, `notifications` | in-process work; normally single-digit milliseconds |
+| `directories`, `seed` | filesystem; `seed` imports the bundled snapshot on a first launch and after a host upgrade only, not every launch |
+| `store` | opens SQLite, and may run a migration |
+| `links`, `push`, `services` | initialize platform plugins and make platform-channel round trips |
+
+**The plugin phases carry a one-off registration cost on the first launch after an
+install, and it is not proportional to what you declared.** On one device, an app with
+a single custom-scheme origin and no App Links — nothing to verify, no
+`assetlinks.json` — measured `links` at 2292 ms of a 3268 ms first `open`, against
+`directories` 25 ms, `store` 105 ms and `state` 0 ms; on a warm restart it was 732 ms
+and still the largest phase by roughly an order of magnitude. One device and one app
+is not a benchmark, but it is enough to say which phases are *expected* to dominate.
+If `links` or `push` is your largest number, that is the platform channel, not your
+code — look at the phases around it before you instrument your own.
+
 A failure reports `status=failed` before rethrowing the original error. A phase
 entry without completion is the last observed boundary; it does not establish the
 cause. `startup: complete` means `open` returned. The host widget's server, bundle

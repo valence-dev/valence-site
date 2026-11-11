@@ -106,6 +106,25 @@ On a release build the directory is unreachable, which is the point. Test the st
 
 Step 4 is the one to watch. If the bad bundle returns, the host is missing one of the guards in the [update protocol](/docs/reference/update-protocol/#counting-a-failure): the update check has to stop on `trial` as well as on `current`, `pending` and `bad`, and a `pending` holding a bad `seq` must be dropped rather than promoted.
 
+## Publish your own fixture before a picker test
+
+A gallery or document picker hands your plugin a `content://` URI chosen from whatever
+the device happens to hold, and the device is free to stop being able to read it: a
+media row can be removed, rewritten or scoped away between the pick and the read, and
+the provider then answers `FileNotFoundException` for a URI the picker had just
+offered. Through the bridge that surfaces as `E_INTERNAL` with the provider's message,
+which is the honest answer — the host did not fail, the item is gone.
+
+So an automated device run must **publish its own image and select that**, rather than
+pick whatever is first in the gallery. A fixture your test wrote is the only one whose
+lifetime your test controls; it is also the only way a failure tells you about your
+code instead of about the emulator's media catalog. Delete it in the same run, the way
+you would [revoke a host file](/docs/guides/image-sharing/).
+
+Keep the error boundary rather than retrying around it: a picked URI that cannot be
+read is a real outcome your app has to show a user, and a test that silently re-picks
+is a test that cannot see it.
+
 ## Next
 
 - [Releasing](/docs/guides/releasing/) for the real thing
