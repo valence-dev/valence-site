@@ -1,6 +1,6 @@
 ---
 title: Beta status
-description: What is stable in Valence 0.3, what may still change before 1.0, what has not been proven yet, and how to report a problem or a vulnerability.
+description: What is stable in Valence 0.4, what may still change before 1.0, what has not been proven yet, and how to report a problem or a vulnerability.
 sidebar:
   order: 3
 ---
@@ -35,6 +35,7 @@ If you ship with Valence during the beta, start every release at a small rollout
 
 - **Bugs, unclear docs and missing features:** [open an issue](https://github.com/Bishal-Pahari/valence/issues/new). Include your `valence version`, your web framework and what you expected.
 - **Security issues:** do not open a public issue. Use the private reporting described in the repository's `SECURITY.md`.
+- **Help setting it up in your app:** write to [hello@getvalence.dev](mailto:hello@getvalence.dev).
 
 ## What happens at 1.0
 
