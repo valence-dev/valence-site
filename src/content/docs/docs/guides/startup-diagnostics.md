@@ -30,18 +30,26 @@ is the shape rather than a budget:
 
 | phase | what it does |
 |---|---|
-| `binding`, `state`, `notifications` | in-process work; normally single-digit milliseconds |
-| `directories`, `seed` | filesystem; `seed` imports the bundled snapshot on a first launch and after a host upgrade only, not every launch |
+| `binding` | in-process |
+| `state` | reads `state.json` |
 | `store` | opens SQLite, and may run a migration |
-| `links`, `push`, `services` | initialize platform plugins and make platform-channel round trips |
+| `seed` | imports the bundled snapshot — on a first launch and after a host upgrade only, not every launch |
+| `directories` | resolves the application support directory |
+| `links`, `push` | initialize their transports |
+| `services` | constructs the platform secure store, plus the sync and update services |
+| `notifications` | initializes the local notification plugin, when one is configured |
 
-**The plugin phases carry a one-off registration cost on the first launch after an
-install, and it is not proportional to what you declared.** On one device, an app with
-a single custom-scheme origin and no App Links — nothing to verify, no
-`assetlinks.json` — measured `links` at 2292 ms of a 3268 ms first `open`, against
-`directories` 25 ms, `store` 105 ms and `state` 0 ms; on a warm restart it was 732 ms
-and still the largest phase by roughly an order of magnitude. One device and one app
-is not a benchmark, but it is enough to say which phases are *expected* to dominate.
+The last four each cross a **platform channel** — the boundary between your Dart code
+and the Java/Kotlin or Swift the OS speaks — and that is where a cold start's time
+actually goes.
+
+**They carry a one-off registration cost on the first launch after an install, and it
+is not proportional to what you declared.** On one device, an app with a single
+custom-scheme origin and no App Links — nothing to verify, no `assetlinks.json` —
+measured `links` at 2292 ms of a 3268 ms first `open`, against `directories` 25 ms,
+`store` 105 ms, `state` 0 ms and `services` 610 ms; on a warm restart `links` was
+732 ms and still the largest phase by roughly an order of magnitude. One device and one
+app is not a benchmark, but it is enough to say which phases are *expected* to dominate.
 If `links` or `push` is your largest number, that is the platform channel, not your
 code — look at the phases around it before you instrument your own.
 
