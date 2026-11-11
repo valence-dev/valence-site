@@ -34,37 +34,41 @@ is the shape rather than a budget:
 | `state` | reads `state.json` |
 | `store` | opens SQLite, and may run a migration |
 | `seed` | loads the bundled seed asset, and imports it when it is new (see below) |
-| `directories` | resolves the application support directory |
+| `directories` | resolves the support directory unless supplied, then creates the runtime directory |
 | `links`, `push` | initialize their transports |
-| `services` | constructs the platform secure store, plus the sync and update services |
+| `services` | constructs secure storage, sync and updater; restores cached store policy and revokes cookie grants when needed |
 | `notifications` | initializes the local notification plugin, when one is configured |
 
-The last five rows each cross a **platform channel** — the boundary between your Dart
-code and the Java/Kotlin or Swift the OS speaks — and that is where a cold start's time
-actually goes.
+Several phases can cross a **platform channel**, the boundary between Dart and native
+platform code. Constructing a secure-store wrapper alone does not establish such a call.
+The timers cover the whole phase, including filesystem work and scheduling delays;
+they do not time individual channel calls.
 
 **`seed` is not free after the first launch.** If you declare any `data` bucket, the
 phase loads the whole seed asset *before* it can tell whether the import is needed,
 because the completion stamp is the host build and the asset's byte length together. So
-its floor is proportional to your seed's size on every launch. What happens only on a
+every launch includes an asset load; caching and scheduling also affect elapsed time.
+What happens only on a
 first launch and after a host upgrade is the **import**, not the phase — and the import
 also re-runs if `seed.db` has gone missing or if the asset's length changed at the same
 host build.
 
-**`links` costs nothing if you declare no link origins,** and it runs first so it can
-take the OS intent before anything else. If that is you, the one-off cost below lands on
-the first phase that *does* cross a channel, which is `directories`.
+**`links` skips transport initialization if you declare no link origins.** The timed
+phase and wrapper construction remain. It runs first so it can
+take the OS intent before anything else. With default directory resolution,
+`directories` is then the first phase to request a platform service. That ordering
+does not measure registration cost.
 
-**They carry a one-off registration cost on the first launch after an install, and it
-is not proportional to what you declared.** On one device, an app with a single
+**Compare equivalent launches before attributing a cost.** On one device, an app with a single
 custom-scheme origin and no App Links — nothing to verify, no `assetlinks.json` —
 measured `links` at 2292 ms of a 3268 ms first `open`, against `directories` 25 ms,
 `store` 105 ms, `state` 0 ms and `services` 610 ms; on a warm restart `links` was
 732 ms and still the largest phase by roughly an order of magnitude. One device and one
-app is not a benchmark, but it is enough to say which phases are *expected* to dominate.
-If one of the five channel-crossing phases is your largest number on a first launch,
-that is the platform channel and not your own code — look at the phases around it before
-you instrument your own.
+app establishes which phase dominated those launches. It does not identify plugin
+registration, platform execution or scheduling as the cause, or establish a normal
+duration for your device. Compare the same host build, configuration, install state
+and device conditions; instrument the dominant phase more narrowly if you need a
+cause. No phase has a universal millisecond budget.
 
 A failure reports `status=failed` before rethrowing the original error. A phase
 entry without completion is the last observed boundary; it does not establish the

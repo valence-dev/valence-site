@@ -125,6 +125,12 @@ Keep the error boundary rather than retrying around it: a picked URI that cannot
 read is a real outcome your app has to show a user, and a test that silently re-picks
 is a test that cannot see it.
 
+For host-file lifecycle probes, retain every URL your test publishes and limit both
+reconciliation and cleanup to those exact URLs. A directory listing does not prove
+ownership: another operation may publish after your initial inventory, and a failed
+inventory must never make existing files eligible for deletion. The example's
+`tool/host_file_probe.dart` follows this rule and closes its own loopback server.
+
 ## Next
 
 - [Releasing](/docs/guides/releasing/) for the real thing

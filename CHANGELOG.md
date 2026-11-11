@@ -1,6 +1,13 @@
-## Unreleased: what a startup phase normally costs, and a KGP warning that is not a failure
+## Unreleased: publication probe ownership and startup evidence
 
-- **The startup-diagnostics guide now names what each phase does**, so a duration becomes a judgement rather than a number. The plugin phases (`links`, `push`, `services`) carry a one-off registration cost on the first launch after an install that is not proportional to what you declared — on one device, `links` was 2292 ms of a 3268 ms first `open` for an app with a single custom-scheme origin and no App Links. If `links` or `push` is your largest number, that is the platform channel, not your code. [Startup diagnostics](https://getvalence.pages.dev/docs/guides/startup-diagnostics/)
+Host-file lifecycle tests must reconcile and clean up only their own returned URLs;
+an inventory difference does not prove ownership. Startup guidance separates phase
+measurements from cause and avoids assigning a registration cost or universal budget
+from one app's timings.
+
+## Unreleased: what a startup phase does, and a KGP warning that is not a failure
+
+- **The startup-diagnostics guide now names what each phase does.** On one device, `links` was 2292 ms of a 3268 ms first `open` for an app with a single custom-scheme origin and no App Links. This identifies the dominant measured phase without establishing its cause or a universal budget. [Startup diagnostics](https://getvalence.pages.dev/docs/guides/startup-diagnostics/)
 - **The Kotlin Gradle Plugin warning is a warning, not a failure,** and is not specific to `workmanager`. `workmanager_android`, `home_widget` and `app_badge_plus` all apply KGP and all make an Android build warn that future Flutter versions may refuse such plugins; a build with all three still succeeds. Valence pins no Flutter/plugin combination, because it specifies triggers and capabilities rather than packages. [Host](https://getvalence.pages.dev/docs/guides/host/)
 - **A picker fixture, for anyone automating a gallery test.** A picked `content://` URI can stop being readable between the pick and the read, and the provider's error surfaces as `E_INTERNAL` — which is the honest answer, so keep the boundary rather than retrying around it. Publish your own image and select that. [Local testing](https://getvalence.pages.dev/docs/guides/local-testing/)
 - **One page still said the `(dated <n>ms ago)` lease trail contained the database wait.** It does not: the clock is sampled after that wait on purpose. Corrected.
