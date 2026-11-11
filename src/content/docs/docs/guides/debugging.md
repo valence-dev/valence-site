@@ -100,8 +100,9 @@ the outside in, because the cheapest signal rules out the most.
    a shim trace makes no native round trip. Missing output is inconclusive unless
    the listener was installed before the call and its output was captured reliably.
    Traces have a method name, not a request id: correlate overlapping calls in
-   app-owned instrumentation. `connect()` and `ready()` use the raw transport
-   and are not traced.
+   app-owned instrumentation. `connect()`, `ready()` and the `link.initial`
+   call `onLink()` makes internally use the raw transport and are not traced —
+   so a stuck initial link shows no trace even when everything is wired right.
 2. **Check whether the host produced an error reply.** A
    `bridge error <code>: <message>` line in `adb logcat -s flutter` is logged
    before delivery is attempted. It includes nonce and decoding refusals and

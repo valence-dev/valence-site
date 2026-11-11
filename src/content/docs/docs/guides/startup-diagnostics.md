@@ -33,15 +33,27 @@ is the shape rather than a budget:
 | `binding` | in-process |
 | `state` | reads `state.json` |
 | `store` | opens SQLite, and may run a migration |
-| `seed` | imports the bundled snapshot — on a first launch and after a host upgrade only, not every launch |
+| `seed` | loads the bundled seed asset, and imports it when it is new (see below) |
 | `directories` | resolves the application support directory |
 | `links`, `push` | initialize their transports |
 | `services` | constructs the platform secure store, plus the sync and update services |
 | `notifications` | initializes the local notification plugin, when one is configured |
 
-The last four each cross a **platform channel** — the boundary between your Dart code
-and the Java/Kotlin or Swift the OS speaks — and that is where a cold start's time
+The last five rows each cross a **platform channel** — the boundary between your Dart
+code and the Java/Kotlin or Swift the OS speaks — and that is where a cold start's time
 actually goes.
+
+**`seed` is not free after the first launch.** If you declare any `data` bucket, the
+phase loads the whole seed asset *before* it can tell whether the import is needed,
+because the completion stamp is the host build and the asset's byte length together. So
+its floor is proportional to your seed's size on every launch. What happens only on a
+first launch and after a host upgrade is the **import**, not the phase — and the import
+also re-runs if `seed.db` has gone missing or if the asset's length changed at the same
+host build.
+
+**`links` costs nothing if you declare no link origins,** and it runs first so it can
+take the OS intent before anything else. If that is you, the one-off cost below lands on
+the first phase that *does* cross a channel, which is `directories`.
 
 **They carry a one-off registration cost on the first launch after an install, and it
 is not proportional to what you declared.** On one device, an app with a single
@@ -50,8 +62,9 @@ measured `links` at 2292 ms of a 3268 ms first `open`, against `directories` 25 
 `store` 105 ms, `state` 0 ms and `services` 610 ms; on a warm restart `links` was
 732 ms and still the largest phase by roughly an order of magnitude. One device and one
 app is not a benchmark, but it is enough to say which phases are *expected* to dominate.
-If `links` or `push` is your largest number, that is the platform channel, not your
-code — look at the phases around it before you instrument your own.
+If one of the five channel-crossing phases is your largest number on a first launch,
+that is the platform channel and not your own code — look at the phases around it before
+you instrument your own.
 
 A failure reports `status=failed` before rethrowing the original error. A phase
 entry without completion is the last observed boundary; it does not establish the
