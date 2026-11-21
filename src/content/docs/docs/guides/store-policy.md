@@ -8,7 +8,7 @@ sidebar:
 Shipping UI over the air is allowed on both stores, within limits. This page quotes the policy text (Apple's agreement retrieved 2026-10-14, the rest 2026-10-16), lists the common rejection traps, and shows which checks Valence runs for you. It is not legal advice. Policies change, so check the current text before you submit.
 
 :::caution[Android today, iOS experimental]
-Everything in Valence has been built and run on **Android**, on the emulator; it has not yet run on a physical phone. The **iOS** paths are specified and implemented but **nobody has run them**, because there is no Apple hardware on the machines Valence is developed and tested on. Keep them; just don't plan around them being proven. If you ship to iOS first, you are the first, and the host tests and [§8 test matrix](/docs/reference/spec/) are what you have.
+Everything in Valence has been built and run on **Android**. The **iOS** paths are specified and implemented but **nobody has run them**, because there is no Apple hardware on the machines Valence is developed and tested on. Keep them; just don't plan around them being proven. If you ship to iOS first, you are the first, and the host tests and [§8 test matrix](/docs/reference/spec/) are what you have.
 :::
 
 **No Valence app has been through App Store review.** The Apple policy reading below is current and the rules are enforced on every build, but the iOS half is untested, so Google Play is the only store any of this has actually met.

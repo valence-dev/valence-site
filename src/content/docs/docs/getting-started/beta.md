@@ -27,7 +27,6 @@ These follow an additive-only rule: fields and methods can be added, but an exis
 ## Not proven yet
 
 - **No production app runs on Valence yet.** The CLI, the spec, code generation, the host package and the TypeScript client all have test suites — the host package runs the whole §8 matrix — but nothing beats real users on real phones.
-- **Nothing has run on a physical phone yet.** Every Android run so far is on the emulator (API 36), and no app has been through a store submission. If you try it on a real device, an issue with what you saw helps the most.
 - **App review.** The store rules Valence follows are quoted in the [store policy guide](/docs/guides/store-policy/), but reviewers judge each app. No tool can promise approval.
 
 If you ship with Valence during the beta, start every release at a small rollout, and keep a store build ready as your fallback plan.
