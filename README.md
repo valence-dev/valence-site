@@ -1,6 +1,6 @@
 # valence-site
 
-The website and developer documentation for [Valence](https://github.com/Bishal-Pahari/valence). It lives in its own repo because it changes for different reasons than the code.
+The website and developer documentation for [Valence](https://github.com/valence-dev/valence). It lives in its own repo because it changes for different reasons than the code.
 
 - **Marketing site:** `/` (with a live release console), `/privacy/`, and a custom 404.
 - **Developer docs:** `/docs/`, built with [Starlight](https://starlight.astro.build/). Source: `src/content/docs/docs/`.

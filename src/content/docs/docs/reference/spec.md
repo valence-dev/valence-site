@@ -8,7 +8,7 @@ sidebar:
 Valence is an architecture, not a library you link against. The contract between the layers is written down in one file, **`contracts.md`**, and that file is normative: when it and any code disagree, the code is wrong.
 
 :::note[Read it directly]
-[**`.claude/skills/valence/references/contracts.md`**](https://github.com/Bishal-Pahari/valence/blob/main/.claude/skills/valence/references/contracts.md) — about 500 lines, and the densest document in the project. It also arrives in your repo when the wizard installs the `/valence` skill. You do not need Claude Code, or Valence installed, to read it.
+[**`.claude/skills/valence/references/contracts.md`**](https://github.com/valence-dev/valence/blob/main/.claude/skills/valence/references/contracts.md) — about 500 lines, and the densest document in the project. It also arrives in your repo when the wizard installs the `/valence` skill. You do not need Claude Code, or Valence installed, to read it.
 :::
 
 The pages in these docs restate it in a friendlier order and with more explanation. They are accurate, but `contracts.md` is where the precise wording is, and it is what the reviewer agent cites.

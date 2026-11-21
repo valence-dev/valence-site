@@ -119,7 +119,7 @@ curl -i http://127.0.0.1:9999/assets/index-Ba1jK_XS.js | head -20
 
 Bytes that contain your change, next to a screen that does not, with `max-age=31536000, immutable` in the headers, is this.
 
-Still stuck? Open an issue in the [Valence repository](https://github.com/Bishal-Pahari/valence/issues).
+Still stuck? Open an issue in the [Valence repository](https://github.com/valence-dev/valence/issues).
 
 ## The app's storage keeps growing, far past the media the user has
 

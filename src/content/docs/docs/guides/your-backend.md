@@ -189,7 +189,7 @@ Pointing `sync.base` at an arbitrary REST service does not translate its endpoin
 the pull and push shapes in [Data and sync](/docs/guides/data-and-sync/). Put an adapter on your
 server when the existing API does not speak that protocol.
 
-The [reference Node adapter](https://github.com/Bishal-Pahari/valence/tree/main/examples/rest-sync-adapter)
+The [reference Node adapter](https://github.com/valence-dev/valence/tree/main/examples/rest-sync-adapter)
 uses only Node's standard library and SQLite. It provides one authenticated user's writable `items`
 bucket at schema 1. Your REST API supplies a complete `GET /items` snapshot and idempotent
 `PUT /items/:id` / `DELETE /items/:id` operations. Its README gives commands and the expected API.

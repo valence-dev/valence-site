@@ -8,7 +8,7 @@ export const SITE_NAME = 'Valence';
 export const AUTHOR = 'Bishal Pahari';
 // Shown on the privacy page as the contact for data questions. Empty falls back to the issue tracker.
 export const CONTACT_EMAIL = 'hello@getvalence.dev';
-export const REPO = 'https://github.com/Bishal-Pahari/valence';
+export const REPO = 'https://github.com/valence-dev/valence';
 // Where "Report a problem" points. Security issues go through SECURITY.md in the code repo instead.
 export const ISSUES = `${REPO}/issues/new`;
 // Shown at the top of every docs page while Valence is in beta. HTML, rendered by Starlight.

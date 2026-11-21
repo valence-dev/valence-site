@@ -68,7 +68,7 @@ Declare `android.permission.POST_NOTIFICATIONS` in the main Android manifest.
 The phone/emulator needs compatible Google Play services. Never put a service
 account key in the app, web output, or repository.
 
-Copy [push_background.dart](https://github.com/Bishal-Pahari/valence/blob/packages/.claude/skills/valence/templates/push_background.dart) to the host's
+Copy [push_background.dart](https://github.com/valence-dev/valence/blob/packages/.claude/skills/valence/templates/push_background.dart) to the host's
 `lib/push_background.dart`. Before `Valence.open`:
 
 ```dart
@@ -166,7 +166,7 @@ On iOS, upload the APNs key to Firebase, add the Firebase project plist to Runne
 enable Push Notifications plus Remote notifications/Background fetch, and keep
 Firebase method swizzling enabled. Add a Notification Service Extension target,
 link Firebase Messaging into that target, and use the supplied
-[NotificationService.swift](https://github.com/Bishal-Pahari/valence/blob/packages/.claude/skills/valence/templates/NotificationService.swift). Set the extension's principal class to
+[NotificationService.swift](https://github.com/valence-dev/valence/blob/packages/.claude/skills/valence/templates/NotificationService.swift). Set the extension's principal class to
 `$(PRODUCT_MODULE_NAME).NotificationService` and extension point to
 `com.apple.usernotifications.service`. Send `aps.mutable-content: 1` and
 `apns.fcm_options.image` with a URL including a supported file extension. A

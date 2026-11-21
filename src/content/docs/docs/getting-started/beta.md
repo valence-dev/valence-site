@@ -33,7 +33,7 @@ If you ship with Valence during the beta, start every release at a small rollout
 
 ## Report a problem
 
-- **Bugs, unclear docs and missing features:** [open an issue](https://github.com/Bishal-Pahari/valence/issues/new). Include your `valence version`, your web framework and what you expected.
+- **Bugs, unclear docs and missing features:** [open an issue](https://github.com/valence-dev/valence/issues/new). Include your `valence version`, your web framework and what you expected.
 - **Security issues:** do not open a public issue. Use the private reporting described in the repository's `SECURITY.md`.
 - **Help setting it up in your app:** write to [hello@getvalence.dev](mailto:hello@getvalence.dev).
 

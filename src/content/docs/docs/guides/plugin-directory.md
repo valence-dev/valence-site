@@ -57,7 +57,7 @@ written against, and the thing to read before writing your own.
 
 | Where | Namespace | What it shows |
 |---|---|---|
-| [`packages/valence/example/plugins/haptics`](https://github.com/Bishal-Pahari/valence/tree/packages/packages/valence/example/plugins/haptics) | `haptics` | A complete plugin: Dart package, `valence.plugin.json`, an npm types package and a native setup README. The example app registers it and `haptics.tap` calls the real platform channel. The fragment declares no `since`; the app stamps `{ "haptics.tap": 1 }` in its `plugins` entry, which is the published shape |
+| [`packages/valence/example/plugins/haptics`](https://github.com/valence-dev/valence/tree/packages/packages/valence/example/plugins/haptics) | `haptics` | A complete plugin: Dart package, `valence.plugin.json`, an npm types package and a native setup README. The example app registers it and `haptics.tap` calls the real platform channel. The fragment declares no `since`; the app stamps `{ "haptics.tap": 1 }` in its `plugins` entry, which is the published shape |
 | `ValenceOpenPlugin`, inside the `valence` package | `open` | The framework uses its own contract: the built-in `open.external` is dispatched through the same registry. Its namespace is reserved and an app cannot replace it |
 
 The haptics example is deliberately minimal — one method, no permissions, no
@@ -74,7 +74,7 @@ one, the section below is how it gets here.
 
 ## Getting a plugin listed
 
-Open an issue or a pull request on [the repository](https://github.com/Bishal-Pahari/valence/issues)
+Open an issue or a pull request on [the repository](https://github.com/valence-dev/valence/issues)
 naming the package, its namespace, one sentence on what it adds, and the pub and npm
 links. A listing is a row in the table above and nothing else; see
 [what this page is not](#what-this-page-is-not).
