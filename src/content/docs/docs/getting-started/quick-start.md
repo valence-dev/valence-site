@@ -1,18 +1,25 @@
 ---
 title: Quick start
-description: Set up Valence in an existing web and Flutter project with one command, then build the host and ship your first signed bundle.
+description: Set up Valence in an existing web and Flutter project with one command, add the two runtime packages, and ship your first signed bundle.
 sidebar:
   order: 1
 ---
 
-This page takes a project with a web app and (optionally) a Flutter app to a working Valence setup. It takes a few minutes, and most of that is the wizard waiting for you to confirm what it detected.
+This page takes a project with a web app and (optionally) a Flutter app to a working Valence setup.
+
+:::caution[Android today, iOS experimental]
+Everything in Valence has been built and run on **Android**. The **iOS** paths are specified and implemented but **nobody has run them**, because there is no Apple hardware on the machines Valence is developed and tested on. Keep them; just don't plan around them being proven. If you ship to iOS first, you are the first, and the host tests and [§8 test matrix](/docs/reference/spec/) are what you have.
+:::
+
+
+**The wizard takes a few minutes.** Getting to a running app then means adding two packages and writing about twenty lines of `main.dart` — see [set up the host](#set-up-the-host).
 
 ## Requirements
 
 - **Node.js 22.13 or later.** The CLI is plain Node with no dependencies. It uses `node:crypto`, `node:sqlite` and `node:util`.
 - **A web app that builds to static files.** SvelteKit, a Next.js static export, Astro and Vite are detected automatically. Any single-page app that outputs static files works.
-- **Flutter**, for the host. If you do not have a Flutter project yet, the wizard uses `mobile/`.
-- **Claude Code**, optional. It generates the Flutter host for you. Without it, the CLI still works on its own.
+- **Flutter 3.44 or later**, for the host. If you do not have a Flutter project yet, the wizard uses `mobile/`.
+- **Claude Code is optional.** The host runtime is the [`valence`](https://pub.dev/packages/valence) package and the web client is [`@getvalence/bridge`](https://www.npmjs.com/package/@getvalence/bridge), so there is no large implementation job either way. `/valence init` adds them, writes the setup and wires your own native methods; doing that by hand is a short afternoon.
 
 ## Run the wizard
 
@@ -25,12 +32,17 @@ npm create valence@latest
 The wizard sets up everything that does not need AI, in a few seconds:
 
 1. **Detects** your web app, its package manager, an existing Flutter project and your app id. It only asks for what it cannot detect.
-2. **Writes** `valence/valence.config.json`, the bridge schema and the web bridge client. It also adds `.gitattributes` and `.gitignore` entries.
+2. **Writes** `valence/valence.config.json` and the bridge schema, and declares `@getvalence/bridge` in your web app's `package.json`. It also adds `.gitattributes` and `.gitignore` entries.
 3. **Generates** an Ed25519 signing key **outside the repo**, and the typed bridge code for Dart and TypeScript.
 4. **Installs** the `/valence` Claude Code skill and its agents into `.claude/`, or into `~/.claude/` with `--global`.
-5. **Offers to launch** `claude "/valence init"`, which builds the Flutter host, wires your web app, runs the tests and has a separate reviewer agent check the result.
+5. **Offers to launch** `claude "/valence init"`, which adds the `valence` package, writes the host setup, wires your web app, runs the tests and has a separate reviewer agent check the result.
 
 It is safe to run again. It never overwrites your config, your schema or files you have edited. Pass `--yes` to accept the detected defaults without prompts, for example in CI.
+
+Two things it deliberately leaves to you:
+
+- **Your buckets.** It writes `"data": {}` and `"writable": []`, because it cannot guess them. Name them in `valence/valence.config.json` and re-run `codegen` before `seed`: `seed` validates against `data`, `bundle` writes `requires.data` from it, and `codegen` compiles `writable` into the host, so nothing can store anything until they are declared. See [configuration](/docs/reference/config/).
+- **`shim.ts`.** Only `bridge.g.ts` is generated. The shim is the browser-fallback half, and it is yours: see [the web app guide](/docs/guides/web-app/#use-the-same-build-as-a-website).
 
 ### Wizard options
 
@@ -47,17 +59,75 @@ It is safe to run again. It never overwrites your config, your schema or files y
 | `--no-launch` | Do not offer to start Claude Code. |
 | `--root <dir>` | The project root. Default: the current directory. |
 
-## Build the host
+## Set up the host
 
-If you use Claude Code, run:
+The host runtime is a package. Two commands bring in everything the spec calls the host:
+
+```sh
+cd <your flutter app> && flutter pub add valence
+cd <your web app>     && npm install @getvalence/bridge
+```
+
+`valence` is the loopback server with its per-launch nonce, the signature and manifest verification in
+its canonical order, the activation state machine with automatic rollback, the SQLite store and its seed
+import, incremental sync with its lease, the strict bridge decoding and the WebView with its navigation
+lock and Android back gesture. `@getvalence/bridge` is the web half of the bridge. Both have their own
+test suites, and a fix to either reaches you with `flutter pub upgrade` or `npm update` — **you never
+copy, vendor or patch them.**
+
+What is left for your app is small:
+
+```dart
+// lib/main.dart
+Future<void> main() async {
+  final valence = await Valence.open(valenceConfig, hostBuild: 1);
+  final handlers = AppHandlers(valence);
+  runApp(MaterialApp(
+    home: ValenceApp(
+      valence: valence,
+      dispatch: (raw, nonce) => bridgeDispatch(handlers, raw, nonce: nonce),
+    ),
+  ));
+}
+
+// lib/valence/handlers.dart — only what is genuinely native to your app
+class AppHandlers extends ValenceBuiltins implements BridgeHandlers {
+  AppHandlers(super.valence);
+
+  @override
+  Future<void> hapticsTap() async => HapticFeedback.lightImpact();
+}
+```
+
+`valenceConfig`, `bridgeDispatch`, `BridgeHandlers` and `ValenceBuiltins` all come from `valence codegen`.
+`ValenceBuiltins` already implements `app.*`, `data.*`, `prefs.*`, `sync.*`, `secure.*`, `auth.*`, `open.external` and
+`bundle.*` by delegating to the package, so the analyzer names exactly what is still yours.
+
+Three things a package cannot write, which the [host guide](/docs/guides/host/) spells out: the asset
+declarations in `pubspec.yaml`, the Android and iOS platform files, and your
+[native-value capabilities](/docs/guides/store-policy/).
+
+### With Claude Code
+
+Run this **in a new session**:
 
 ```sh
 claude "/valence init"
 ```
 
-`/valence init` uses three kinds of agents: a docs scout that checks the current Flutter and store documentation, two builders working in parallel on the Flutter host and the web side, and a separate reviewer agent that checks the result. It finishes by writing an `AGENTS.md` section so every later contributor follows the same rules.
+The skill is installed into `.claude/` during the wizard's run, and a Claude Code session that was already open does not pick up a skill that appeared mid-session — `/valence` will come back as an unknown skill until you start a fresh one. The command above starts one.
 
-Without Claude Code, the spec is the contract. The [Flutter host guide](/docs/guides/host/) lists what the host has to do, and the [bundle format](/docs/reference/manifest/) and [update protocol](/docs/reference/update-protocol/) pages define the behaviour precisely.
+`/valence init` uses three kinds of agents: a docs scout that checks the current Flutter and store documentation, two builders working in parallel on the Flutter host and the web side, and a separate reviewer agent that checks the result. It finishes by writing an `AGENTS.md` section so every later contributor follows the same rules. It needs an interactive session with subagents available; if yours cannot spawn agents, `SKILL.md` has a single-agent order to follow instead.
+
+The builders do **not** write the runtime. Their job is the wiring above, your own bridge methods, the
+platform files and the tests that cover them.
+
+### Migrating from 0.3
+
+If your app already has a *generated* host — the 1,500 lines of `server.dart`, `updater.dart`,
+`store.dart`, `sync.dart`, `bridge.dart` and `host.dart` that 0.3 wrote into your repo — follow
+[Migrating from 0.3](/docs/getting-started/migrating-from-0-3/) instead. Your data, your update state and
+your signing key carry over untouched.
 
 ## Ship the first release
 
@@ -84,4 +154,5 @@ For the full audit, run `claude "/valence doctor"`. See the [CLI reference](/doc
 ## Next steps
 
 - Read [How Valence works](/docs/getting-started/concepts/) to see which kind of change travels how.
+- Exercise the update and sync paths on your own machine first: [testing OTA and sync locally](/docs/guides/local-testing/).
 - Wire your web code to native features with the [web app guide](/docs/guides/web-app/).

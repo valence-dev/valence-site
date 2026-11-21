@@ -28,16 +28,43 @@ export default defineConfig({
         { tag: 'script', attrs: { src: '/consent.js', defer: true, 'data-ga': GA_ID } },
       ],
       sidebar: [
-        { label: 'Getting started', items: ['docs/getting-started/quick-start', 'docs/getting-started/concepts', 'docs/getting-started/beta'] },
+        { label: 'Getting started', items: ['docs/getting-started/quick-start', 'docs/getting-started/concepts', 'docs/getting-started/beta', 'docs/getting-started/migrating-from-0-3'] },
         {
           label: 'Guides',
           items: [
             'docs/guides/web-app',
+            'docs/guides/web-app-checklist',
+            'docs/guides/debugging',
             'docs/guides/bridge',
+            'docs/guides/capabilities-and-status',
+            'docs/guides/plugins',
+            'docs/guides/plugin-directory',
             'docs/guides/host',
+            'docs/guides/accessibility',
+
+            'docs/guides/development',
             'docs/guides/data-and-sync',
+            'docs/guides/sync-outcomes',
+            'docs/guides/offline-tooling',
+            'docs/guides/seed-recovery',
+            'docs/guides/state-restoration',
+            'docs/guides/auth',
+            'docs/guides/permissions',
+
+            'docs/guides/local-notifications',
+            'docs/guides/accounts',
+            'docs/guides/lifecycle',
+            'docs/guides/bundle-checks',
+            'docs/guides/your-backend',
+            'docs/guides/http-response-limits',
+
+            'docs/guides/persistent-sessions',
+            'docs/guides/deep-links',
+
+            'docs/guides/image-sharing',
             'docs/guides/releasing',
             'docs/guides/store-policy',
+            'docs/guides/local-testing',
           ],
         },
         {
@@ -48,6 +75,7 @@ export default defineConfig({
             'docs/reference/manifest',
             'docs/reference/update-protocol',
             'docs/reference/bridge-protocol',
+            'docs/reference/spec',
             'docs/reference/troubleshooting',
           ],
         },

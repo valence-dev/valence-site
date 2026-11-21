@@ -2,7 +2,7 @@
 import Base from '../layouts/Base.astro';
 import { AUTHOR, CONTACT_EMAIL, GA_ID, REPO } from '../site.config.mjs';
 
-const updated = '16 October 2026';
+const updated = '11 November 2026';
 const analytics = GA_ID !== '';
 ---
 
@@ -42,9 +42,17 @@ const analytics = GA_ID !== '';
 
       <h2>What you send when you visit</h2>
       <p>
-        Like any web server, the host that serves this site receives your IP address, the page you asked for, your browser's user agent and the
+        This site is hosted on Cloudflare Pages, run by Cloudflare, Inc. Like any web server, the host that serves this site receives your IP address, the page you asked for, your browser's user agent and the
         time of the request. The host uses this to deliver the page and to protect against abuse, and keeps it in short-lived server logs. The legal basis
-        is the legitimate interest in delivering the site and keeping it secure. This site does not combine it with anything else.
+        is the legitimate interest in delivering the site and keeping it secure. This site does not combine it with anything else. Cloudflare handles this data under its{' '}
+        <a class="link" href="https://www.cloudflare.com/privacypolicy/">privacy policy</a>.
+      </p>
+
+      <h2>If you email us</h2>
+      <p>
+        Mail to {CONTACT_EMAIL || 'the contact address'} is forwarded by Cloudflare Email Routing to the maintainer's Google (Gmail) mailbox.
+        Your address and message are used only to reply to you, which is the legal basis, and are deleted when the conversation no longer needs
+        them. Ask and they will be deleted sooner.
       </p>
 
       {analytics ? (

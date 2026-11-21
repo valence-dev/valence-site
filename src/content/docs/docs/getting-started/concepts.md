@@ -11,12 +11,17 @@ A Valence app has four parts. Knowing which part carries which kind of change is
 
 | Part | What it is | Changes by |
 |---|---|---|
-| **Flutter host** | The native app. It serves the web build, owns the database, runs the updater and exposes the bridge. | Store release |
+| **Flutter host** | The native app. It serves the web build, owns the database, runs the updater and exposes the bridge. The runtime is the [`valence`](https://pub.dev/packages/valence) package, so your own host code is about twenty lines plus your native methods. | Store release |
 | **Web bundle** | HTML, CSS, JavaScript, images and fonts: your web app's static build. | Signed over-the-air update |
 | **Seed** | `seed.db`, a SQLite file bundled in the app so the first launch has data. | Store release |
 | **Synced data** | Rows in native SQLite, pulled from your sync API or from static chunks on a CDN. | Sync |
 
 The web app and the host talk through a [typed bridge](/docs/guides/bridge/). The host serves the web app from `http://127.0.0.1:<port>/` inside a WebView, so the UI is a real web page that also works as your website.
+
+Both halves of the bridge are packages — [`valence`](https://pub.dev/packages/valence) for the host and
+[`@getvalence/bridge`](https://www.npmjs.com/package/@getvalence/bridge) for the web — and `valence
+codegen` generates only the part that depends on your own schema. So "the host" below means behaviour you
+get, not code you write: read it to understand what the app does, and to debug it.
 
 ## Which change goes where
 
@@ -27,6 +32,7 @@ The web app and the host talk through a [typed bridge](/docs/guides/bridge/). Th
 | A new data shape for a read-only bucket | OTA bundle plus sync (bump the bucket's schema) | No |
 | A new native capability | Bridge schema change, then a host release | Yes |
 | A new top-level feature area or route | App release, because the OTA must not change the app's purpose | Yes |
+| Anything on a home-screen widget — its layout, its labels, its size | App release. The widget is native UI compiled into the binary, so it is the one screen a Valence app **cannot** change over the air. [Keep its layout generic](/docs/guides/host/#the-home-screen-widget) and let the page supply the words | Yes |
 
 ## What an update does
 
@@ -34,7 +40,7 @@ The web app and the host talk through a [typed bridge](/docs/guides/bridge/). Th
 2. It downloads the **manifest** and its signature, and verifies them in a fixed order.
 3. It downloads only the **files whose hash changed**, and checks each one.
 4. The new bundle waits as **pending**. It never replaces the UI in the middle of a session.
-5. On the next launch it runs as a **trial**. Your web app calls `ready()` after its first meaningful paint, and that call **commits** the update.
+5. On the next launch it runs as a **trial**. Your web app calls `ready()` once it has painted — on *every* path that paints, including a first-run gate or an empty state — and that call **commits** the update.
 6. If the app dies, or `ready()` does not arrive within 15 seconds of foreground time, the phone goes back to the last good bundle. A second failure marks the bundle bad on that phone.
 
 The bundle built into the app is always the final fallback. Details are in the [update protocol](/docs/reference/update-protocol/).
@@ -54,5 +60,6 @@ Rolling back means rolling forward. Release the last good commit again: it gets 
 ## Where to go next
 
 - [Quick start](/docs/getting-started/quick-start/)
+- [Migrating from 0.3](/docs/getting-started/migrating-from-0-3/), if your app has a generated host
 - [Web app guide](/docs/guides/web-app/)
 - [Data and sync](/docs/guides/data-and-sync/)

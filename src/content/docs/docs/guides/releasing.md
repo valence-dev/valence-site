@@ -2,7 +2,7 @@
 title: Releasing guide
 description: Sign a Valence bundle, upload files before the pointer, ramp the rollout from 10% to 100%, and roll back by releasing the last good commit again.
 sidebar:
-  order: 5
+  order: 6
 ---
 
 There are two kinds of release. A **store release** ships the host and the built-in bundle. An **OTA release** ships only a new web bundle: fixes, content and changes to features the reviewed build already has. New features go out with a store release. Most releases are OTA.
@@ -30,7 +30,11 @@ For a submission to the stores (the first release, a new native capability or a 
 node valence/valence.mjs bundle --store
 ```
 
-`--store` records the routes and the bridge schema the stores reviewed in `.valence/baseline.json`. From then on `codegen` keeps the schema additive-only and `bundle` warns about routes the stores have not seen. A plain `--builtin` build does not record a baseline, so if your CI builds store releases, have that job run `--store`. Commit `baseline.json` with the release.
+`--store` records the routes and the bridge schema the stores reviewed in `.valence/baseline.json`, and prints what it recorded. From then on `codegen` keeps the schema additive-only and `bundle` warns about routes the stores have not seen. A plain `--builtin` build does not record a baseline, so if your CI builds store releases, have that job run `--store`. Commit `baseline.json` with the release.
+
+**Then release again over the air.** A store build gets a higher `seq` than whatever is staged on your channel, and a newer built-in bundle wins — so the store build leaves the channel pointing at a release no phone will ever install again. `bundle --store` warns when that happens. Treat "store build" and "OTA release" as one step, in that order.
+
+**The baseline is append-only.** It is the only record of what the stores reviewed and the only thing the additive-only check compares against, and `--store` is the only command that writes it. A `--store` build whose schema is not additive against the recorded one is now refused outright; `--rebaseline` forces it through with a warning and is only correct when nothing from the old baseline is installed anywhere. Protect the file in review.
 
 ## OTA release
 
@@ -86,13 +90,13 @@ Files are content-addressed, so uploading an unchanged file again is harmless. `
 | Flag | Use |
 |---|---|
 | `--floor N` | Raise the lowest `seq` a phone may run after this release. Use it only when a release fixes a security bug. It can never go back down. |
-| `--requires-bridge N` | Set the minimum host bridge version this UI needs. Defaults to the schema `version`. |
-| `--urgent` | Tell the host to emit `bundle.updateReady` so the web app can offer to apply the update now. Otherwise it applies at the next launch. |
+| `--requires-bridge N` | Set the minimum host bridge version this UI needs. Defaults to the schema `version`, which strands every host older than your last store build — **on this release and on every release after it.** Pass the bridge version of the oldest store build you still support. [Why](/docs/reference/cli/#requiresbridge-is-a-one-way-door). |
+| `--urgent` | Mark the release as one the web app should offer to apply now, rather than waiting for the next launch. `bundle.updateReady` fires either way, so this is a hint to your own page, not a switch on the event. |
 | `--key <file>` | Sign with a specific private key file. |
 
 ## What phones do with it
 
-Each phone checks the pointer on UI start, on resume and every 30 minutes in the foreground. A phone joins the rollout when `fnv1a32(installId + ":" + seq) % 100` is below the pointer's `rollout`. The install id is a random UUID created on first launch, never a device id. The new bundle becomes pending, runs as a trial on the next launch and commits when the page calls `ready()`. See the [update protocol](/docs/reference/update-protocol/).
+Each phone checks the pointer on UI start, on resume, every 30 minutes in the foreground, and on live-interface connectivity reports in the foreground. A phone joins the rollout when `fnv1a32(installId + ":" + seq) % 100` is below the pointer's `rollout`. The install id is a random UUID created on first launch, never a device id. The new bundle becomes pending, runs as a trial on the next launch and commits when the page calls `ready()`. See the [update protocol](/docs/reference/update-protocol/).
 
 ## Roll back
 
@@ -104,6 +108,8 @@ Each phone checks the pointer on UI start, on resume and every 30 minutes in the
 
 Pointing the channel at an older `seq` only cancels downloads that are pending. Phones that already committed the bad bundle keep it until something newer arrives. Phones still trying a bad bundle revert on their own after two failed starts.
 
+**A rollback is only free if your web build is reproducible.** Phones download by file hash, so rebuilding the last good commit re-uses every blob already in their content-addressed store and the rollback costs nothing on the wire. A build that stamps a timestamp, a random chunk name or a build id into its output changes those hashes, so the same source becomes a full download for every phone — exactly when you are in a hurry and some of them are on a bad connection. Pin your toolchain versions and keep build-time randomness out of the output.
+
 ## What the pointer can and cannot do
 
 The pointer is unsigned, so the rollout can change without re-signing. If your CDN is compromised, an attacker can freeze phones on their current bundle or change who is in the rollout. They cannot serve unsigned code, change any signed field, push a phone below its floor or serve a manifest under a different `seq`.
@@ -112,3 +118,7 @@ The pointer is unsigned, so the rollout can change without re-signing. If your C
 
 - [Bundle format](/docs/reference/manifest/)
 - [Troubleshooting](/docs/reference/troubleshooting/)
+
+## Store bridge baseline and channels
+
+OTA builds now default `requires.bridge` to the newest recorded store baseline, with current schema as fallback before any store build. Built-in/store builds use the current schema. Guard every newer call with `has()`; the warning lists those methods. If an older store build is still supported, pin its version explicitly. Set `ota.channel` before codegen and rebuild the host to follow beta; `pointer --channel beta` publishes there. Bundles remain channel-neutral.
