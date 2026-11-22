@@ -403,7 +403,7 @@ Schema 9 adds `link.initial` and `link.opened`. Regenerate, compile `links.origi
 
 ## Local reminders
 
-When adopting this runtime, enable Android core library desugaring. For built-in local notifications, add native receivers and a status drawable, opt in with notifications.enabled, regenerate and ship a store build. Reserve distinct IDs when retaining app-owned notifications. [Setup and API details](/docs/guides/local-notifications/).
+When adopting this runtime, enable Android core library desugaring; `valence codegen` writes both Gradle lines. For built-in local notifications, add native receivers and a status drawable, opt in with notifications.enabled, regenerate and ship a store build. Reserve distinct IDs when retaining app-owned notifications. [Setup and API details](/docs/guides/local-notifications/).
 
 ## Remote push
 

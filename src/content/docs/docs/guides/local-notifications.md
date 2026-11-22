@@ -227,7 +227,7 @@ The package depends on `flutter_local_notifications` 22.3.2+, `timezone` 0.11 an
 1.3.5+. These resolve together with `connectivity_plus` 7.3.2 without the old dbus override.
 The older 19.x notification plugin's connectivity workaround does not apply to
 this built-in combination; resolve app-owned native dependencies together.
-App-owned Dart code using an older notification plugin must adopt the 22.x named-parameter API or delegate to the built-ins your schema already declares; preserve any shipped bridge signature. Desugaring is required even for a host which has not enabled local notifications.
+App-owned Dart code using an older notification plugin must adopt the 22.x named-parameter API or delegate to the built-ins your schema already declares; preserve any shipped bridge signature. Desugaring is required even for a host which has not enabled local notifications; `valence codegen` writes both lines below into the host's Gradle file, and `doctor` fails its `Android desugaring` row until they are there.
 
 There is no separate service class to import. The generated `AppHandlers extends ValenceBuiltins`, so
 a method you already shipped calls the delegating built-ins on itself:

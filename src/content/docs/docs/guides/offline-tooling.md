@@ -130,9 +130,9 @@ node valence/valence.mjs doctor
 node valence/valence.mjs doctor --tests
 ```
 
-The vendored CLI checks generated freshness, store baseline, stack-report presence, declared native value, built-in signature/files and compatibility, seed coverage and resolved Flutter dependencies. The wizard's doctor includes these checks plus installation, signing-key presence and attributes checks. Missing resolution evidence is WARN; failed dependency inspection after resolution is FAIL. It reports the temporary device-tested `path_provider_android` pre-JNI range >=2.2.17 <2.3.0 (resolving 2.2.23) (checked 2026-10-21), rather than claiming that every newer version is broken.
+The vendored CLI checks generated freshness, store baseline, stack-report presence, declared native value, Android desugaring (FAIL until both Gradle lines exist; `codegen` writes them), the `store listing` comparison of `appId` with the Android `applicationId` (FAIL on a mismatch), built-in signature/files and compatibility, seed coverage and resolved Flutter dependencies. The wizard's doctor includes these checks plus installation, signing-key presence and attributes checks. Missing resolution evidence is WARN; failed dependency inspection after resolution is FAIL. It reports the temporary device-tested `path_provider_android` pre-JNI range >=2.2.17 <2.3.0 (resolving 2.2.23) (checked 2026-10-21), rather than claiming that every newer version is broken.
 
-Declare at least two distinct capabilities under `nativeValue`: `offline`, `notifications`, `widget`, `share`, `haptics`, `biometric`. This is a declaration, so the row still warns that native setup and device evidence need review.
+Declare at least two distinct capabilities under `nativeValue`: `offline`, `notifications`, `widget`, `share`, `haptics`, `biometric`, `links` (deep links). This is a declaration, so the row still warns that native setup and device evidence need review.
 
 Map app tests in `.valence/test-matrix.json`:
 
@@ -143,7 +143,7 @@ Map app tests in `.valence/test-matrix.json`:
 }
 ```
 
-Stable IDs are `bridge`, `loopback`, `updater`, `store-sync`, `integration`; every ID gets a row. Paths are relative to the Flutter host and must name existing `test/` or `integration_test/` Dart test files. **Nothing prunes this file for you,** so a mapped test you delete is a FAIL that names the mapping and asks you to remove it — the usual reason it happens is a [retirement](/docs/guides/bridge/#retiring-a-method-you-no-longer-call) that made the test deletable in the first place. Package invariants belong to the package suite; app mappings point to app wiring and device evidence. A mapping is an evidence pointer, not proof that its assertions cover every contract clause.
+Stable IDs are `bridge`, `loopback`, `updater`, `store-sync`, `integration`; every ID gets a row. Paths are relative to the Flutter host and must name existing `test/` or `integration_test/` Dart test files. **Nothing prunes this file for you,** so a mapped test you delete is a FAIL that names the mapping and asks you to remove it — the usual reason it happens is a [retirement](/docs/guides/bridge/#retiring-a-method-you-no-longer-call) that made the test deletable in the first place. An empty array says there is no app-owned wiring at that layer and the package suite covers it; that row is WARN, not FAIL. Commit the file. Package invariants belong to the package suite; app mappings point to app wiring and device evidence. A mapping is an evidence pointer, not proof that its assertions cover every contract clause.
 
 `--tests` executes mapped unit tests. Integration files stay WARN until a separate emulator/device run supplies evidence. Missing or unexecuted checks are WARN, executed failures are FAIL, and any FAIL exits nonzero. A passing doctor cannot establish store compliance or device behavior. Android is tested; iOS remains experimental and untested.
 

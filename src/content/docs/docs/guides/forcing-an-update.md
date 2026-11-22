@@ -112,6 +112,6 @@ store review. Data and the outbox are retained throughout.
 `appId`, while the Play listing is keyed on the Android `applicationId` in
 `<host>/android/app/build.gradle.kts`. Those are two independently editable values, and if they differ
 the only button on the blocking screen opens a listing that does not exist. `valence doctor` has a
-**`store listing`** row that compares them and warns. On iOS, set `store.iosAppId` or `app.openStore`
+**`store listing`** row that compares them and fails when they differ. Nothing writes `applicationId` for you: `flutter create` derives it from `--org` and the project name, so set it to your `appId` by hand. On iOS, set `store.iosAppId` or `app.openStore`
 answers `E_UNSUPPORTED` and the screen has no button at all. [Android is tested; iOS is experimental and
 untested.](/docs/getting-started/beta/)

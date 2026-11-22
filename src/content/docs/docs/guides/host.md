@@ -281,6 +281,8 @@ PopScope(
 
 Two more things worth knowing. `onNavigationRequest` never fires for `history.pushState`, so the navigation lock gives you no hint that the page has history at all — which is why nothing in the host can warn you about the paragraph above. And going back is safe against a reverted trial: every entry is a same-origin loopback path answered from the *currently served* manifest, so the URL survives and the bytes behind it are always whatever is live.
 
+**A view opened from a deep link on a cold start cannot be backed out of with `history.pushState`.** The app starts on the link's route with no user gesture yet, and Chromium marks a history entry pushed without a user gesture as skippable, so Back skips it and leaves the app. Treat a link-opened view as the entry point instead: give it its own visible close or back control that navigates in-app (for example `history.replaceState` to the list, or render the list underneath), and accept that system Back from that first view exits the app. See [deep links](/docs/guides/deep-links/).
+
 ## When the OS kills the WebView
 
 The page runs in its own, lower-priority process. Under memory pressure Android
@@ -302,12 +304,13 @@ either outcome.
 
 ## Platform setup
 
-A Dart package cannot write native project files, so these are yours in every case.
+A Dart package cannot write native project files, so these are yours in every case. The one exception is desugaring, which `valence codegen` writes into the Gradle file.
 
 **Android**
 
 - A network security config that permits cleartext traffic to `127.0.0.1` only (`res/xml/network_security_config.xml`).
 - `dataExtractionRules` and `fullBackupContent` that exclude the `valence/` directory from backups.
+- Core library desugaring in `android/app/build.gradle.kts` (or `build.gradle`, where the flag is `coreLibraryDesugaringEnabled true`): `isCoreLibraryDesugaringEnabled = true` inside `compileOptions`, and `coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")` in `dependencies`. Every host needs it, even with notifications off, because `valence` depends on `flutter_local_notifications`. `valence codegen` writes both lines, so run it again after `flutter create` makes `android/`. If your Gradle file has no `compileOptions` block, codegen warns and leaves the file alone, and the `doctor` row `Android desugaring` fails until both lines are there.
 
 **iOS**
 
@@ -337,10 +340,12 @@ Apple rejects apps that are only a repackaged website (guideline 4.2). Ship at l
 | Item | Package (pin) | Native setup Valence does not generate |
 |---|---|---|
 | an offline-first cold start | — | none; the built-in bundle and the seed are it |
-| local notifications driven by synced data — **as fresh as the last UI start**, see below | `flutter_local_notifications` + `connectivity_plus`, resolved **together** | requesting `POST_NOTIFICATIONS` at runtime, `RECEIVE_BOOT_COMPLETED` and the plugin's three receivers, core library desugaring, a notification channel created at init, and the timezone setup in [local notifications on Android](#local-notifications-on-android) |
+| local notifications driven by synced data — **as fresh as the last UI start**, see below | `flutter_local_notifications` + `connectivity_plus`, resolved **together** | requesting `POST_NOTIFICATIONS` at runtime, `RECEIVE_BOOT_COMPLETED` and the plugin's three receivers, a notification channel created at init, and the timezone setup in [local notifications on Android](#local-notifications-on-android) |
 | a home-screen widget fed by a snapshot — **as fresh as the last UI start**, see below | `home_widget` **0.10.0** (`^0.8.x` fails the Android build inside the plugin's own Kotlin) | an `AppWidgetProvider`, a layout, an `appwidget-provider` XML and a manifest receiver on Android; a widget extension and an App Group on iOS. See [the home-screen widget](#the-home-screen-widget) |
 | native share and haptics | `share_plus` inside `valence`, plus Flutter's own `HapticFeedback` | schema-14 `share.image` accepts bounded inline PNG/JPEG bytes or an active signed bundle image, with a caption; no storage permission. See [image sharing](/docs/guides/image-sharing/) |
 | a biometric lock | `local_auth` | `MainActivity` must extend **`FlutterFragmentActivity`**, not `FlutterActivity`, or every `authenticate()` throws `PlatformException(no_fragment_activity)` |
+
+Record what you ship under `nativeValue` in `valence/valence.config.json`: `offline`, `notifications`, `widget`, `share`, `haptics`, `biometric` or `links` ([deep links](/docs/guides/deep-links/) into the app). `doctor` wants at least two.
 
 **Read that third column.** This is a list of capabilities that need native work, not a list of things that work out of the box. Every row but the first fails on a real device while your project builds clean, `dart analyze --fatal-infos` passes, the host tests pass and `doctor` is green — the failure is in native configuration, which none of those look at. `flutter create` also rewrites `MainActivity`, so leave a comment on the `FlutterFragmentActivity` line saying why it is there.
 
@@ -362,7 +367,7 @@ For built-in `notify.*`, use [Local reminders and badges](../local-notifications
 
 Everything here is silent when it is wrong. The call succeeds, the UI says "Set", and nothing is ever delivered.
 
-- **Build setup.** `flutter_local_notifications` fails the build with "requires core library desugaring to be enabled" until `android/app/build.gradle.kts` sets `isCoreLibraryDesugaringEnabled = true` and adds `coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")`. A 1.x desugar library fails the same build. The wizard writes neither line.
+- **Build setup.** `flutter_local_notifications` fails the build with "requires core library desugaring to be enabled" until `android/app/build.gradle.kts` sets `isCoreLibraryDesugaringEnabled = true` and adds `coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")`. A 1.x desugar library fails the same build. `valence codegen` writes both lines; see [platform setup](#platform-setup).
 - **Declare `RECEIVE_BOOT_COMPLETED` and the plugin's three receivers** — `ScheduledNotificationReceiver`, `ScheduledNotificationBootReceiver` with the boot intent filter, and `ActionBroadcastReceiver` — in your own manifest. **Android cancels every alarm at shutdown**, and the only re-arm triggers this architecture gives you are a UI start and a `sync.changed`, while the user opens the app *because* a reminder arrived. So without these, one overnight reboot ends the schedule and nothing ever rebuilds it.
 - **Permission.** Android 13+ needs `POST_NOTIFICATIONS`, and the plugin already *declares* it — so your job is to **explicitly request it when the user enables reminders and report the result** (`requestNotificationsPermission()`). A denied permission is otherwise indistinguishable from a working one: you schedule into a void on every modern device, with no error anywhere.
 - **Create the channel at init, not on first post.** Android silently drops a notification whose channel does not exist, and the plugin only creates the channel when a notification is *shown* — so if posting is what is broken, the channel never exists and never will.
@@ -481,7 +486,7 @@ Use the [permissions guide](/docs/guides/permissions/) for the store-compiled al
 
 ## Local reminders
 
-Local notification dependencies require Android desugaring even if notifications.enabled is false. Enabling the group additionally needs the notification drawable, receivers and manifest permissions. iOS needs a notification-center delegate and remains experimental and untested. [Setup and API details](/docs/guides/local-notifications/).
+Local notification dependencies require Android desugaring even if notifications.enabled is false; `valence codegen` writes it (see [platform setup](#platform-setup)). Enabling the group additionally needs the notification drawable, receivers and manifest permissions. iOS needs a notification-center delegate and remains experimental and untested. [Setup and API details](/docs/guides/local-notifications/).
 
 ## Opt into push
 

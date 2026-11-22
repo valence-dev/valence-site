@@ -81,6 +81,10 @@ Your router must listen to History API navigation. For routers with their own AP
 const stopLinks = onLink(({ path }) => router.navigate(path), reportError);
 ```
 
+:::note[Back from a link opened on a cold start]
+On a cold start the link's route is pushed before the user has touched the page, and Chromium skips a history entry pushed without a user gesture, so system Back from that first view leaves the app. Give a link-opened view its own close or back control that navigates in-app. See [the Android back gesture](/docs/guides/host/#the-android-back-gesture).
+:::
+
 The handler also receives `initial`, which says **which arrival this was**: `true` for the
 link that was waiting when the page started, `false` for one opened while the app was
 already running. The helper has always known the difference — it is what makes a live
