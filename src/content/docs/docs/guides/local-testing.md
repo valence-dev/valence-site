@@ -16,7 +16,7 @@ You want to be able to force each of these before you ship anything to a user: a
 - `codegen` compiles both into `config.g.dart`, so they end up in the binary;
 - `valence bundle` puts the `sync.base` origin into the signed manifest's CSP `connect-src`.
 
-So changing a port later means `codegen`, a host rebuild **and** a rebuild of every bundle you have already signed. Check the ports are free, pick ones you will not fight another process for, and write them down:
+So changing a port later means `codegen`, a host rebuild **and** a rebuild of every bundle you have already signed. Check the ports are free, pick ones you will not fight another process for, and write them down. Before you start a server, check nothing else is already listening on its port (`netstat -ano | findstr :8121` on Windows, `lsof -i :8121` elsewhere): a leftover server from an earlier run answers instead, and hides a mismatch between what you configured and what you think you are serving.
 
 ```json
 {
@@ -46,6 +46,8 @@ adb reverse tcp:8122 tcp:8122   # sync API
 ```
 
 Now the device genuinely talks to `127.0.0.1`, the network security config is satisfied unchanged, and the signed CSP matches. Re-run the commands after every `adb` reconnect, because reverse forwards do not survive one.
+
+The forwards ride the adb connection, not the phone's network, so airplane mode alone is not an offline test: the device still reaches both servers over USB or wireless debugging. Run `adb reverse --remove-all` first, then go offline.
 
 ## iOS simulator
 
@@ -96,6 +98,8 @@ adb shell run-as com.example.app rm files/valence/state.json   # forget updates,
 Deleting just that file sends the next launch back to the built-in bundle with a fresh install id, while leaving the SQLite database alone. That matters, because the most important rollback property to test is "a bad bundle reverts **and** the user's own writes are still there", and `adb shell pm clear` is too blunt to test it: it wipes the database too.
 
 On a release build the directory is unreachable, which is the point. Test the state machine on a debug build.
+
+`flutter test integration_test/...` writes its own test APK to `build/app/outputs/flutter-apk/app-debug.apk` and uninstalls the app at teardown, which wipes its database. Run `flutter build apk --debug` again before you reinstall from that path, and do not run integration tests in the middle of a rollback test.
 
 ## A rollback drill worth running once
 
