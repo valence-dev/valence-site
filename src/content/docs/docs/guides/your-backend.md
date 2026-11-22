@@ -42,7 +42,7 @@ version (raise the schema version to match), regenerate, and ship a host. Preser
 ```
 
 ```ts
-import { call, connect, has } from '$lib/valence/bridge.g';
+import { call, connect, has } from '#lib/valence/bridge.g';
 
 await connect();
 if (has('http.request')) {

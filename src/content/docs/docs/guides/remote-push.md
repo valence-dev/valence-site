@@ -113,7 +113,7 @@ native setup guide; a passive permission check is not a global SDK privacy switc
 ## Use the typed web bridge
 
 ```ts
-import { call, connect, has, on } from '$lib/valence/bridge.g';
+import { call, connect, has, on } from '#lib/valence/bridge.g';
 
 await connect();
 if (has('push.initial')) {

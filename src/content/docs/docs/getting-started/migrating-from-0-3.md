@@ -225,7 +225,7 @@ On the web side, your imports move from `client.ts` to the generated file:
 import { call, has, on, ready, connect, BridgeError } from '$lib/valence/client';
 
 // 0.4
-import { call, has, on, ready, connect, BridgeError } from '$lib/valence/bridge.g';
+import { call, has, on, ready, connect, BridgeError } from '#lib/valence/bridge.g';
 ```
 
 Import from `bridge.g.ts`, **not** from `@getvalence/bridge`. The generated file is what binds your

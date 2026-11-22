@@ -13,7 +13,7 @@ database, and make the host's own requests authenticated.**
 That is what this page is about. It is one method and one promise:
 
 ```ts
-import { call } from '$lib/valence/bridge.g';
+import { call } from '#lib/valence/bridge.g';
 
 const { token } = await (await fetch('https://api.example.com/login', { … })).json();
 await call('auth.setToken', { token });   // the host stores it and uses it from now on
