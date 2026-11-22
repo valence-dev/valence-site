@@ -23,11 +23,13 @@ Everything in Valence has been built and run on **Android**. The **iOS** paths a
 
 ## Run the wizard
 
-From your project root:
+From your project root: the directory that contains your web app. The wizard writes `valence/` into this directory, next to the web app, and uses `mobile/` here for the Flutter host if you have none yet. It looks for web apps in this directory and up to two levels below it.
 
 ```sh
 npm create valence@latest
 ```
+
+The app id, the OTA URL and the sync URL are compiled into the host and into every signed bundle, and the wizard says so before it asks. Changing one later means a host rebuild and new bundles. For values that work against a local server on an Android device or emulator, read [Pick the ports first](/docs/guides/local-testing/#pick-the-ports-first) before you answer.
 
 The wizard sets up everything that does not need AI, in a few seconds:
 
@@ -57,7 +59,7 @@ Two things it deliberately leaves to you:
 | `--global` | Install the skill and agents into `~/.claude` instead of `./.claude`. |
 | `--force` | Replace locally edited skill, agent and `valence.mjs` files. |
 | `--no-launch` | Do not offer to start Claude Code. |
-| `--root <dir>` | The project root. Default: the current directory. |
+| `--root <dir>` | The project root: the directory that contains your web app (or holds it up to two levels down). `valence/` and the host are written here. Default: the current directory. |
 
 ## Set up the host
 
@@ -106,6 +108,11 @@ class AppHandlers extends ValenceBuiltins implements BridgeHandlers {
 Three things a package cannot write, which the [host guide](/docs/guides/host/) spells out: the asset
 declarations in `pubspec.yaml`, the Android and iOS platform files, and your
 [native-value capabilities](/docs/guides/store-policy/).
+
+### Before your first Android build
+
+- **Run `codegen` again once the host exists.** If `flutter create` made `android/` after the wizard ran, run `node valence/valence.mjs codegen` again: it writes core library desugaring into `android/app/build.gradle.kts`, which every host needs. See [platform setup](/docs/guides/host/#platform-setup).
+- **Set `applicationId` to your `appId`.** `flutter create --org com.example --project-name my_app` produces `com.example.my_app`, which is usually not the `appId` in `valence/valence.config.json`. Nothing rewrites it for you, so set `applicationId = "<appId>"` in `android/app/build.gradle.kts` by hand. `doctor` fails until they match, because the forced-update screen and `app.openStore` open the Play listing for `appId`.
 
 ### With Claude Code
 
