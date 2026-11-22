@@ -113,6 +113,8 @@ declarations in `pubspec.yaml`, the Android and iOS platform files, and your
 
 - **Run `codegen` again once the host exists.** If `flutter create` made `android/` after the wizard ran, run `node valence/valence.mjs codegen` again: it writes core library desugaring into `android/app/build.gradle.kts`, which every host needs. See [platform setup](/docs/guides/host/#platform-setup).
 - **Set `applicationId` to your `appId`.** `flutter create --org com.example --project-name my_app` produces `com.example.my_app`, which is usually not the `appId` in `valence/valence.config.json`. Nothing rewrites it for you, so set `applicationId = "<appId>"` in `android/app/build.gradle.kts` by hand. `doctor` fails until they match, because the forced-update screen and `app.openStore` open the Play listing for `appId`.
+- **Declare the bundle assets.** List both `assets/valence/builtin/` and `assets/valence/builtin/files/` under `flutter: assets:` in the host's `pubspec.yaml` (asset directories are not recursive), plus `assets/valence/seed.db` if you seed data. Without them the build succeeds and the app starts with "no bundle to serve". `doctor` checks this.
+- **Pad for the system bars.** The WebView draws edge to edge, so your first screen sits under the status bar until you pad with `--valence-inset-top` and its siblings. See [Safe areas and accessibility](/docs/guides/accessibility/).
 
 ### With Claude Code
 
