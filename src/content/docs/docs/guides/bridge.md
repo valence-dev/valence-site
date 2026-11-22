@@ -37,7 +37,7 @@ the part that depends on your schema. That is also why the built-in methods belo
 }
 ```
 
-The wizard writes the full default schema. These are the **built-in** methods: the `valence` package
+The wizard writes the full default schema. Its `version` is the template's revision (around 20, with every built-in declared), not 1, so a generated project starts there and your own methods take `since` values above it. These are the **built-in** methods: the `valence` package
 implements all of them, and the generated `ValenceBuiltins` delegates to it, so a fresh host has them
 working before you write a line.
 
@@ -194,7 +194,7 @@ without its sibling**, because the sibling *is* the gate. Declare `after` and le
 cursor, so a page following this advice never pages at all.
 
 **Not on `app.info().bridge`.** That is your app's *own* schema `version`, which you number yourself —
-not Valence's built-in version. An app with six of its own methods reports `bridge: 6` while its host
+not Valence's built-in version. An app whose own schema had reached version 6 reports `bridge: 6` while its host
 still rejects `after`, so `app.info().bridge >= 5` is true exactly where it must be false.
 :::
 

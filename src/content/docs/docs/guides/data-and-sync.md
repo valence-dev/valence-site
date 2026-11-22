@@ -57,6 +57,8 @@ A bucket cannot be both. `valence` refuses a config that lists a bucket in `data
 
 The app ships with `seed.db`, so every screen has data before the phone has ever been online. Apple guideline 4.2.3(ii) asks you to disclose the size and prompt users if an app needs a download to work on first launch. A seed avoids the download altogether.
 
+**Starter rows go in a read-only bucket.** `valence seed` only seeds read-only buckets in `data`. A bucket listed in `writable` cannot be seeded — `seed` fails with `schema 1 does not match a declared schema for data.items` — and a bucket cannot be both. So put starter and reference rows (categories, for example) in a read-only seeded bucket, and the user's own rows in a writable bucket that starts empty.
+
 Write one JSON file per bucket, named after the bucket:
 
 ```json
@@ -248,7 +250,7 @@ const paged = has('data.count');
 const places = paged ? await all('places') : await call('data.list', { bucket: 'places', limit: 500 });
 ```
 
-**Do not gate on `app.info().bridge >= 5`.** `bridge` is your app's *own* schema `version` — the number you write at the top of `valence.schema.json` and bump yourself — not a Valence capability number. An app with six methods of its own is at version 6 before `after` exists, so the comparison is true on every host it has ever shipped, including the ones that answer `E_PARAMS`. A test app took this gate at schema 6 and released a bundle that threw on its whole installed base. The two integers coincide only for an app that has never added a method of its own.
+**Do not gate on `app.info().bridge >= 5`.** `bridge` is your app's *own* schema `version` — the number at the top of `bridge.schema.json` that you bump yourself — not a Valence capability number. A generated project does not start at 1: it starts at the template's revision (around 20, with the built-ins already declared), and each method of your own takes a `since` above that. An app whose own schema reached version 6 before `after` existed passes the comparison on every host it has ever shipped, including the ones that answer `E_PARAMS`. A test app took this gate at schema 6 and released a bundle that threw on its whole installed base. Gate on the sibling name with `has()` instead.
 :::
 
 ## Schema versions and the UI
