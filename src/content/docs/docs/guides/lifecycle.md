@@ -20,7 +20,7 @@ until 0.4 all three were answered by inference:
 0.4 adds three events and two methods, all at bridge version 6.
 
 ```ts
-import { call, on } from '$lib/valence/bridge.g';
+import { call, on } from '#lib/valence/bridge.g';
 
 // State, so read it on mount rather than waiting for the next change.
 const { lifecycle, online } = await call('app.state');

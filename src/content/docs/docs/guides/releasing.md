@@ -110,6 +110,20 @@ Pointing the channel at an older `seq` only cancels downloads that are pending. 
 
 **A rollback is only free if your web build is reproducible.** Phones download by file hash, so rebuilding the last good commit re-uses every blob already in their content-addressed store and the rollback costs nothing on the wire. A build that stamps a timestamp, a random chunk name or a build id into its output changes those hashes, so the same source becomes a full download for every phone — exactly when you are in a hurry and some of them are on a bad connection. Pin your toolchain versions and keep build-time randomness out of the output.
 
+**SvelteKit stamps a timestamp by default.** Unless you set [`kit.version.name`](https://svelte.dev/docs/kit/configuration#version), `_app/version.json` holds the build time, so every rebuild changes a couple of files. Set it to something deterministic, such as the git commit:
+
+```js
+// svelte.config.js
+import { execSync } from 'node:child_process';
+
+export default {
+  kit: {
+    // adapter and the rest of your options, unchanged
+    version: { name: execSync('git rev-parse HEAD').toString().trim() },
+  },
+};
+```
+
 ## What the pointer can and cannot do
 
 The pointer is unsigned, so the rollout can change without re-signing. If your CDN is compromised, an attacker can freeze phones on their current bundle or change who is in the rollout. They cannot serve unsigned code, change any signed field, push a phone below its floor or serve a manifest under a different `seq`.

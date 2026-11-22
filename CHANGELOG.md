@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.4.0-beta.1
+
+The docs now match Valence 0.4.0-beta.1, after a new developer built an app from these pages alone and logged where they got stuck. **Android is tested; iOS is experimental and untested.**
+
+- **`valence codegen` writes Android core library desugaring** into the host's `android/app/build.gradle.kts` (or `build.gradle`). Every host needs it, even with notifications off. Run `codegen` again after `flutter create` makes `android/`. `doctor` has a new `Android desugaring` row. [Host](https://getvalence.dev/docs/guides/host/#platform-setup)
+- **`doctor` now fails when `appId` and the Android `applicationId` differ.** Nothing writes `applicationId`; `flutter create` derives it from `--org` and the project name, so set it by hand. The forced-update screen and `app.openStore` open the Play listing for `appId`. [Quick start](https://getvalence.dev/docs/getting-started/quick-start/#before-your-first-android-build)
+- **The quick start says what the project root is,** and that the app id, OTA URL and sync URL are compiled into the host and every signed bundle.
+- **`.valence/test-matrix.json` and `.valence/stack-check.md` are documented.** An empty test-matrix layer is a warning meaning the package suite covers it. Both files are committed. [Configuration](https://getvalence.dev/docs/reference/config/)
+- **`nativeValue` accepts `links`** (deep links).
+- **The back gesture has a documented limit:** a view opened from a deep link on a cold start cannot be backed out of with `history.pushState`. Give it its own close control. [Host](https://getvalence.dev/docs/guides/host/#the-android-back-gesture)
+- **Data and sync:** starter rows go in a read-only seeded bucket, the bridge `version` of a generated project starts at the template's revision (around 20), and the schema file is `bridge.schema.json`.
+- **Local testing and releasing:** airplane mode alone is not an offline test while `adb reverse` forwards are up, integration tests uninstall the app, a leftover server can hide a port mismatch, and a SvelteKit recipe keeps rebuilds reproducible for rollbacks.
+
 ## 0.4.0-beta.0 (2026-11-21)
 
 The first public beta. **Android is supported; iOS is experimental and untested.** See the [release notes](https://github.com/valence-dev/valence/releases/tag/v0.4.0-beta.0)

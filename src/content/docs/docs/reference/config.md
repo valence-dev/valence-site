@@ -36,6 +36,8 @@ store compatibility rules.
   package.json                depends on `@getvalence/bridge` (npm): the whole web client
   .valence/
     baseline.json             committed: the reviewed routes and schema, lastSeq and floor
+    test-matrix.json          committed: which host test files cover each layer, read by doctor
+    stack-check.md            committed: dated report of the stack versions and store policy last checked
     dist-ota/                 gitignored: signed output ready to upload
 ```
 
@@ -105,7 +107,9 @@ receives, such as a Firebase ID token.
 
 ### `appId` is not the host's Kotlin package
 
-`appId` becomes the Android `applicationId`. The host's Kotlin package is Flutter's `namespace`, taken from the Flutter project name, so a wizard-built host ends up with `applicationId = com.example.app` and `namespace = com.example.example_host`. That is an ordinary Android arrangement, but plenty of Flutter plugins assume the two match and build class names as `<applicationId>.<ClassName>`.
+`appId` must equal the Android `applicationId`, and **nothing writes `applicationId` for you.** `flutter create --org com.example --project-name example_host` produces `com.example.example_host`, which is usually not your `appId`, so set `applicationId = "<appId>"` in `android/app/build.gradle.kts` by hand. `doctor` fails while the two differ, because the forced-update screen and `app.openStore` open the Play listing for `appId`. OTA is unaffected: its paths use `appId` on both sides.
+
+The host's Kotlin package is Flutter's `namespace`, taken from the Flutter project name, so a correctly set-up host ends up with `applicationId = com.example.app` and `namespace = com.example.example_host`. That is an ordinary Android arrangement, but plenty of Flutter plugins assume the two match and build class names as `<applicationId>.<ClassName>`.
 
 **Prefer a fully-qualified class name whenever a plugin asks for one** — `home_widget`'s `qualifiedAndroidName`, for instance. The failure is a `ClassNotFoundException` thrown inside the plugin's own Kotlin: invisible to `dart analyze`, invisible to every unit test, and reachable only on a device.
 
@@ -132,6 +136,26 @@ Public keys only, so it is safe to commit. `keygen` adds an entry, and `codegen`
 | `floor` | The current floor. It only goes up. |
 
 Commit this file after every release, and **treat it as append-only**. It is the only record of what the stores reviewed, the additive-only check is made against it, and `bundle --store` is the only command that writes it — so losing it is undetectable afterwards. A `--store` build whose schema is not additive against the recorded one is refused; [`--rebaseline`](/docs/reference/cli/#the-baseline-is-the-record-of-what-the-stores-reviewed) forces it through with a warning.
+
+## `.valence/test-matrix.json`
+
+Maps each test layer to the host-relative test files that cover your app's own wiring at that layer. The layer IDs are `bridge`, `loopback`, `updater`, `store-sync` and `integration`; each file is `test/…_test.dart` or `integration_test/…_test.dart`.
+
+```json
+{
+  "bridge": ["test/handlers_test.dart"],
+  "loopback": [],
+  "updater": [],
+  "store-sync": ["test/notes_sync_test.dart"],
+  "integration": ["integration_test/app_test.dart"]
+}
+```
+
+An empty array means "no app-owned wiring at this layer; the package's own suite covers it", and `doctor` reports it as a warning, not a failure. A missing `test-matrix.json`, or a layer left out of it, is also a warning. A listed test file that no longer exists fails, so remove it from the map when you delete the test. `doctor --tests` runs the mapped unit tests; `integration` rows stay a warning, because they need a device. Commit it.
+
+## `.valence/stack-check.md`
+
+A dated report of the stack versions and store policy that were checked, written by the docs scout during `/valence init` and `/valence doctor`. `doctor` warns when it is missing. Commit it, so the next contributor can see what was checked and when.
 
 ## `.gitattributes`
 
@@ -161,7 +185,7 @@ On the device, update state is kept in `<appSupport>/valence/state.json`, outsid
 |---|---|
 | `ota.channel` | Compiled host channel, default `production`, letters/digits/underscore/hyphen. Codegen emits `valenceOtaChannel` and `valenceConfig.channel`. Change before a host build. |
 | `seedSchemas` | Extra declared read-only seed schemas, for example `{ "plants": [1, 2] }`. Current `data` pairs are implicit. Buckets must exist in `data` and cannot be writable. |
-| `nativeValue` | Distinct declarations from `offline`, `notifications`, `widget`, `share`, `haptics`, `biometric`. Doctor needs at least two and still warns that device behavior is unverified. |
+| `nativeValue` | Distinct declarations from `offline`, `notifications`, `widget`, `share`, `haptics`, `biometric`, `links` (deep links). Doctor needs at least two and still warns that device behavior is unverified. |
 
 [Offline tooling](/docs/guides/offline-tooling/) documents seed filenames and doctor evidence.
 

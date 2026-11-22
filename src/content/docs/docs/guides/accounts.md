@@ -136,7 +136,7 @@ app's own schema version; see [the bridge guide](/docs/guides/bridge/#evolve-the
 gate is the method that shipped with them:
 
 ```ts
-import { call, has } from '$lib/valence/bridge.g';
+import { call, has } from '#lib/valence/bridge.g';
 
 const params = has('auth.account') ? { token, account: user.id } : { token };
 await call('auth.setToken', params);
