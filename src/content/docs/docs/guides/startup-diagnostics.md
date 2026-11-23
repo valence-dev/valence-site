@@ -395,7 +395,6 @@ If capture stops responding, preserve full logcat, exit-info and the ANR record
 before recovery. Record which package owns the foreground activity and which
 package the ANR names. An ANR in `com.android.camera2` is an external camera
 failure; it does not establish an ANR in the Valence host or a renderer eviction.
-App-c iteration 37 recorded this distinction after a successful Settings return.
 
 Exclude the failed capture from acceptance. After preserving the evidence, retry
 the external activity and verify that the returned image actually decodes. A
