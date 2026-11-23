@@ -121,8 +121,8 @@ does the right thing within its own source: it subscribes before it asks, and dr
 if a live event has arrived. Across sources it is yours to do, and it is one line of discipline: record
 which destination arrived most recently, apply that, and have each handler clear the other's pending
 target. Pass over a pending initial reply once a live event has superseded it, rather than letting the
-await order decide. App-c reproduced the failure in an isolated scheduler before it ever saw it on a
-device, which is the cheap way to find it.
+await order decide. You can reproduce the race in a unit test with a fake scheduler, which is much
+cheaper than finding it on a device.
 
 With `initial` on the link side and the two names `notify.initial` / `notify.tapped` on the
 notification side, both sources now label themselves, so one shared arbiter can hold the rule: a live
@@ -219,7 +219,7 @@ This writes `.well-known/apple-app-site-association` with `applinks` and `paths:
 ["*"]`. The 10-character prefix is your Apple Team ID. Serve it over HTTPS with
 JSON content type and no redirect. The example includes native setup for the
 placeholder domain `links.example.invalid`; it cannot verify against that domain.
-No Apple hardware has tested either custom schemes or Universal Links here.
+Custom schemes and Universal Links on iOS have not been tested yet.
 
 Primary setup references, checked 2026-10-22:
 [app_links](https://pub.dev/packages/app_links),

@@ -26,7 +26,7 @@ Valence is in beta. The runtime used to be *generated* into each app — about 1
 :::
 
 :::caution[Android today, iOS experimental]
-Everything in Valence has been built and run on **Android**. The **iOS** paths are specified and implemented but **nobody has run them**, because there is no Apple hardware on the machines Valence is developed and tested on. Keep them; just don't plan around them being proven. If you ship to iOS first, you are the first, and the host tests and [§8 test matrix](/docs/reference/spec/) are what you have.
+Everything in Valence has been built and run on **Android**. The **iOS** paths are specified and implemented but **nobody has run them yet**. Keep them; just don't plan around them being proven. If you ship to iOS first, you are the first, and the host tests and [§8 test matrix](/docs/reference/spec/) are what you have.
 :::
 
 
@@ -277,7 +277,7 @@ PopScope(
 )
 ```
 
-**A screen your page opens without a history entry is not something Back can return from, and Back then closes the app.** This is the one requirement the host cannot meet for you. `canGoBack()` asks the WebView, and the WebView only knows about History API entries — so a detail view switched on by a piece of local component state (`selected`, `open`, a router that renders without pushing) leaves the back stack empty, `canGoBack()` answers false, and `SystemNavigator.pop()` finishes your activity. What the user sees is the app vanishing, or the app they were in before yours coming back, from a screen that visibly had a list behind it. Every view the user can reach needs `history.pushState` on the way in and `popstate` handling on the way out, including views your own UI has a button to leave. App-c lost an iteration to this twice, and both times it looked like a host defect until the activity dump proved otherwise.
+**A screen your page opens without a history entry is not something Back can return from, and Back then closes the app.** This is the one requirement the host cannot meet for you. `canGoBack()` asks the WebView, and the WebView only knows about History API entries — so a detail view switched on by a piece of local component state (`selected`, `open`, a router that renders without pushing) leaves the back stack empty, `canGoBack()` answers false, and `SystemNavigator.pop()` finishes your activity. What the user sees is the app vanishing, or the app they were in before yours coming back, from a screen that visibly had a list behind it. Every view the user can reach needs `history.pushState` on the way in and `popstate` handling on the way out, including views your own UI has a button to leave. It looks like a host defect, but an activity dump shows the page never pushed a history entry.
 
 Two more things worth knowing. `onNavigationRequest` never fires for `history.pushState`, so the navigation lock gives you no hint that the page has history at all — which is why nothing in the host can warn you about the paragraph above. And going back is safe against a reverted trial: every entry is a same-origin loopback path answered from the *currently served* manifest, so the URL survives and the bytes behind it are always whatever is live.
 

@@ -258,8 +258,7 @@ yourself, so it tells you nothing about which built-ins this host carries — se
 list and the update reasons were all exercised on Android.
 
 **iOS is experimental and untested.** The code paths are the same Flutter and plugin APIs and are
-expected to work, but there is no Apple hardware on the machines Valence is developed on, so nothing
-here is verified on iOS. In particular the `detached` state and the exact ordering around suspension
+expected to work, but nothing here has been verified on iOS yet. In particular the `detached` state and the exact ordering around suspension
 differ between the platforms, which is another reason to persist on `background`.
 
 Schema 15 adds nullable builtins, persisted sync reason and signed pending urgency. [Capability revisions and durable status](/docs/guides/capabilities-and-status/) explains the schema opt-in, older-host fallbacks and scope limits.

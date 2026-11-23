@@ -141,8 +141,8 @@ Do not label `inexact` as an on-time reminder. `blocked` adds nothing and leaves
 access can be granted or revoked between two of them without your page reloading. So a "reminders may be
 late" warning derived from one result and then kept in a module-level variable outlives the condition it
 describes: the user grants exact access, the next reminder comes back `exact`, and the warning is still on
-screen. Scope the state to the scheduling call that produced it. App-c hit exactly this — a flag only ever
-assigned `true` — and it reads as a host bug from the outside.
+screen. Scope the state to the scheduling call that produced it. A flag that is only ever set to `true`
+looks like a host bug from the outside.
 
 `at` is a future Unix millisecond instant within 366 days. Reminders are one-shot absolute times,
 so a phone timezone change does not move them. For “6 AM local time every day”, calculate a rolling

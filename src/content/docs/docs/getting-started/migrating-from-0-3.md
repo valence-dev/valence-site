@@ -8,7 +8,7 @@ sidebar:
 In 0.3, `/valence init` **generated** the host runtime — about 1,500 lines of Dart — into your Flutter
 project, and copied a `client.ts` into your web app. Every app therefore carried its own copy of the OTA
 verification, the rollback state machine and the bridge trust boundary, and a fix to any of them reached
-nobody. During test week one bug in the rollback loop had to be fixed by hand in four separate apps.
+nobody unless every app copied it again by hand.
 
 From 0.4 the runtime is two published packages:
 
