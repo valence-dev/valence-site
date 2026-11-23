@@ -191,7 +191,7 @@ example registers it and calls the real haptic platform channel. Its existing
 The built-in `open.external` also uses `ValencePlugin`: `ValenceOpenPlugin`
 delegates to the existing native scheme allowlist. Its reserved owner cannot be
 replaced. Test plugins on Android, run the generated-code and runtime gates,
-and label any iOS path experimental until tested on Apple hardware.
+and label any iOS path experimental until it has been tested on iOS.
 
 Distribution is ordinary publishing — pub.dev for the Dart half, npm for the web
 types — and there is no remote installer, resolver or marketplace: `plugins[].path`
