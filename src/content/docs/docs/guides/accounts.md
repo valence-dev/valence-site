@@ -128,6 +128,24 @@ holding the phone.
 So the adoption path for an app that already shipped is simply: start passing `account` on your next
 sign-in, and the switch is armed from then on.
 
+### Unlink server-side registrations first
+
+Anything your backend tied to the signed-in user from this phone, such as a
+[push token](/docs/guides/remote-push/#unlink-it-before-you-sign-out), has to be unlinked **before**
+`auth.setToken({token: null})`. After it, `http.request` sends no bearer, and your backend cannot
+authorize the unlink. If sign-out is then refused with `E_PENDING`, the user is still signed in, so link
+it again:
+
+```ts
+await unlinkPushToken(); // your call to your backend, while the bearer is still attached
+try {
+  await call('auth.setToken', { token: null });
+} catch (e) {
+  if (e.code === 'E_PENDING') await linkPushToken(); // still signed in
+  throw e;
+}
+```
+
 ## Gate it on `auth.account`
 
 `account` and `discardPending` are **params**, and a param has no `since` of its own — so

@@ -49,6 +49,8 @@ Now the device genuinely talks to `127.0.0.1`, the network security config is sa
 
 The forwards ride the adb connection, not the phone's network, so airplane mode alone is not an offline test: the device still reaches both servers over USB or wireless debugging. Run `adb reverse --remove-all` first, then go offline.
 
+On a slow or long-running emulator, cold-boot it before blaming the app. An overloaded guest shows up as a startup ANR on the first launch after install (often while Firebase classes load), or as a guest clock that lags the host.
+
 ## iOS simulator
 
 The simulator shares the host's network stack, so `http://127.0.0.1:<port>` reaches your machine with no forwarding. A real device needs a tunnel that terminates on the device's own loopback; the same `127.0.0.1`-only rule applies, and the App Transport Security loopback exception is what allows it.
