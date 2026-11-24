@@ -99,14 +99,18 @@ Deleting just that file sends the next launch back to the built-in bundle with a
 
 On a release build the directory is unreachable, which is the point. Test the state machine on a debug build.
 
-`flutter test integration_test/...` writes its own test APK to `build/app/outputs/flutter-apk/app-debug.apk` and uninstalls the app at teardown, which wipes its database. Run `flutter build apk --debug` again before you reinstall from that path, and do not run integration tests in the middle of a rollback test.
+`flutter test integration_test/...` writes its own test APK to `build/app/outputs/flutter-apk/app-debug.apk` and uninstalls the app at teardown, which wipes its database. Run `flutter build apk --debug` again before you reinstall from that path, and do not run integration tests in the middle of a rollback test. If you changed `applicationId` away from Flutter's `namespace` (as the quick start does), the teardown tries to uninstall the namespace instead and prints `adb uninstall failed` / `DELETE_FAILED_INTERNAL_ERROR`. That is Flutter's test tooling, not your app: the test result still counts, and the app stays installed under its real id until you reinstall it with the normal APK.
 
 ## A rollback drill worth running once
 
 1. Release a good bundle and let it commit. Note `current`.
 2. Release a bundle whose entry page never calls `ready()` — commenting out the call is enough. Point the channel at it.
 3. Launch: the check makes it `pending`. Launch again: it runs as a trial and times out after 15 seconds of foreground time, which is one failure. Launch again: the second failure marks it `bad`.
-4. Launch again. You should be back on the bundle from step 1, with your data intact, and the bad `seq` must **not** come back on any later launch.
+   Each step takes far longer than the launch itself: the host starts, then checks, then downloads, and a trial fails only 15 seconds after the page loads. On an emulator a step can take 35–100 seconds. Wait for these lines in `adb logcat` (or for `state.json` to change) before the next launch, rather than timing it:
+   - `update: seq <seq> is pending (<n> files)`
+   - `update: promoting <seq> to a trial`, then `ready: app.ready did not arrive within 15s for trial <seq>` and `update: trial <seq> failed once; it gets one more UI start`
+   - `update: trial <seq> failed twice; marking it bad`
+4. Launch again. Every later launch logs `update: step 1 stopped, seq <seq> is in bad for this install`. You should be back on the bundle from step 1, with your data intact, and the bad `seq` must **not** come back on any later launch.
 
 Step 4 is the one to watch. If the bad bundle returns, the host is missing one of the guards in the [update protocol](/docs/reference/update-protocol/#counting-a-failure): the update check has to stop on `trial` as well as on `current`, `pending` and `bad`, and a `pending` holding a bad `seq` must be dropped rather than promoted.
 

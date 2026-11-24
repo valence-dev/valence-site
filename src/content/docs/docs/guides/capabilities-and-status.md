@@ -86,9 +86,9 @@ refused, including a lease this host is about to take over. Gate on
 accurately, not for deciding a holder has leaked: full rules and an example in
 [Sync outcomes](/docs/guides/sync-outcomes/#busy-finding-out-who-is-holding-the-lease).
 
-Source of truth: contracts, "Schema 15 returned-field additions (R17)",
-"Schema 16: `notify.pendingIds` (R28)" and
-"Revision 20 returned-field additions (S9)".
+Source of truth: contracts, "Schema 15 returned-field additions",
+"Schema 16: `notify.pendingIds`" and
+"Revision 20 returned-field additions".
 
 
 Lease acquisition samples its clock after the lease query returns inside the transaction. A queued database read cannot mistake a sibling's newer renewal for clock rollback, and waiting for the database does not consume a new lease's TTL. The two-minute TTL, genuine future-timestamp recovery and foreign-process recovery retain their existing rules. No schema change or app code adoption is needed; rebuild the native host.

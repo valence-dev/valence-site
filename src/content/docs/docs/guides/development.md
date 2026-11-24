@@ -5,7 +5,7 @@ sidebar:
   order: 9
 ---
 
-R9 adds a debug-only development server path. Start with a working signed built-in bundle and
+Valence has a debug-only development server path. Start with a working signed built-in bundle and
 seed, then run from the project root:
 
 ```sh

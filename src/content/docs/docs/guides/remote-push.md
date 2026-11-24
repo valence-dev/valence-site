@@ -13,7 +13,7 @@ its Firebase SDKs, unless another app dependency supplies them. A Dart flag or
 omitting `push.*` cannot remove installed native SDKs. Review the resolved package
 graph and final binary before completing store disclosures.
 
-Android delivery is **blocked: needs Firebase project** for the device check.
+Android delivery has **not yet been validated on a device**.
 iOS/APNs and its rich-image extension are experimental and untested.
 
 `valence_push` is an **add-on**, not a plugin: `push.*` is a core namespace, so the
@@ -206,13 +206,13 @@ sync was attempted; never display it as “up to date.”
 
 ## Device acceptance still required
 
-With a maintainer-owned Firebase project: deny then grant permission; register;
+With your own Firebase project: deny then grant permission; register;
 send a foreground notification; background the app and send an image notification;
 tap it both warm and after process death; send a data-only sync hint and verify a
 known server row/outbox acknowledgement without any bundle-state transition;
 check token persistence/rotation and normal offline launch. Do not use force-stop
-as a test of guaranteed silent delivery. Until those pass, R5 is blocked for
-device validation, not ready to merge as a completed roadmap item.
+as a test of guaranteed silent delivery. Until those pass, treat push as
+not yet validated on a device.
 
 Primary references checked 2026-10-22:
 [Flutter message handling](https://firebase.google.com/docs/cloud-messaging/flutter/receive-messages),

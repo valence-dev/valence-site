@@ -90,7 +90,7 @@ Files are content-addressed, so uploading an unchanged file again is harmless. `
 | Flag | Use |
 |---|---|
 | `--floor N` | Raise the lowest `seq` a phone may run after this release. Use it only when a release fixes a security bug. It can never go back down. |
-| `--requires-bridge N` | Set the minimum host bridge version this UI needs. Defaults to the schema `version`, which strands every host older than your last store build — **on this release and on every release after it.** Pass the bridge version of the oldest store build you still support. [Why](/docs/reference/cli/#requiresbridge-is-a-one-way-door). |
+| `--requires-bridge N` | Set the minimum host bridge version this UI needs. On an OTA build it defaults to the bridge version of your last `--store` build (recorded in `.valence/baseline.json`), or to the schema `version` before any store build. `--builtin` and `--store` builds default to the schema `version`. If an older store build than the last one is still installed, pass its bridge version, and guard newer calls with `has()`. [Why](/docs/reference/cli/#requiresbridge-is-a-one-way-door). |
 | `--urgent` | Mark the release as one the web app should offer to apply now, rather than waiting for the next launch. `bundle.updateReady` fires either way, so this is a hint to your own page, not a switch on the event. |
 | `--key <file>` | Sign with a specific private key file. |
 
@@ -124,6 +124,23 @@ export default {
 };
 ```
 
+**Next.js stamps a random build id by default.** Every `next build` writes a new id into `index.html`, `404.html` and every RSC payload (the `__next.*.txt` files and `_next/static/<buildId>/`), so a rebuild of identical source changes about a third of a small app's files. Pin it with [`generateBuildId`](https://nextjs.org/docs/app/api-reference/config/next-config-js/generateBuildId):
+
+```ts
+// next.config.ts
+import { execSync } from 'node:child_process';
+import type { NextConfig } from 'next';
+
+const nextConfig: NextConfig = {
+  output: 'export',
+  generateBuildId: async () => execSync('git rev-parse HEAD').toString().trim(),
+};
+
+export default nextConfig;
+```
+
+`npm create valence@latest` warns when either setting is missing. To check, build and bundle the same commit twice and compare the two manifests in `.valence/dist-ota/<appId>/manifests/`: every entry in `files` should have the same `h` (its SHA-256).
+
 ## What the pointer can and cannot do
 
 The pointer is unsigned, so the rollout can change without re-signing. If your CDN is compromised, an attacker can freeze phones on their current bundle or change who is in the rollout. They cannot serve unsigned code, change any signed field, push a phone below its floor or serve a manifest under a different `seq`.
@@ -135,4 +152,4 @@ The pointer is unsigned, so the rollout can change without re-signing. If your C
 
 ## Store bridge baseline and channels
 
-OTA builds now default `requires.bridge` to the newest recorded store baseline, with current schema as fallback before any store build. Built-in/store builds use the current schema. Guard every newer call with `has()`; the warning lists those methods. If an older store build is still supported, pin its version explicitly. Set `ota.channel` before codegen and rebuild the host to follow beta; `pointer --channel beta` publishes there. Bundles remain channel-neutral.
+OTA builds default `requires.bridge` to the newest recorded store baseline, with current schema as fallback before any store build. Built-in/store builds use the current schema. For example, if your last `--store` build recorded bridge 20 and the schema is now 21, a plain `bundle` writes `"requires": { "bridge": 20 }`, so phones on that store build still take the release, and anything added in 21 must be guarded with `has()`. The warning lists those methods and events. If an older store build is still supported, pin its version explicitly. Set `ota.channel` before codegen and rebuild the host to follow beta; `pointer --channel beta` publishes there. Bundles remain channel-neutral.
