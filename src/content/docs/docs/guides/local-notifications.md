@@ -131,8 +131,11 @@ if (has('notify.schedule') && await call('notify.permission', { request: true })
 
 A tap that cold-starts the app after Android reclaimed the task no longer lands on the screen the user left: a waiting `notify.initial` makes the host open `/` instead of the restored route, and your handler routes from there. The saved draft is kept. See [state restoration](/docs/guides/state-restoration/).
 
-`notify.permission()` only checks. `{request: true}` prompts for notification authorization; it
-does not request Android exact-alarm special access. An exact request downgrades to `inexact` if
+`notify.permission()` only checks. `{request: true}` prompts for notification authorization and
+resolves once the user answers the system dialog; it does not request Android exact-alarm special access.
+Scheduling several reminders is one native call each, so on a slow device a batch takes seconds: show
+progress while the `notify.schedule` calls are in flight, and read the queue back with `notify.pendingIds`
+only after they have all resolved, or an early "0 queued" looks like a failed first attempt. An exact request downgrades to `inexact` if
 access is absent or revoked during the call. Even `exact` means the OS accepted that mode, not that
 delivery was observed: channel settings, power management and vendor restrictions still apply.
 Do not label `inexact` as an on-time reminder. `blocked` adds nothing and leaves any existing ID intact.
@@ -258,9 +261,29 @@ dependencies {
 }
 ```
 
-Use the permissions and receivers in the example's AndroidManifest.xml (or the skill's
-`templates/notifications.android.xml`): POST_NOTIFICATIONS, RECEIVE_BOOT_COMPLETED,
-ScheduledNotificationReceiver, ScheduledNotificationBootReceiver and ActionBroadcastReceiver.
+Merge these permissions and receivers into `android/app/src/main/AndroidManifest.xml` (the same
+block ships as the skill's `templates/notifications.android.xml`):
+
+```xml
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+    <application>
+        <!-- keep your existing <activity> and other entries -->
+        <receiver android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver" android:exported="false"/>
+        <receiver android:name="com.dexterous.flutterlocalnotifications.ActionBroadcastReceiver" android:exported="false"/>
+        <receiver android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED"/>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
+                <action android:name="android.intent.action.QUICKBOOT_POWERON"/>
+                <action android:name="com.htc.intent.action.QUICKBOOT_POWERON"/>
+            </intent-filter>
+        </receiver>
+    </application>
+</manifest>
+```
+
 Missing receivers can produce successful scheduling with no notification ever delivered.
 Declare SCHEDULE_EXACT_ALARM only if the product needs exact scheduling and meets Play requirements;
 the built-in never declares USE_EXACT_ALARM. Without special access it returns `inexact`.
@@ -299,3 +322,34 @@ twice and expect null the second time. Check pending/cancel, an image, channels 
 Keep a future reminder through a timezone/clock change and reboot. Refilling a rolling window should
 leave unrelated displayed notifications visible. Unit tests and successful scheduling alone cannot
 prove delivery. Contracts §6.5 and §8 define the minimum package and device checks.
+
+**Unit tests on Windows, macOS or Linux.** With notifications enabled in the config, `Valence.open`
+fails on a desktop test runner with `E_UNSUPPORTED: notifications need Android or iOS`, before any
+assertion runs. Pass a fake native adapter; everything else (config, generated dispatch, SQLite) stays real:
+
+```dart
+// flutter_local_notifications as a dev_dependency, at the version valence resolves
+import 'package:flutter_local_notifications/flutter_local_notifications.dart' show NotificationResponse;
+import 'package:valence/valence.dart';
+
+class FakeNotifications extends ValenceNotificationPlatform {
+  @override
+  Future<NotificationResponse?> initialize(String icon, void Function(NotificationResponse) respond) async => null;
+  @override
+  Future<bool> permission({required bool request}) async => true;
+}
+
+final v = await Valence.open(valenceConfig, notificationPlatform: FakeNotifications(),
+    supportDir: tempDir, secure: yourSecureFake); // plus sqflite_common_ffi for SQLite on desktop
+```
+
+Override further methods only for the calls your test makes. This tests your wiring, not delivery.
+
+**A reminder process that dies while starting.** The reminder is posted by the plugin's native
+`ScheduledNotificationReceiver`. When the app's process is gone, Android starts it just to run that
+receiver: your `Application` and any content providers (for example WorkManager's initializer) run, but
+no Flutter UI and no Valence code. If `adb shell dumpsys activity exit-info <appId>` shows
+`reason=6 (ANR) subreason=34 (BIND APPLICATION ANR)`, that start took too long. On a loaded emulator or a
+debug build this happens even to an empty app; if it also happens on a release build on a phone, look at
+what runs at process start in your own `Application` and plugins. Capture `exit-info` and full logcat
+before relaunching, because a relaunch overwrites them.

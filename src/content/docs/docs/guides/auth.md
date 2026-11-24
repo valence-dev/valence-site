@@ -21,8 +21,10 @@ await call('auth.setToken', { token });   // the host stores it and uses it from
 
 From that moment, every pull and push of a **writable** bucket carries `Authorization: Bearer <token>`,
 including the ones the host runs by itself — on resume, when connectivity returns, and in the background
-every fifteen minutes. That is the whole reason the token goes to the host rather than staying in the
-page: those requests are made while your JavaScript is not running.
+if your app registers a periodic task ([background work](/docs/guides/host/#background-work); Valence
+registers no scheduler, and Android treats fifteen minutes as a minimum interval, not a promise). That is
+the whole reason the token goes to the host rather than staying in the page: those requests are made while
+your JavaScript is not running.
 
 ## Why not just keep the token in the web app?
 

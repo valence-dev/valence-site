@@ -110,7 +110,7 @@ node valence/valence.mjs bundle [--builtin | --store [--rebaseline]] [--floor N]
 | `--store` | Like `--builtin`, for a build you submit to the stores. Also records the reviewed routes and bridge schema in `.valence/baseline.json`, and prints what it recorded. |
 | `--rebaseline` | With `--store`: record a schema the additive-only check would otherwise refuse. Warns. See [the baseline is the record](#the-baseline-is-the-record-of-what-the-stores-reviewed). |
 | `--floor N` | Set the manifest's floor. Must not be below the current floor. |
-| `--requires-bridge N` | The minimum host bridge version. Defaults to the schema `version`, which is usually **not** what you want for an OTA release — see below. Refused above the `hostBridgeVersion` in the generated `bridge.g.dart` on a `--builtin` or `--store` build, because the host would then refuse its own built-in bundle. A schema bumped without a `codegen` run is caught here too. |
+| `--requires-bridge N` | The minimum host bridge version. On an OTA build it defaults to the bridge version of the last `--store` build, or to the schema `version` before any store build; `--builtin` and `--store` builds default to the schema `version` — see below. Refused above the `hostBridgeVersion` in the generated `bridge.g.dart` on a `--builtin` or `--store` build, because the host would then refuse its own built-in bundle. A schema bumped without a `codegen` run is caught here too. |
 | `--urgent` | Set `urgent: true` in the manifest. |
 | `--key <file>` | Sign with this private key file instead of the default path. Cannot be combined with `VALENCE_SIGNING_KEY`. |
 
