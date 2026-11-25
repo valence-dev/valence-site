@@ -226,11 +226,13 @@ depends on the launcher, and may need manufacturer permissions and an active not
 
 ## Android setup
 
-The package depends on `flutter_local_notifications` 22.3.2+, `timezone` 0.11 and `app_badge_plus`
+Plugin 23 needs `compileSdk` 37, AGP 9.1.1 or later and Gradle 9.3.1 or later, for every host. See [Migrating to 0.5](/docs/getting-started/migrating-to-0-5/).
+
+The package depends on `flutter_local_notifications` 23.0.4+, `timezone` 0.11 and `app_badge_plus`
 1.3.5+. These resolve together with `connectivity_plus` 7.3.2 without the old dbus override.
 The older 19.x notification plugin's connectivity workaround does not apply to
 this built-in combination; resolve app-owned native dependencies together.
-App-owned Dart code using an older notification plugin must adopt the 22.x named-parameter API or delegate to the built-ins your schema already declares; preserve any shipped bridge signature. Desugaring is required even for a host which has not enabled local notifications; `valence codegen` writes both lines below into the host's Gradle file, and `doctor` fails its `Android desugaring` row until they are there.
+App-owned Dart code using an older notification plugin must adopt the 22.x and 23.x named-parameter API or delegate to the built-ins your schema already declares; preserve any shipped bridge signature. Desugaring is required even for a host which has not enabled local notifications; `valence codegen` writes both lines below into the host's Gradle file, and `doctor` fails its `Android desugaring` row until they are there.
 
 There is no separate service class to import. The generated `AppHandlers extends ValenceBuiltins`, so
 a method you already shipped calls the delegating built-ins on itself:
@@ -249,7 +251,7 @@ In `android/app/build.gradle.kts`:
 
 ```kotlin
 android {
-    compileSdk = 36 // at least 35
+    compileSdk = 37 // at least 37
     compileOptions {
         isCoreLibraryDesugaringEnabled = true
         sourceCompatibility = JavaVersion.VERSION_17

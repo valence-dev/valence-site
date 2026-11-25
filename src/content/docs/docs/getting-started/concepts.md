@@ -61,5 +61,6 @@ Rolling back means rolling forward. Release the last good commit again: it gets 
 
 - [Quick start](/docs/getting-started/quick-start/)
 - [Migrating from 0.3](/docs/getting-started/migrating-from-0-3/), if your app has a generated host
+- [Migrating to 0.5](/docs/getting-started/migrating-to-0-5/), if your host is on 0.4
 - [Web app guide](/docs/guides/web-app/)
 - [Data and sync](/docs/guides/data-and-sync/)

@@ -81,7 +81,7 @@ Gradle Plugin and warns on every Android build — so if you register background
 it at `Valence.backgroundSync(valenceConfig)`.
 
 :::note[The old notification dependency conflict is historical]
-The current built-in reminder stack uses `flutter_local_notifications` 22.3.2+ with
+The current built-in reminder stack uses `flutter_local_notifications` 23.0.4+ with
 `connectivity_plus` 7.3.2 and resolves without a `dbus` override. Follow the
 [current local-reminder setup](/docs/guides/local-notifications/#android-setup).
 
