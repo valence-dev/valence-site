@@ -56,6 +56,7 @@ export default defineConfig({
             'docs/guides/lifecycle',
             'docs/guides/bundle-checks',
             'docs/guides/your-backend',
+            'docs/guides/supabase',
             'docs/guides/http-response-limits',
 
             'docs/guides/persistent-sessions',

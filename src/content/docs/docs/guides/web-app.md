@@ -179,6 +179,20 @@ When the soft keyboard opens, the WebView shrinks, like a mobile browser resizin
 }
 ```
 
+`:has()` needs WebView 105 or later. Phones with Google Play update their WebView on their own, but an old or offline one may still run an older version (an Android 12 emulator image ships WebView 91). If you support those, set a class from JavaScript instead:
+
+```js
+const field = (el) => el?.matches?.('input, textarea, select');
+addEventListener('focusin', (e) => field(e.target) && document.documentElement.classList.add('typing'));
+addEventListener('focusout', () => document.documentElement.classList.remove('typing'));
+```
+
+```css
+.typing .tabbar {
+  display: none;
+}
+```
+
 The app draws edge to edge, so content scrolls under the clock unless you pad for it. The host publishes the system-bar sizes as CSS variables. Give the top header a solid background and pad it with `--valence-inset-top`, and pad bottom bars with `--valence-inset-bottom`:
 
 ```css
