@@ -41,7 +41,7 @@ const jsonLd = [
   isHome
   jsonLd={jsonLd}
 >
-  <Fragment set:html={home} />
+  <Fragment set:html={home.replace('{{VERSION}}', `${VERSION.split('.').slice(0, 2).join('.')}${VERSION.includes('-beta') ? ' Beta' : ''}`)} />
 </Base>
 
 <script>
