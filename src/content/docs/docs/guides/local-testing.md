@@ -47,7 +47,19 @@ adb reverse tcp:8122 tcp:8122   # sync API
 
 Now the device genuinely talks to `127.0.0.1`, the network security config is satisfied unchanged, and the signed CSP matches. Re-run the commands after every `adb` reconnect, because reverse forwards do not survive one.
 
-The forwards ride the adb connection, not the phone's network, so airplane mode alone is not an offline test: the device still reaches both servers over USB or wireless debugging. Run `adb reverse --remove-all` first, then go offline.
+The forwards use the adb connection, not the phone's network. Airplane mode on an Android emulator can also leave Wi-Fi on. To test the phone going offline and coming back, disable both Wi-Fi and mobile data, then enable both:
+
+```sh
+adb shell svc wifi disable
+adb shell svc data disable
+# Check the app's offline state, then reconnect.
+adb shell svc wifi enable
+adb shell svc data enable
+```
+
+Reverse forwards can still reach your local servers while the phone's network is off. If the test also needs those requests to fail, remove only your app's reverse ports and restore them with the mapping commands above afterward.
+
+To test only the server being unreachable while the phone stays online, stop your server or remove only your app's ports with `adb reverse --remove tcp:<port>` (for example, `adb reverse --remove tcp:8122` for sync). Avoid `--remove-all` when other tools use reverse ports.
 
 On a slow or long-running emulator, cold-boot it before blaming the app. An overloaded guest shows up as a startup ANR on the first launch after install (often while Firebase classes load), or as a guest clock that lags the host.
 
@@ -86,6 +98,10 @@ POST /{bucket}/push   {"ops":[{"id":"<uuid>","k":"n1","v":{},"d":0}]}
 
 Rows must come back in ascending `usn` order, `max` must be the last row's `u`, and push must be idempotent by op `id` — replay the same `id` and acknowledge it again without assigning a second `usn`. Those three are what the host's retry and outbox logic relies on; everything else is yours.
 
+A retried op `id` (an ID the server has already seen) must echo the key's **current winning row**, not the row as it was when that op first landed. Keep the op-id record durable across server restarts so a retry cannot become a second write.
+
+After a lost push reply, the phone's own pull skipped that key while its write was still queued and moved its cursor past another device's newer write. Echoing the old row on retry leaves the phone stale for good, because its pull cursor has already passed the newer write.
+
 For read-only buckets you can skip the server entirely and publish [static chunks](/docs/guides/data-and-sync/#no-backend-static-chunks) next to the bundles on the same static host.
 
 ## Watching and resetting the update state
@@ -115,6 +131,20 @@ On a release build the directory is unreachable, which is the point. Test the st
 4. Launch again. Every later launch logs `update: step 1 stopped, seq <seq> is in bad for this install`. You should be back on the bundle from step 1, with your data intact, and the bad `seq` must **not** come back on any later launch.
 
 Step 4 is the one to watch. If the bad bundle returns, the host is missing one of the guards in the [update protocol](/docs/reference/update-protocol/#counting-a-failure): the update check has to stop on `trial` as well as on `current`, `pending` and `bad`, and a `pending` holding a bad `seq` must be dropped rather than promoted.
+
+## A notification tap that starts a new process
+
+Schedule a reminder, then press Home so the app is in the background. Replace `<package>` with your Android `applicationId`, record its process ID, and kill only the process:
+
+```sh
+adb shell pidof <package>
+adb shell am kill <package>
+adb shell pidof <package>
+```
+
+For a debuggable build, you can instead use `adb shell run-as <package> kill -9 <pid>`, using the ID from `adb shell pidof <package>`. Confirm `pidof` returns no process before the tap. Wait for the notification, tap it, then run `adb shell pidof <package>` again: it should return a new process ID. Check that the app handles the launch tap through `notify.initial`.
+
+Do not use `adb shell am force-stop <package>` for this test. Android cancels the app's alarms and notifications after a force stop, so that tests a different condition.
 
 ## Publish your own fixture before a picker test
 

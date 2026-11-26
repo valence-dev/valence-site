@@ -325,6 +325,8 @@ Keep a future reminder through a timezone/clock change and reboot. Refilling a r
 leave unrelated displayed notifications visible. Unit tests and successful scheduling alone cannot
 prove delivery. Contracts §6.5 and §8 define the minimum package and device checks.
 
+For a tap that starts a new process without cancelling alarms, follow the [cold notification tap recipe](/docs/guides/local-testing/#a-notification-tap-that-starts-a-new-process).
+
 **Unit tests on Windows, macOS or Linux.** With notifications enabled in the config, `Valence.open`
 fails on a desktop test runner with `E_UNSUPPORTED: notifications need Android or iOS`, before any
 assertion runs. Pass a fake native adapter; everything else (config, generated dispatch, SQLite) stays real:

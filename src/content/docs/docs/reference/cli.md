@@ -43,7 +43,7 @@ ignore the define. No signing, baseline or codegen writes occur. [Guide](/docs/g
 Prints the CLI version, as exactly one line, so a script can compare it.
 
 `version --build` appends a digest of the CLI file itself:
-`0.4.0-beta.2+build.54954a1846cf`. The version names a *release*, so two copies that generate
+`0.5.0-beta.0+build.54954a1846cf`. The version names a *release*, so two copies that generate
 different code can report the same string — your vendored `valence/valence.mjs` against a newer
 published one, or two pre-release snapshots. The digest changes whenever the generator does. Use it
 when a built-in looks like it "has not shipped yet": if the build moved, run
