@@ -17,7 +17,7 @@ Everything in Valence has been built and run on **Android**. The **iOS** paths a
 ## Requirements
 
 - **Node.js 22.13 or later.** The CLI is plain Node with no dependencies. It uses `node:crypto`, `node:sqlite` and `node:util`.
-- **A web app that builds to static files.** SvelteKit, a Next.js static export, Astro and Vite are detected automatically. Any single-page app that outputs static files works.
+- **A web app that builds to static files.** SvelteKit, a Next.js static export, Astro and Vite are detected automatically. Any single-page app that outputs static files works. The app serves one entry page for every URL, so route on the client: a multi-page site, such as Astro's default of one HTML file per page, shows its home page for every link.
 - **Flutter 3.47 or later**, for the host (Dart 3.13 or later). If you do not have a Flutter project yet, the wizard uses `mobile/`.
 - **Claude Code is optional.** The host runtime is the [`valence`](https://pub.dev/packages/valence) package and the web client is [`@getvalence/bridge`](https://www.npmjs.com/package/@getvalence/bridge), so there is no large implementation job either way. `/valence init` adds them, writes the setup and wires your own native methods; doing that by hand is a short afternoon.
 
