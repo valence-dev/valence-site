@@ -166,7 +166,48 @@ The short version is below. The full standard is the [web app checklist](/docs/g
 4. **Open external links with `open.external`**, which accepts only `https:`, `mailto:` and `tel:`.
 5. **Never put native code in the build output.** `valence bundle` rejects `.so`, `.dex`, `.jar`, `.dylib`, `.framework` and similar files.
 6. **Build so your assets are referenced from the origin root** — `base: '/'` in Vite; in SvelteKit it is the setting for *relative* asset paths, not the deployment subpath, so check your version's docs. The host owns the whole origin, and it falls back to the entry page at any depth, so a relative asset URL in that page resolves against the request path and 404s: `/profiles/p-1` asks for `/profiles/assets/app.js`. A cold start always loads `/`, so you only see it on a reload or a back gesture onto a nested route, as a blank screen with nothing in the log. `valence bundle` warns if it spots one.
-7. **Bytes do not go through the bridge.** Messages are JSON and capped at 256 KB of UTF-8 in each direction; a photo or a PDF comes back as a `/_host/` URL from the host instead, and bytes going outward are drawn host-side from what you send. Keep `data.list` calls bounded too — the host clamps `limit` to 500 — because an oversized *reply* is the half that kills the WebView. See [message size](/docs/reference/bridge-protocol/#message-size).
+7. **One entry page is the whole app; route on the client.** The host serves the entry page for every URL that is not a file, so a multi-page build never shows its other pages: `/events/a/` gets `index.html`, not `events/a/index.html`. That is what a SvelteKit, React Router or Vue Router app expects. Astro builds one HTML file per page by default, so an Astro app needs a client-side router in one page. `valence bundle` warns when the build has other HTML pages.
+8. **Bytes do not go through the bridge.** Messages are JSON and capped at 256 KB of UTF-8 in each direction; a photo or a PDF comes back as a `/_host/` URL from the host instead, and bytes going outward are drawn host-side from what you send. Keep `data.list` calls bounded too — the host clamps `limit` to 500 — because an oversized *reply* is the half that kills the WebView. See [message size](/docs/reference/bridge-protocol/#message-size).
+
+## Keyboard, status bar and large text
+
+When the soft keyboard opens, the WebView shrinks, like a mobile browser resizing the layout viewport. A `position: fixed; bottom: 0` tab bar rides up above the keyboard and can cover the field being typed in. Hide the bottom bar while a text field has focus, or put it in normal flow:
+
+```css
+:root:has(input:focus, textarea:focus, select:focus) .tabbar {
+  display: none;
+}
+```
+
+`:has()` needs WebView 105 or later. Phones with Google Play update their WebView on their own, but an old or offline one may still run an older version (an Android 12 emulator image ships WebView 91). If you support those, set a class from JavaScript instead:
+
+```js
+const field = (el) => el?.matches?.('input, textarea, select');
+addEventListener('focusin', (e) => field(e.target) && document.documentElement.classList.add('typing'));
+addEventListener('focusout', () => document.documentElement.classList.remove('typing'));
+```
+
+```css
+.typing .tabbar {
+  display: none;
+}
+```
+
+The app draws edge to edge, so content scrolls under the clock unless you pad for it. The host publishes the system-bar sizes as CSS variables. Give the top header a solid background and pad it with `--valence-inset-top`, and pad bottom bars with `--valence-inset-bottom`:
+
+```css
+.header {
+  padding-top: var(--valence-inset-top, 0px);
+  background: #fff;
+}
+.tabbar {
+  padding-bottom: var(--valence-inset-bottom, 0px);
+}
+```
+
+Use these instead of `env(safe-area-inset-*)`, not as well as it, or that edge is padded twice. See [Safe areas and accessibility](/docs/guides/accessibility/).
+
+Test at the largest system font size: open Settings → Display → Font size, or run `adb shell settings put system font_scale 2.0` (reset with `adb shell settings put system font_scale 1.0`). Use `rem`/`em`, let bars wrap or scroll, and never give text containers fixed pixel heights.
 
 ## Next
 

@@ -28,7 +28,7 @@ export default defineConfig({
         { tag: 'script', attrs: { src: '/consent.js', defer: true, 'data-ga': GA_ID } },
       ],
       sidebar: [
-        { label: 'Getting started', items: ['docs/getting-started/quick-start', 'docs/getting-started/concepts', 'docs/getting-started/beta', 'docs/getting-started/migrating-from-0-3'] },
+        { label: 'Getting started', items: ['docs/getting-started/quick-start', 'docs/getting-started/concepts', 'docs/getting-started/beta', 'docs/getting-started/migrating-from-0-3', 'docs/getting-started/migrating-to-0-5'] },
         {
           label: 'Guides',
           items: [
@@ -56,6 +56,7 @@ export default defineConfig({
             'docs/guides/lifecycle',
             'docs/guides/bundle-checks',
             'docs/guides/your-backend',
+            'docs/guides/supabase',
             'docs/guides/http-response-limits',
 
             'docs/guides/persistent-sessions',

@@ -151,6 +151,10 @@ POST {SYNC_BASE}/{bucket}/push
 - Push is only for user-scoped, writable buckets.
 - **A writable bucket is pulled as well as pushed**, at schema 1. It can never appear in a bundle's `requires.data` — that field is only for read-only schema co-versioning — so a host that pulls only the pairs `requires.data` names leaves user data **push-only**: a second device never sees a row, and a reinstall comes back empty. The pull happens before the push in the same run, so the outbox is what protects a write that has not been acknowledged yet.
 
+A retried op `id` (an ID the server has already seen) is acknowledged again, gets no new `usn`, and must echo the key's **current winning row**, not the row as it was when that op first landed. Keep the op-id record durable across server restarts so a retry cannot become a second write.
+
+After a lost push reply, the phone's own pull skipped that key while its write was still queued and moved its cursor past another device's newer write. Echoing the old row on retry leaves the phone stale for good, because its pull cursor has already passed the newer write.
+
 ### Two devices writing the same thing
 
 Last-writer-wins is per key, and **the loser is never told**. If device A writes 4, syncs, then device B writes 7, A's next pull applies 7 over its own row with no record that it ever said 4. The outbox protects a local write only until the server acknowledges it.

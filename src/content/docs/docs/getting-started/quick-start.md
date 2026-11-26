@@ -17,8 +17,8 @@ Everything in Valence has been built and run on **Android**. The **iOS** paths a
 ## Requirements
 
 - **Node.js 22.13 or later.** The CLI is plain Node with no dependencies. It uses `node:crypto`, `node:sqlite` and `node:util`.
-- **A web app that builds to static files.** SvelteKit, a Next.js static export, Astro and Vite are detected automatically. Any single-page app that outputs static files works.
-- **Flutter 3.44 or later**, for the host. If you do not have a Flutter project yet, the wizard uses `mobile/`.
+- **A web app that builds to static files.** SvelteKit, a Next.js static export, Astro and Vite are detected automatically. Any single-page app that outputs static files works. The app serves one entry page for every URL, so route on the client: a multi-page site, such as Astro's default of one HTML file per page, shows its home page for every link.
+- **Flutter 3.47 or later**, for the host (Dart 3.13 or later). If you do not have a Flutter project yet, the wizard uses `mobile/`.
 - **Claude Code is optional.** The host runtime is the [`valence`](https://pub.dev/packages/valence) package and the web client is [`@getvalence/bridge`](https://www.npmjs.com/package/@getvalence/bridge), so there is no large implementation job either way. `/valence init` adds them, writes the setup and wires your own native methods; doing that by hand is a short afternoon.
 
 ## Run the wizard
@@ -81,6 +81,13 @@ What is left for your app is small:
 
 ```dart
 // lib/main.dart
+import 'package:flutter/material.dart';
+import 'package:valence/valence.dart';
+
+import 'valence/bridge.g.dart';
+import 'valence/config.g.dart';
+import 'valence/handlers.dart';
+
 Future<void> main() async {
   final valence = await Valence.open(valenceConfig, hostBuild: 1);
   final handlers = AppHandlers(valence);
@@ -91,13 +98,14 @@ Future<void> main() async {
     ),
   ));
 }
+```
 
+```dart
 // lib/valence/handlers.dart — only what is genuinely native to your app
+import 'bridge.g.dart';
+
 class AppHandlers extends ValenceBuiltins implements BridgeHandlers {
   AppHandlers(super.valence);
-
-  @override
-  Future<void> hapticsTap() async => HapticFeedback.lightImpact();
 }
 ```
 
@@ -111,10 +119,23 @@ declarations in `pubspec.yaml`, the Android and iOS platform files, and your
 
 ### Before your first Android build
 
-- **Run `codegen` again once the host exists.** If `flutter create` made `android/` after the wizard ran, run `node valence/valence.mjs codegen` again: it writes core library desugaring into `android/app/build.gradle.kts`, which every host needs. See [platform setup](/docs/guides/host/#platform-setup).
-- **Set `applicationId` to your `appId`.** `flutter create --org com.example --project-name my_app` produces `com.example.my_app`, which is usually not the `appId` in `valence/valence.config.json`. Nothing rewrites it for you, so set `applicationId = "<appId>"` in `android/app/build.gradle.kts` by hand. `doctor` fails until they match, because the forced-update screen and `app.openStore` open the Play listing for `appId`.
+- **Set `applicationId` after `flutter create <host dir>`.** Set `applicationId = "<appId>"` in `android/app/build.gradle.kts` to the `appId` in `valence/valence.config.json`, then run `node valence/valence.mjs codegen` again. Nothing sets `applicationId` for you; the `doctor` row `store listing` fails until they match, because the forced-update screen and `app.openStore` open the Play listing for `appId`.
+- **Run `codegen` again once the host exists.** If `flutter create` made `android/` after the wizard ran, run `node valence/valence.mjs codegen` again: it adds core library desugaring, updates the template `compileSdk` and adds `INTERNET` to the main manifest if missing. See [platform setup](/docs/guides/host/#platform-setup).
+- **Declare `INTERNET` in the main manifest.** `android/app/src/main/AndroidManifest.xml` needs this line inside `<manifest>`, outside `<application>`; `codegen` adds it:
+
+  ```xml
+  <uses-permission android:name="android.permission.INTERNET"/>
+  ```
+
+  The host serves your web app from a local (loopback) server, and Android refuses any socket without this permission. `flutter create` adds it only to the debug and profile manifests, so debug works but release shows a start-up error: "the OS refused a loopback socket … declare INTERNET". The `doctor` row `Android internet` fails if it is missing from the main manifest.
+- **Set the app name.** Android uses the host folder name as the app label by default; set `android:label="Your app name"` on `<application>` in the main manifest so permission dialogs use your app name.
+- **Use the Android build floor.** The runtime needs `compileSdk` 37, Android Gradle plugin (AGP) 9.1.1 or later and Gradle 9.3.1 or later. `codegen` rewrites the template line `compileSdk = flutter.compileSdkVersion` to `compileSdk = 37`. It never edits AGP or the Gradle wrapper, and `doctor` has an `Android build` row that fails with the exact values it found. A host made by an older `flutter create` (AGP 8) also needs `android.newDsl=false` and `android.builtInKotlin=false` in `android/gradle.properties`. See [Migrating to 0.5](/docs/getting-started/migrating-to-0-5/).
 - **Declare the bundle assets.** List both `assets/valence/builtin/` and `assets/valence/builtin/files/` under `flutter: assets:` in the host's `pubspec.yaml` (asset directories are not recursive), plus `assets/valence/seed.db` if you seed data. Without them the build succeeds and the app starts with "no bundle to serve". `doctor` checks this.
 - **Pad for the system bars.** The WebView draws edge to edge, so your first screen sits under the status bar until you pad with `--valence-inset-top` and its siblings. See [Safe areas and accessibility](/docs/guides/accessibility/).
+
+### Your app's UI library
+
+Valence does not ask you to use any UI library. Its own screens (loading, error and update required) are drawn with plain Flutter widgets, so there is no Material dependency. They work under a legacy `MaterialApp`, a `material_ui` app or a Cupertino app, and they follow the phone's dark mode. If the Play Store cannot be opened, the update-required screen says so inline. Moving your own app off `package:flutter/material.dart` is optional and separate from Valence.
 
 ### With Claude Code
 
@@ -137,6 +158,8 @@ If your app already has a *generated* host — the 1,500 lines of `server.dart`,
 `store.dart`, `sync.dart`, `bridge.dart` and `host.dart` that 0.3 wrote into your repo — follow
 [Migrating from 0.3](/docs/getting-started/migrating-from-0-3/) instead. Your data, your update state and
 your signing key carry over untouched.
+
+If your host is on 0.4, follow [Migrating to 0.5](/docs/getting-started/migrating-to-0-5/).
 
 ## Ship the first release
 

@@ -107,10 +107,12 @@ responsibility. This adapter handles responses scheduled by Valence's native ser
 
 ## Standard notification events
 
-Import `call`, `has` and `on` from your generated `bridge.g.ts`. Guard new calls with `has()` when
-the same web bundle serves older store builds. Install listeners before consuming the launch tap:
+Import `connect`, `call`, `has` and `on` from your generated `bridge.g.ts`. Await `connect()` before
+using `has()`: it returns false until the connection resolves. Guard new calls when the same web
+bundle serves older store builds. Install listeners before consuming the launch tap:
 
 ```ts
+await connect();
 on('notify.tapped', ({ id, payload }) => showReminder(id, payload));
 on('notify.action', ({ id, action, payload }) => handleAction(id, action, payload));
 const initial = has('notify.initial') ? await call('notify.initial') : null; // consumes once
@@ -129,7 +131,7 @@ if (has('notify.schedule') && await call('notify.permission', { request: true })
 }
 ```
 
-A tap that cold-starts the app after Android reclaimed the task no longer lands on the screen the user left: a waiting `notify.initial` makes the host open `/` instead of the restored route, and your handler routes from there. The saved draft is kept. See [state restoration](/docs/guides/state-restoration/).
+A tap that starts the app is delivered once, through `notify.initial`, never also as `notify.tapped`. After Android reclaims the task, a waiting `notify.initial` makes the host open `/` instead of the restored route, and your handler routes from there. The saved draft is kept. See [state restoration](/docs/guides/state-restoration/).
 
 `notify.permission()` only checks. `{request: true}` prompts for notification authorization and
 resolves once the user answers the system dialog; it does not request Android exact-alarm special access.
@@ -168,6 +170,7 @@ queued. Sixty-four integers are about 400 bytes and nothing can grow them past t
 the queue is small.
 
 ```ts
+await connect();
 const ids = has('notify.pendingIds')
   ? await call('notify.pendingIds', {})
   : (await call('notify.pending', {})).map((r) => r.id);
@@ -226,11 +229,13 @@ depends on the launcher, and may need manufacturer permissions and an active not
 
 ## Android setup
 
-The package depends on `flutter_local_notifications` 22.3.2+, `timezone` 0.11 and `app_badge_plus`
+Plugin 23 needs `compileSdk` 37, AGP 9.1.1 or later and Gradle 9.3.1 or later, for every host. See [Migrating to 0.5](/docs/getting-started/migrating-to-0-5/).
+
+The package depends on `flutter_local_notifications` 23.0.4+, `timezone` 0.11 and `app_badge_plus`
 1.3.5+. These resolve together with `connectivity_plus` 7.3.2 without the old dbus override.
 The older 19.x notification plugin's connectivity workaround does not apply to
 this built-in combination; resolve app-owned native dependencies together.
-App-owned Dart code using an older notification plugin must adopt the 22.x named-parameter API or delegate to the built-ins your schema already declares; preserve any shipped bridge signature. Desugaring is required even for a host which has not enabled local notifications; `valence codegen` writes both lines below into the host's Gradle file, and `doctor` fails its `Android desugaring` row until they are there.
+App-owned Dart code using an older notification plugin must adopt the 22.x and 23.x named-parameter API or delegate to the built-ins your schema already declares; preserve any shipped bridge signature. Desugaring is required even for a host which has not enabled local notifications; `valence codegen` writes both lines below into the host's Gradle file, and `doctor` fails its `Android desugaring` row until they are there.
 
 There is no separate service class to import. The generated `AppHandlers extends ValenceBuiltins`, so
 a method you already shipped calls the delegating built-ins on itself:
@@ -249,7 +254,7 @@ In `android/app/build.gradle.kts`:
 
 ```kotlin
 android {
-    compileSdk = 36 // at least 35
+    compileSdk = 37 // at least 37
     compileOptions {
         isCoreLibraryDesugaringEnabled = true
         sourceCompatibility = JavaVersion.VERSION_17
@@ -322,6 +327,8 @@ twice and expect null the second time. Check pending/cancel, an image, channels 
 Keep a future reminder through a timezone/clock change and reboot. Refilling a rolling window should
 leave unrelated displayed notifications visible. Unit tests and successful scheduling alone cannot
 prove delivery. Contracts §6.5 and §8 define the minimum package and device checks.
+
+For a tap that starts a new process without cancelling alarms, follow the [cold notification tap recipe](/docs/guides/local-testing/#a-notification-tap-that-starts-a-new-process).
 
 **Unit tests on Windows, macOS or Linux.** With notifications enabled in the config, `Valence.open`
 fails on a desktop test runner with `E_UNSUPPORTED: notifications need Android or iOS`, before any

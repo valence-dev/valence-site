@@ -1,6 +1,6 @@
 ---
 title: Beta status
-description: What is stable in Valence 0.4, what may still change before 1.0, what has not been proven yet, and how to report a problem or a vulnerability.
+description: What is stable in Valence 0.5, what may still change before 1.0, what has not been proven yet, and how to report a problem or a vulnerability.
 sidebar:
   order: 3
 ---
@@ -19,6 +19,7 @@ These follow an additive-only rule: fields and methods can be added, but an exis
 ## May still change before 1.0
 
 - **CLI commands and flags** of `valence.mjs` and the `create-valence` wizard.
+- **The native toolchain floor.** 0.5 raised it to Flutter 3.47, compileSdk 37, AGP 9.1.1 and Gradle 9.3.1, because a dependency did. A later release can raise it again; the [migration guide](/docs/getting-started/migrating-to-0-5/) for each one says what to change.
 - **Config fields** in `valence.config.json`, beyond the ones documented today.
 - **The runtime packages' APIs.** The host is [`valence`](https://pub.dev/packages/valence) and the web client is [`@getvalence/bridge`](https://www.npmjs.com/package/@getvalence/bridge). Their *behaviour* is the spec and is meant to stay stable; the Dart and TypeScript surfaces around it may still gain or rename things in beta. Pin a range and read the changelog before upgrading.
 - **The docs**, as real apps find gaps.
