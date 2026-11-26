@@ -304,10 +304,11 @@ either outcome.
 
 ## Platform setup
 
-A Dart package cannot write native project files, so these are yours except for two changes `valence codegen` makes in the app's Gradle file: adding core library desugaring and raising Flutter's template `compileSdk` default to 37.
+A Dart package cannot write native project files, so these are yours except for the changes `valence codegen` makes: adding core library desugaring and raising Flutter's template `compileSdk` default to 37 in the app's Gradle file, and adding `INTERNET` to the main manifest if missing.
 
 **Android**
 
+- `<uses-permission android:name="android.permission.INTERNET"/>` inside `<manifest>`, outside `<application>`, in `android/app/src/main/AndroidManifest.xml`. The host serves the web app from a local (loopback) server, and Android refuses any socket without this permission. `flutter create` declares it only for debug and profile, so debug works but release shows a start-up error without it. `valence codegen` adds it to the main manifest if missing; the `doctor` row `Android internet` fails until it is there.
 - A network security config that permits cleartext traffic to `127.0.0.1` only (`res/xml/network_security_config.xml`).
 - `dataExtractionRules` and `fullBackupContent` that exclude the `valence/` directory from backups.
 - Core library desugaring in `android/app/build.gradle.kts` (or `build.gradle`, where the flag is `coreLibraryDesugaringEnabled true`): `isCoreLibraryDesugaringEnabled = true` inside `compileOptions`, and `coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")` in `dependencies`. Every host needs it, even with notifications off, because `valence` depends on `flutter_local_notifications`. `valence codegen` writes both lines, so run it again after `flutter create` makes `android/`. If your Gradle file has no `compileOptions` block, codegen warns and leaves the file alone, and the `doctor` row `Android desugaring` fails until both lines are there.

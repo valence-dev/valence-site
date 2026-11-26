@@ -107,10 +107,12 @@ responsibility. This adapter handles responses scheduled by Valence's native ser
 
 ## Standard notification events
 
-Import `call`, `has` and `on` from your generated `bridge.g.ts`. Guard new calls with `has()` when
-the same web bundle serves older store builds. Install listeners before consuming the launch tap:
+Import `connect`, `call`, `has` and `on` from your generated `bridge.g.ts`. Await `connect()` before
+using `has()`: it returns false until the connection resolves. Guard new calls when the same web
+bundle serves older store builds. Install listeners before consuming the launch tap:
 
 ```ts
+await connect();
 on('notify.tapped', ({ id, payload }) => showReminder(id, payload));
 on('notify.action', ({ id, action, payload }) => handleAction(id, action, payload));
 const initial = has('notify.initial') ? await call('notify.initial') : null; // consumes once
@@ -129,7 +131,7 @@ if (has('notify.schedule') && await call('notify.permission', { request: true })
 }
 ```
 
-A tap that cold-starts the app after Android reclaimed the task no longer lands on the screen the user left: a waiting `notify.initial` makes the host open `/` instead of the restored route, and your handler routes from there. The saved draft is kept. See [state restoration](/docs/guides/state-restoration/).
+A tap that starts the app is delivered once, through `notify.initial`, never also as `notify.tapped`. After Android reclaims the task, a waiting `notify.initial` makes the host open `/` instead of the restored route, and your handler routes from there. The saved draft is kept. See [state restoration](/docs/guides/state-restoration/).
 
 `notify.permission()` only checks. `{request: true}` prompts for notification authorization and
 resolves once the user answers the system dialog; it does not request Android exact-alarm special access.
@@ -168,6 +170,7 @@ queued. Sixty-four integers are about 400 bytes and nothing can grow them past t
 the queue is small.
 
 ```ts
+await connect();
 const ids = has('notify.pendingIds')
   ? await call('notify.pendingIds', {})
   : (await call('notify.pending', {})).map((r) => r.id);

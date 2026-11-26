@@ -82,7 +82,7 @@ flutter pub get
 
 ## 4. Android build files
 
-All three files are under your host's `android/` directory.
+These files are under your host's `android/` directory.
 
 **`android/app/build.gradle.kts`** — compile against SDK 37:
 
@@ -132,6 +132,16 @@ or regenerate `android/` with `flutter create .` on Flutter 3.47 or later and re
 
 Keep the core library desugaring lines you added for 0.4. They have not changed.
 
+Check that `android/app/src/main/AndroidManifest.xml` declares this inside `<manifest>`, outside `<application>`:
+
+```xml
+<uses-permission android:name="android.permission.INTERNET"/>
+```
+
+Android requires it for the local (loopback) server that serves the web app. The debug and profile
+manifests from `flutter create` are not enough for release builds. Step 5 adds it if missing; the
+`doctor` row `Android internet` fails until it is in the main manifest.
+
 ## 5. Regenerate
 
 Run codegen again now that the build files are edited, from the project root:
@@ -141,8 +151,8 @@ node valence/valence.mjs codegen
 ```
 
 This rewrites `compileSdk = flutter.compileSdkVersion` to `compileSdk = 37`, adds the desugaring lines if
-they are missing, and warns if AGP or Gradle is still below the floor. It never edits AGP or the Gradle
-wrapper itself.
+they are missing, adds `INTERNET` to the main manifest if missing, and warns if AGP or Gradle is still
+below the floor. It never edits AGP or the Gradle wrapper itself.
 
 ## 6. Check with doctor
 
@@ -150,8 +160,9 @@ wrapper itself.
 node valence/valence.mjs doctor
 ```
 
-Two rows cover this upgrade:
+Three rows cover this upgrade:
 
+- `Android internet` — `PASS` once the main manifest declares `INTERNET`.
 - `Android desugaring` — `PASS` once the two desugaring lines are present.
 - `Android build` — `PASS` reads `compileSdk 37, AGP 9.1.1, Gradle 9.3.1` (or your newer values). It is
   a `FAIL` that names each value below the floor, and a `WARN` when it cannot read one (for example, a
