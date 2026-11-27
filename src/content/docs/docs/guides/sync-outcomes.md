@@ -163,8 +163,7 @@ wait: the host samples its clock *after* that wait on purpose, and the store's o
 can see rather than infer. See [startup
 diagnostics](/docs/guides/startup-diagnostics/#find-out-why-a-sync-says-busy).
 
-This outcome handling is covered by host and generated-bridge tests. iOS remains
-experimental and untested.
+This outcome handling is covered by host and generated-bridge tests. iOS is experimental and untested.
 
 Committed HTTP pages and static chunks remain in `changed` and `buckets` even
 when a later page or lease renewal locks. Earlier unauthorized/offline outcomes

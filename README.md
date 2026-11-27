@@ -60,8 +60,7 @@ scripts/check-seo.mjs     the build-time SEO check
 
 [Background scheduling](src/content/docs/docs/guides/host.md#background-work) documents
 Android's 15-minute minimum repeat interval, delayed or skipped runs and foreground
-fallbacks. Periodic sync provides no freshness deadline; iOS remains experimental
-and untested.
+fallbacks. Periodic sync provides no freshness deadline; iOS is experimental and untested.
 
 [Startup diagnostics](src/content/docs/docs/guides/startup-diagnostics.md) explains
 native phase timings, named database waits and app-scoped evidence capture.
@@ -101,19 +100,19 @@ The docs restate the Valence spec (`contracts.md` in the code repo) in a friendl
 
 MIT, see `LICENSE`. It covers the code and the docs. It does not grant any right to the Valence name, logo or mascot (`brand/`, `public/assets/`): those are © 2026 Bishal Pahari, all rights reserved. The fonts are under the SIL Open Font License, see `src/fonts/OFL.txt`.
 
-Safe-area variables, Android text zoom, schema-7 app.appearance and semantic-HTML checks are documented at /docs/guides/accessibility/. iOS root-font scaling remains experimental and untested.
+Safe-area variables, Android text zoom, schema-7 app.appearance and semantic-HTML checks are documented at /docs/guides/accessibility/. iOS is experimental and untested.
 
 Schema-8 task restoration: /docs/guides/state-restoration/.
 
 Task snapshots are bound to the native account as well as the signed bundle: switching or signing out clears the route and draft, including stale OS snapshots. Refresh and first-account adoption retain the live draft.
 
-Deep-link documentation: `/docs/guides/deep-links/` (contracts ?6.3).
+Deep-link documentation: `/docs/guides/deep-links/` (contracts §6.3).
 
-Permission setup and API: `/docs/guides/permissions/` (contracts §4.6). iOS remains experimental and untested.
+Permission setup and API: `/docs/guides/permissions/` (contracts §4.9). iOS is experimental and untested.
 
-Local reminder setup and API: `/docs/guides/local-notifications/` (contracts ?6.5). Schema 16 adds `notify.pendingIds()` for the cancel-by-difference refill, because a full queue of maximum-size requests is over the bridge reply cap. iOS remains experimental and untested.
+Local reminder setup and API: `/docs/guides/local-notifications/` (contracts §6.5). Schema 16 adds `notify.pendingIds()` for the cancel-by-difference refill, because a full queue of maximum-size requests is over the bridge reply cap. iOS is experimental and untested.
 
-Remote push documentation: `/docs/guides/remote-push/` (contracts ?6.4); Firebase device validation remains blocked until a maintainer project is supplied.
+Remote push documentation: `/docs/guides/remote-push/` (contracts §6.4); Android FCM delivery was validated end to end; token rotation has not been observed. iOS is experimental and untested.
 
 Live development is documented at `/docs/guides/development/`: the debug host proxies a Vite-compatible dev server with HMR and the native bridge. Release/profile builds exclude that path.
 
@@ -130,7 +129,7 @@ OTA transition. Restart without `VALENCE_DEV_URL` for signed offline and rollbac
 
 Remote push uses the optional `valence_push` native package; core-only hosts no longer resolve Firebase. See the remote-push guide for package installation and `createFirebasePush()` migration.
 
-Schema 16 adds `notify.pendingIds()` for cancellation by difference even when full notification content exceeds the bridge reply cap. Keep `notify.pending()` unchanged. A new declaration needs `since` at least `max(16, shipped store schema version + 1)` and app schema `version` at least that value; preserve an already-shipped declaration unchanged. Update the tooling, regenerate, ship a store build and guard calls with `has()`. Disabled hosts still deny the group. No delivery guarantee is added; iOS remains experimental and untested.
+Schema 16 adds `notify.pendingIds()` for cancellation by difference even when full notification content exceeds the bridge reply cap. Keep `notify.pending()` unchanged. A new declaration needs `since` at least `max(16, shipped store schema version + 1)` and app schema `version` at least that value; preserve an already-shipped declaration unchanged. Update the tooling, regenerate, ship a store build and guard calls with `has()`. Disabled hosts still deny the group. No delivery guarantee is added; iOS is experimental and untested.
 
 [Forcing an update](src/content/docs/docs/guides/forcing-an-update.md) covers revision-17
 store prompts, signed minHost, offline native blocking and signed withdrawal.

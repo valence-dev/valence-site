@@ -4,7 +4,7 @@ description: Prompt for a newer store host or require it with a verified signed 
 ---
 
 A release that needs a newer native host can now say so separately from corrupted
-bytes. This follows contracts 2.3, 2.5 and 4.6. iOS remains experimental and untested.
+bytes. This follows contracts 2.3, 2.5 and 4.6. iOS is experimental and untested.
 
 ## Offer an update without blocking use
 
@@ -99,7 +99,7 @@ number the last release signed, and tells you to pass `--min-host N` again to ke
 nobody can author one for you, but the unsigned pointer still decides *which* signed release a device
 evaluates. A device that never receives the withdrawal — a cached CDN edge, a pointer that stops
 advancing, an OTA host under someone else's control — stays blocked, offline and across restarts, until
-it sees a higher signed manifest. There is no freshness bound on a policy in 0.4. So sign `--min-host`
+it sees a higher signed manifest. There is no freshness bound on a policy. So sign `--min-host`
 only when you are sure, and if you do withdraw one, check that the pointer really moved.
 
 This is an availability policy with consequences: do not require a store build
@@ -113,5 +113,4 @@ store review. Data and the outbox are retained throughout.
 `<host>/android/app/build.gradle.kts`. Those are two independently editable values, and if they differ
 the only button on the blocking screen opens a listing that does not exist. `valence doctor` has a
 **`store listing`** row that compares them and fails when they differ. Nothing writes `applicationId` for you: `flutter create` derives it from `--org` and the project name, so set it to your `appId` by hand. On iOS, set `store.iosAppId` or `app.openStore`
-answers `E_UNSUPPORTED` and the screen has no button at all. [Android is tested; iOS is experimental and
-untested.](/docs/getting-started/beta/)
+answers `E_UNSUPPORTED` and the screen has no button at all. [Android is tested; iOS is experimental and untested.](/docs/getting-started/beta/)

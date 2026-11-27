@@ -27,11 +27,11 @@ Lowering the complete schema to R8's reserved 7 would invalidate the already
 integrated since-8 through since-14 surfaces. No since values, package versions,
 recorded schema-1 store baseline or signed example assets changed.
 
-Read both complete app findings and newest reports read-only: Kundalini iteration
-12 and app-a iteration 10. K F-52/A F-32 reproduce mismatched generator/bridge
+Read both complete app findings and newest reports read-only: reference app C iteration
+12 and reference app A iteration 10. K F-52/A F-32 reproduce mismatched generator/bridge
 artifacts, directly affecting appearance event gates. The upstream prepack
 regression passed locally; this does not prove the supplied app snapshots have
-been replaced. App-a F-28 still needs page inset adoption and separate investigation
+been replaced. reference app A F-28 still needs page inset adoption and separate investigation
 of intermittent blank navigation; its cause is unproven. Neither report establishes
 R8 accessibility acceptance. Retention, anonymous-401 reporting and stale update
 status remain separate findings, not reasons to widen this refresh.
@@ -66,7 +66,7 @@ validation run.
 
 No new emulator run. Earlier R8 device evidence in the code repository is historical; TalkBack
 and true split-screen remain unverified. Push delivery needs the maintainer's
-Firebase project. iOS remains experimental and untested. The app repositories
+Firebase project. iOS is experimental and untested. The app repositories
 were not modified and their supplied snapshots were not repackaged.
 
 Exactly one queue item was refreshed. No push, publication, version change or

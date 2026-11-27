@@ -10,8 +10,7 @@ the session in secure storage, send social sign-in through the system browser,
 and give the host the access token. Offline sync needs an adapter of your own.
 
 This setup was tested on an Android emulator (API 37) on 2026-11-26, with
-`supabase-js` 2.x, a hosted Supabase project and Google sign-in. iOS is
-experimental and untested.
+`supabase-js` 2.x, a hosted Supabase project and Google sign-in. iOS is experimental and untested.
 
 ## Allow the project origin
 

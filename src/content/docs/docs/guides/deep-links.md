@@ -132,7 +132,7 @@ event always applies, the first launch reply applies, every later launch reply i
 mailbox carries an arrival *time*, so "most recently" can only ever mean the order your page observed,
 never the order the user tapped. On a cold start holding both a tapped reminder and a deep link,
 whichever mailbox resolves first wins, and it may be the older tap. Closing that needs a timestamp on
-both initial replies, which is a schema change and is not in 0.4. The rule above is the limit of what a
+both initial replies, which is a schema change and is not shipped. The rule above is the limit of what a
 page can do today, and it is worth doing: it fixes every case where the two arrive at different times.
 
 **There used to be a third destination your page could not see, and that one is fixed in the host.** If
@@ -204,7 +204,9 @@ links.example.com` forces OS approval. This tests intent delivery, not real doma
 verification. Reset with state `0` afterwards. Inspect `pm get-app-links` separately
 to distinguish a fetched verification result from a forced one.
 
-## iOS setup (experimental, untested)
+## iOS setup
+
+iOS is experimental and untested.
 
 Set `FlutterDeepLinkingEnabled` to `false` in Info.plist. Add custom schemes to
 `CFBundleURLTypes`. For Universal Links, enable Associated Domains with
@@ -219,7 +221,7 @@ This writes `.well-known/apple-app-site-association` with `applinks` and `paths:
 ["*"]`. The 10-character prefix is your Apple Team ID. Serve it over HTTPS with
 JSON content type and no redirect. The example includes native setup for the
 placeholder domain `links.example.invalid`; it cannot verify against that domain.
-Custom schemes and Universal Links on iOS have not been tested yet.
+iOS is experimental and untested.
 
 Primary setup references, checked 2026-10-22:
 [app_links](https://pub.dev/packages/app_links),

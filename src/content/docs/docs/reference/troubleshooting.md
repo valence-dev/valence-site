@@ -85,7 +85,7 @@ Work down the list. Each step is a reason the phone may rightly stay put:
 3. **Bad list.** After two failed trials the phone adds the `seq` to `bad` and ignores it. Release a fixed build, which gets a new `seq`.
 4. **Floor.** A bundle below the phone's floor is refused.
 5. **Requirements.** Two separate reasons, both of which look identical from outside — the pointer and manifest are fetched and verified, and then nothing happens.
-   - **Bridge.** The bundle may need a newer `requires.bridge` than the installed host. Because the default is the schema's `version`, this catches every host older than your last store build, on this release and on every release after it. Rebuild with [`--requires-bridge`](/docs/reference/cli/#requiresbridge-is-a-one-way-door).
+   - **Bridge.** The bundle may need a newer `requires.bridge` than the installed host. OTA defaults to the last recorded store schema version, or the local schema version before a baseline. Use a lower [`--requires-bridge`](/docs/reference/cli/#requiresbridge-is-a-one-way-door) with guarded calls to serve older hosts.
    - **Data.** The bundle may require a `(bucket, schema)` pair the phone does not hold, and step 7 pulls it before the bundle can become pending. An offline phone rightly waits. A host should log which pair it is waiting for; if yours does not, that is the first thing to add.
 6. **Verification.** A failed check logs and stops. Run `valence verify` against what you uploaded.
 7. **Timing.** Phones check on UI start, on resume, every 30 minutes in the foreground, and on live-interface connectivity reports while foregrounded, and a new bundle applies at the **next** launch, not mid-session (unless it is `urgent`).
@@ -108,7 +108,7 @@ Then check **which screens** reach the call. The rule is one `ready()` per page 
 
 A bundle file served `Cache-Control: immutable` cannot be replaced. The URL is the same in every release — the path comes from your web build and the host keeps its port across launches — so the WebView uses its stored copy and the new code never runs. The update log is clean, because a trial only needs *some* page to call `ready()`, and the old page does.
 
-Valence 0.4's package serves bundle files `no-cache` with the file's sha256 as an `ETag`, which fixes this. If you wrote your own host, or you are on 0.3, that header is the bug. Content-hashed file names are not a defence: anything copied out of `public/` keeps its name across releases.
+Valence's package serves bundle files `no-cache` with the file's sha256 as an `ETag`, which fixes this. If you wrote your own host, or you are on 0.3, that header is the bug. Content-hashed file names are not a defence: anything copied out of `public/` keeps its name across releases.
 
 To confirm it on a device, fetch the asset from the host's own server and compare it with the screen:
 

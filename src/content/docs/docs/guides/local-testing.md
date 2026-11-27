@@ -65,7 +65,9 @@ On a slow or long-running emulator, cold-boot it before blaming the app. An over
 
 ## iOS simulator
 
-The simulator shares the host's network stack, so `http://127.0.0.1:<port>` reaches your machine with no forwarding. A real device needs a tunnel that terminates on the device's own loopback; the same `127.0.0.1`-only rule applies, and the App Transport Security loopback exception is what allows it.
+iOS is experimental and untested.
+
+The simulator shares the host's network stack, so `http://127.0.0.1:<port>` reaches your machine with no forwarding. A phone needs a tunnel that terminates on the device's own loopback; the same `127.0.0.1`-only rule applies, and the App Transport Security loopback exception is what allows it.
 
 ## The OTA host
 

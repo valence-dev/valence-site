@@ -25,8 +25,8 @@ flutter pub add valence
 Valence is in beta. The runtime used to be *generated* into each app — about 1,500 lines of Dart — which meant every app carried its own copy and a fix to a security path reached nobody. It is a published package from 0.4 on. If your app has a generated host, see [Migrating from 0.3](/docs/getting-started/migrating-from-0-3/).
 :::
 
-:::caution[Android today, iOS experimental]
-Everything in Valence has been built and run on **Android**. The **iOS** paths are specified and implemented but **nobody has run them yet**. Keep them; just don't plan around them being proven. If you ship to iOS first, you are the first, and the host tests and [§8 test matrix](/docs/reference/spec/) are what you have.
+:::caution[Platform status]
+Android is tested. iOS is experimental and untested.
 :::
 
 
@@ -160,7 +160,7 @@ The WebView loads `http://127.0.0.1:<port>/`. Serving from a local HTTP origin w
 - **Headers.** The entry page gets `Cache-Control: no-store` and `Content-Security-Policy` from the signed manifest. Other files get `Cache-Control: no-cache` and an `ETag` holding the file's sha256 from the manifest, and an `If-None-Match` naming that tag is answered `304` with no body. Every response has `X-Content-Type-Options: nosniff`.
 - **Never serve a bundle file `immutable`.** This is the one header here that looks obviously right and is catastrophically wrong. A bundle file's URL is stable across releases — the path comes from your web build and the port survives a resume — so `/assets/index-Ba1jK_XS.js` means *different bytes in every release that emits that name*. Tell the WebView it may keep its copy for a year and it will: the new bundle downloads, verifies, activates, and the page on screen is still the old one. Nothing reports it. The update log says `committed`, because a trial only asks that some page call `ready()` and the old page obliges — so your rollback safety net has been satisfied by the exact code the release was supposed to replace, and the next genuinely broken release will not be rolled back either.
 
-  Content-hashed file names do not save you: anything copied verbatim out of `public/` keeps its name, and so does any release where only such a file changed. `no-cache` is not `no-store` — the WebView keeps the bytes and revalidates, and a revalidation against `127.0.0.1` that matches is one round trip with an empty body. Valence 0.4's package does this for you.
+  Content-hashed file names do not save you: anything copied verbatim out of `public/` keeps its name, and so does any release where only such a file changed. `no-cache` is not `no-store` — the WebView keeps the bytes and revalidates, and a revalidation against `127.0.0.1` that matches is one round trip with an empty body. Valence's package does this for you.
 
 ### Resume
 
@@ -288,7 +288,7 @@ Two more things worth knowing. `onNavigationRequest` never fires for `history.pu
 The page runs in its own, lower-priority process. Under memory pressure Android
 kills that one before yours — and because no released `webview_flutter_android`
 exposes `onRenderProcessGone`, the WebView then kills your app process too, so the
-user is back on the launcher. **Valence 0.4 cannot prevent this on Android;**
+user is back on the launcher. **Valence cannot prevent this on Android;**
 closing it needs native code, and the honest version of that — including why an
 eviction during a trial costs that release one of its two strikes — is in
 [startup diagnostics](/docs/guides/startup-diagnostics/). Where a platform does
@@ -349,11 +349,11 @@ Apple rejects apps that are only a repackaged website (guideline 4.2). Ship at l
 
 Record what you ship under `nativeValue` in `valence/valence.config.json`: `offline`, `notifications`, `widget`, `share`, `haptics`, `biometric` or `links` ([deep links](/docs/guides/deep-links/) into the app). `doctor` wants at least two.
 
-**Read that third column.** This is a list of capabilities that need native work, not a list of things that work out of the box. Every row but the first fails on a real device while your project builds clean, `dart analyze --fatal-infos` passes, the host tests pass and `doctor` is green — the failure is in native configuration, which none of those look at. `flutter create` also rewrites `MainActivity`, so leave a comment on the `FlutterFragmentActivity` line saying why it is there.
+Capabilities with app-owned native setup need Android checks after configuration; a clean build, passing tests and a green `doctor` result do not verify that setup. `flutter create` also rewrites `MainActivity`, so leave a comment on the `FlutterFragmentActivity` line saying why it is there.
 
 **Resolve these packages together, not one at a time.** The conflict observed on 2026-10-17 involved the older 19.x notification plugin: its Linux implementation required `dbus ^0.7.8`, while `connectivity_plus` required `dbus ^0.8.0` through `nm`. The 0.5 built-in reminder stack (`flutter_local_notifications` 23.0.4+ with `connectivity_plus` 7.3.2) resolves without that override. If an app still pins 19.x directly, review its app-owned notification calls before upgrading. Remove an override added solely for the old conflict and run `flutter pub get` to verify the complete graph; preserve unrelated constraints the app still needs.
 
-**Two of these are only as fresh as the last UI start, and nothing can make them fresher.** Two rules here are each right and jointly limiting: a background run cannot reach the WebView, and the page owns the data model and the wording, because the page is the only part that knows the product. So a background sync can pull a fresh week into SQLite and then do nothing with it — it cannot extend the reminder queue past what the last UI start scheduled, and it cannot refresh the widget's snapshot. **A reminder set once and left alone runs dry; a widget shows a stale day** — on exactly the phone whose owner has not opened the app, which is the phone these features exist for. Design for it: re-arm on every UI start and on every `sync.changed`, schedule as far ahead as the data allows rather than as far as the UI is showing, and say in your product what "last updated" means. The alternative, a second copy of the wording in Dart, is a copy that cannot ship over the air — the thing Valence exists to avoid. A host-side template a background run could fill is the obvious fix and is **not** in 0.4.
+**Two of these are only as fresh as the last UI start, and nothing can make them fresher.** Two rules here are each right and jointly limiting: a background run cannot reach the WebView, and the page owns the data model and the wording, because the page is the only part that knows the product. So a background sync can pull a fresh week into SQLite and then do nothing with it — it cannot extend the reminder queue past what the last UI start scheduled, and it cannot refresh the widget's snapshot. **A reminder set once and left alone runs dry; a widget shows a stale day** — on exactly the phone whose owner has not opened the app, which is the phone these features exist for. Design for it: re-arm on every UI start and on every `sync.changed`, schedule as far ahead as the data allows rather than as far as the UI is showing, and say in your product what "last updated" means. The alternative, a second copy of the wording in Dart, is a copy that cannot ship over the air — the thing Valence exists to avoid. A host-side template a background run could fill is the obvious fix and is **not** shipped.
 
 **A capability whose success is asynchronous should report what the host knows, not `ok`.** `notify.schedule` is the trap: on Android 13+ without `SCHEDULE_EXACT_ALARM` or `USE_EXACT_ALARM` the alarm is quietly downgraded or refused, so the bridge call succeeds in a few hundred milliseconds, `notify.pending` lists the reminder, the receiver even registers — and it arrives late or never. Return `exact` / `inexact` / `blocked` from `AlarmManager.canScheduleExactAlarms()` and put it on the permission type so your UI can say so. Google Play restricts `USE_EXACT_ALARM` to apps whose core function is alarms or calendars, so a reminder app either justifies it in review or accepts inexact delivery.
 
@@ -421,7 +421,7 @@ Drive it from `workmanager` on Android or `BGTaskScheduler` on iOS. Android's
 [minimum repeat interval is 15 minutes](https://developer.android.com/develop/background-work/background-tasks/persistent/getting-started/define-work#schedule_periodic_work),
 not a guaranteed cadence: constraints and system optimizations can delay or skip a run. Keep the
 foreground and reconnect triggers; one successful background callback does not prove when the next
-will run. BGTaskScheduler is best effort, and iOS remains experimental and untested.
+will run. BGTaskScheduler is best effort, and iOS is experimental and untested.
 
 `valence` does not depend on `workmanager` on purpose: it applies the Kotlin Gradle Plugin, which
 makes every Android build warn that future Flutter versions will refuse such plugins. If that lands,
@@ -465,7 +465,7 @@ You do not need to do anything about this, but it is worth knowing that `busy` i
 - [Update protocol](/docs/reference/update-protocol/)
 - [Store policy](/docs/guides/store-policy/)
 
-## Existing APIs in 0.4
+## Existing APIs
 
 [Your own backend](/docs/guides/your-backend/) documents `http.request` (since 4; version 3 provides batch reads and sync status), its generated `HttpResponse {status, headers, body}`, and the reference REST sync adapter. Regenerate and ship a store build for the new method and compiled `http.origins` origins; guard calls on older hosts with `has()`. The host attaches the stored auth token, returns redirects without following them, caps request bodies at 64 KiB, decompressed response bodies at compiled http.maxBodyBytes (default 65536, range 1..262144), and headers at 16 KiB, and applies a 20-second deadline. An authenticated 401 also emits `auth.expired` once per request. Native HTTP is online RPC; offline records still need SQLite and the sync protocol. Android is tested; iOS is experimental and untested.
 
@@ -488,11 +488,11 @@ Use the [permissions guide](/docs/guides/permissions/) for the store-compiled al
 
 ## Local reminders
 
-Local notification dependencies require Android desugaring even if notifications.enabled is false; `valence codegen` writes it (see [platform setup](#platform-setup)). Enabling the group additionally needs the notification drawable, receivers and manifest permissions. iOS needs a notification-center delegate and remains experimental and untested. [Setup and API details](/docs/guides/local-notifications/).
+Local notification dependencies require Android desugaring even if notifications.enabled is false; `valence codegen` writes it (see [platform setup](#platform-setup)). Enabling the group additionally needs the notification drawable, receivers and manifest permissions. iOS needs a notification-center delegate. iOS is experimental and untested. [Setup and API details](/docs/guides/local-notifications/).
 
 ## Opt into push
 
-Remote push is opt-in in schema 12: `push.token`, passive/explicit `push.permission`, consuming `push.initial`, `push.received`, `push.tapped` and `push.tokenChanged`. Install the optional `valence_push` package and pass `createFirebasePush()` after Firebase initialization; core-only hosts do not include Firebase. Exact data-only sync hints use the existing native sync without touching OTA state. Android notification images use FCM background display; foreground messages reach the page. **Remote push (FCM) was built and run on Android, end to end. That covers foreground, background, killed-process sync, notification taps and image notifications. Token rotation has not been observed yet. iOS/APNs is experimental and untested.** See [Remote push](/docs/guides/remote-push/) for the required native setup, top-level background callback, images and test checklist.
+Remote push is opt-in in schema 12: `push.token`, passive/explicit `push.permission`, consuming `push.initial`, `push.received`, `push.tapped` and `push.tokenChanged`. Install the optional `valence_push` package and pass `createFirebasePush()` after Firebase initialization; core-only hosts do not include Firebase. Exact data-only sync hints use the existing native sync without touching OTA state. Android notification images use FCM background display; foreground messages reach the page. **Remote push (FCM) was built and run on Android, end to end. That covers foreground, background, killed-process sync, notification taps and image notifications. Token rotation has not been observed yet. iOS is experimental and untested.** See [Remote push](/docs/guides/remote-push/) for the required native setup, top-level background callback, images and test checklist.
 
 ## Live development
 

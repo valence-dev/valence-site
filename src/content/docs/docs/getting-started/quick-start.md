@@ -7,8 +7,8 @@ sidebar:
 
 This page takes a project with a web app and (optionally) a Flutter app to a working Valence setup.
 
-:::caution[Android today, iOS experimental]
-Everything in Valence has been built and run on **Android**. The **iOS** paths are specified and implemented but **nobody has run them yet**. Keep them; just don't plan around them being proven. If you ship to iOS first, you are the first, and the host tests and [§8 test matrix](/docs/reference/spec/) are what you have.
+:::caution[Platform status]
+Android is tested. iOS is experimental and untested.
 :::
 
 

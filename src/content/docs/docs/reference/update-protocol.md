@@ -182,7 +182,7 @@ Revision 17 adds `needsStoreUpdate`, nullable `BundleStatus.requiredBridge` and
 `minHost`, and fixed-destination `app.openStore()` (since 17). A signed manifest
 `minHost` can require a newer native host and is cached for offline blocking.
 Older schemas keep `rejected`; older runtimes cannot be forced. iOS uses the
-store-compiled numeric `store.iosAppId` and remains experimental and untested.
+store-compiled numeric `store.iosAppId`. iOS is experimental and untested.
 See [Forcing an update](/docs/guides/forcing-an-update/) for setup, signed
 withdrawal, rollout limits and retained-data behavior.
 

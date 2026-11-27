@@ -5,9 +5,9 @@ In plain terms: the local-notification guide now explicitly limits the historica
 `codex/dependency-baseline` removes the stale duplicate row from the copied skill
 and restores one continuous baseline table. No package pin or API changes.
 
-Evidence: App C iteration 87, F-45 and its scoped docs-scout review. This corrects
+Evidence: reference app C iteration 87, F-45 and its scoped docs-scout review. This corrects
 duplicated guidance, not a reproduced resolver failure or a fresh registry survey.
-Read Kundalini's iteration 18 report and both findings inventories too. App C's
+Read reference app B's iteration 18 report and both findings inventories too. reference app C's
 Settings survival failure and historical F-44 remain open; recovered checks are
 not a clean acceptance pass. Adoption must be verified after refreshing tooling.
 

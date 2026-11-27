@@ -31,7 +31,7 @@ generates its signing key and restores platform handlers after each case.
 These are the decisions the tests exercise:
 
 - Resume during held-open startup updates lifecycle state without running an update check, sync or
-  resumed event. Completing startup starts its normal triggers (I-61).
+  resumed event. Completing startup starts its normal triggers.
 - Same-origin routes navigate. Reserved host documents and off-origin subframes are refused; external
   main-frame URLs pass through the native scheme allowlist.
 - Bridge dispatch receives the bound server's nonce and its reply reaches the JavaScript channel.
@@ -47,8 +47,8 @@ These are the decisions the tests exercise:
   the given-up page releases the refusal.
 - A launch destination waiting in a mailbox pre-empts the restored route: the host ends up at `/` with the saved draft intact, the mailbox unconsumed and the source named in the log, and a reload after that goes to `/` too. A start with no launch tap restores its route unchanged. The decision is driven through the host's own `prepareRestoration` call rather than by restarting the widget tree — a restart in one process is not the launch under test, because `ValenceApp.dispose` closes the link mailbox that a real cold start refills before its first frame.
 - A dead WebView content process reloads the same bundle at the same route and spends no trial strike;
-  one that keeps dying stops after three recoveries, releases the WebView and clears the trial marker
-  on disk so the next launch spends none either. A resume that reclaims the same port reloads the page
+  one that keeps dying stops after three recoveries, releases the WebView and clears `serving` on disk.
+  It retains `trial` and its existing failure count, so the next launch spends no extra strike. A resume that reclaims the same port reloads the page
   when none is loaded. Android's half of this has no behaviour test — the process is killed with no
   Dart frame in between — only a tripwire that fails if the plugin ever exposes the callback.
 - Disposal cancels timers, connectivity and lifecycle triggers, closes the socket and keeps SQLite
@@ -70,4 +70,4 @@ stub so the resume liveness probe reaches the real socket, then restores it.
 
 The stub does not render HTML, execute JavaScript or prove the native WebView's isolation. Keep the
 [Android offline and rollback checks](/docs/guides/local-testing/) as separate evidence. Android is
-tested; **iOS remains experimental and untested**. A passing widget suite does not change that status.
+tested; **iOS is experimental and untested.**. A passing widget suite does not change that status.
