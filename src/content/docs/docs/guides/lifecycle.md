@@ -57,7 +57,7 @@ Three things worth knowing before you write a handler:
 - **`app.resumed` still fires**, unchanged, and is `app.lifecycle` with `state: "foreground"` plus the
   host's resume work having started. Listen to one or the other, not both.
 
-What this looks like on a real Android device, measured on an API 36 emulator: pressing Home delivers
+On an API 36 Android emulator: pressing Home delivers
 `inactive` first and `background` **about three seconds later**; coming back delivers `inactive` and
 then `foreground` within the same second. The handler really does run while the app is off screen — the
 page receives the `background` event with a timestamp from while it was backgrounded.
@@ -257,9 +257,7 @@ yourself, so it tells you nothing about which built-ins this host carries — se
 **Android is tested.** The lifecycle mapping, the double `hidden`/`paused` delivery, the connectivity
 list and the update reasons were all exercised on Android.
 
-**iOS is experimental and untested.** The code paths are the same Flutter and plugin APIs and are
-expected to work, but nothing here has been verified on iOS yet. In particular the `detached` state and the exact ordering around suspension
-differ between the platforms, which is another reason to persist on `background`.
+iOS is experimental and untested.
 
 Schema 15 adds nullable builtins, persisted sync reason and signed pending urgency. [Capability revisions and durable status](/docs/guides/capabilities-and-status/) explains the schema opt-in, older-host fallbacks and scope limits.
 

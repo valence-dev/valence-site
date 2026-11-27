@@ -119,7 +119,7 @@ conclusion that sends you off to write a native implementation of something the 
 it has never heard of, and `doctor`'s `generated code` row turns to `WARN` with the same sentence:
 
 ```
-$ npx valence codegen
+$ node valence/valence.mjs codegen
 warning: "notify.pendingIds" is generated as your own method, but "notify." is an area the valence
 package ships built-ins in and this CLI has no built-in by that name. If a guide introduced it as a
 built-in, your tooling is older than the runtime you are reading about: run "npx create-valence update".
@@ -403,7 +403,7 @@ with a code from `BridgeErrorCode` rather than a bare exception.
 
 The wire format is in the [bridge protocol reference](/docs/reference/bridge-protocol/).
 
-## Existing APIs in 0.4
+## Existing APIs
 
 [Your own backend](/docs/guides/your-backend/) documents `http.request` (since 4; version 3 provides batch reads and sync status), its generated `HttpResponse {status, headers, body}`, and the reference REST sync adapter. Regenerate and ship a store build for the new method and compiled `http.origins` origins; guard calls on older hosts with `has()`. The host attaches the stored auth token, returns redirects without following them, caps request bodies at 64 KiB, decompressed response bodies at compiled http.maxBodyBytes (default 65536, range 1..262144), and headers at 16 KiB, and applies a 20-second deadline (`E_TIMEOUT`; `E_OFFLINE` when the OS reports no network interface, `E_INTERNAL` otherwise, and every size refusal names the observed size and the limit). An authenticated 401 also emits `auth.expired` once per request. There is no cookie jar unless a store build opts one origin into `http.cookieJar`, which lets the host complete a cookie-paired CSRF token (the Django and Rails default POST shape) without the page ever seeing a cookie; without it, a session-cookie API is out of scope for this method. Native HTTP is online RPC; offline records still need SQLite and the sync protocol. Android is tested; iOS is experimental and untested.
 ## Batch reads, status and partial test handlers
@@ -431,7 +431,7 @@ Schema 11 adds built-in local reminders: notify.schedule/cancel/pending/channels
 
 ## Remote push
 
-Remote push is opt-in in schema 12: `push.token`, passive/explicit `push.permission`, consuming `push.initial`, `push.received`, `push.tapped` and `push.tokenChanged`. Install the optional `valence_push` package and pass `createFirebasePush()` after Firebase initialization; core-only hosts do not include Firebase. Exact data-only sync hints use the existing native sync without touching OTA state. Android notification images use FCM background display; foreground messages reach the page. **Remote push (FCM) was built and run on Android, end to end. That covers foreground, background, killed-process sync, notification taps and image notifications. Token rotation has not been observed yet. iOS/APNs is experimental and untested.** See [Remote push](/docs/guides/remote-push/) for the required native setup, top-level background callback, images and test checklist.
+Remote push is opt-in in schema 12: `push.token`, passive/explicit `push.permission`, consuming `push.initial`, `push.received`, `push.tapped` and `push.tokenChanged`. Install the optional `valence_push` package and pass `createFirebasePush()` after Firebase initialization; core-only hosts do not include Firebase. Exact data-only sync hints use the existing native sync without touching OTA state. Android notification images use FCM background display; foreground messages reach the page. **Remote push (FCM) was built and run on Android, end to end. That covers foreground, background, killed-process sync, notification taps and image notifications. Token rotation has not been observed yet. iOS is experimental and untested.** See [Remote push](/docs/guides/remote-push/) for the required native setup, top-level background callback, images and test checklist.
 
 ## Share an image
 
@@ -445,7 +445,7 @@ Revision 17 adds `needsStoreUpdate`, nullable `BundleStatus.requiredBridge` and
 `minHost`, and fixed-destination `app.openStore()` (since 17). A signed manifest
 `minHost` can require a newer native host and is cached for offline blocking.
 Older schemas keep `rejected`; older runtimes cannot be forced. iOS uses the
-store-compiled numeric `store.iosAppId` and remains experimental and untested.
+store-compiled numeric `store.iosAppId`. iOS is experimental and untested.
 See [Forcing an update](/docs/guides/forcing-an-update/) for setup, signed
 withdrawal, rollout limits and retained-data behavior.
 

@@ -28,7 +28,7 @@ suite covers each of those.
 
 Two things to know before you ship it, both covered below: if your 0.3 host put the database in the
 application *documents* directory, the package has to move it — [the directory is
-fixed](#the-directory-is-fixed-and-the-package-moves-a-0-3-database-into-it) — and `sync.status`'s
+fixed](#the-directory-is-fixed-and-the-package-moves-a-03-database-into-it) — and `sync.status`'s
 `lastSyncedAt` is the one piece of sync state that does **not** carry over.
 :::
 
@@ -407,9 +407,9 @@ When adopting this runtime, enable Android core library desugaring; `valence cod
 
 ## Remote push
 
-Remote push is opt-in in schema 12: `push.token`, passive/explicit `push.permission`, consuming `push.initial`, `push.received`, `push.tapped` and `push.tokenChanged`. Install the optional `valence_push` package and pass `createFirebasePush()` after Firebase initialization; core-only hosts do not include Firebase. Exact data-only sync hints use the existing native sync without touching OTA state. Android notification images use FCM background display; foreground messages reach the page. **Remote push (FCM) was built and run on Android, end to end. That covers foreground, background, killed-process sync, notification taps and image notifications. Token rotation has not been observed yet. iOS/APNs is experimental and untested.** See [Remote push](/docs/guides/remote-push/) for the required native setup, top-level background callback, images and test checklist.
+Remote push is opt-in in schema 12: `push.token`, passive/explicit `push.permission`, consuming `push.initial`, `push.received`, `push.tapped` and `push.tokenChanged`. Install the optional `valence_push` package and pass `createFirebasePush()` after Firebase initialization; core-only hosts do not include Firebase. Exact data-only sync hints use the existing native sync without touching OTA state. Android notification images use FCM background display; foreground messages reach the page. **Remote push (FCM) was built and run on Android, end to end. That covers foreground, background, killed-process sync, notification taps and image notifications. Token rotation has not been observed yet. iOS is experimental and untested.** See [Remote push](/docs/guides/remote-push/) for the required native setup, top-level background callback, images and test checklist.
 
-Hosts installing `valence_push` require iOS 15.0 or later for Firebase. Core-only hosts no longer inherit Firebase. Upgrade Runner/extension target settings for push hosts; iOS remains experimental and untested.
+Hosts installing `valence_push` require iOS 15.0 or later for Firebase. Core-only hosts no longer inherit Firebase. Upgrade Runner/extension target settings for push hosts; iOS is experimental and untested.
 
 Schema 15 adds nullable builtins, persisted sync reason and signed pending urgency. [Capability revisions and durable status](/docs/guides/capabilities-and-status/) explains the schema opt-in, older-host fallbacks and scope limits.
 

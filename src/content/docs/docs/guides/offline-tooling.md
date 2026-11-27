@@ -1,6 +1,6 @@
 ---
 title: Offline tooling
-description: Batch reads, pending sync operations, multiple seed schemas, channels, partial handlers and mechanical diagnostics in 0.4.
+description: Batch reads, pending sync operations, multiple seed schemas, channels, partial handlers and mechanical diagnostics.
 sidebar:
   order: 5
 ---
@@ -145,7 +145,7 @@ Map app tests in `.valence/test-matrix.json`:
 
 Stable IDs are `bridge`, `loopback`, `updater`, `store-sync`, `integration`; every ID gets a row. Paths are relative to the Flutter host and must name existing `test/` or `integration_test/` Dart test files. **Nothing prunes this file for you,** so a mapped test you delete is a FAIL that names the mapping and asks you to remove it — the usual reason it happens is a [retirement](/docs/guides/bridge/#retiring-a-method-you-no-longer-call) that made the test deletable in the first place. An empty array says there is no app-owned wiring at that layer and the package suite covers it; that row is WARN, not FAIL. Commit the file. Package invariants belong to the package suite; app mappings point to app wiring and device evidence. A mapping is an evidence pointer, not proof that its assertions cover every contract clause.
 
-`--tests` executes mapped unit tests. Integration files stay WARN until a separate emulator/device run supplies evidence. Missing or unexecuted checks are WARN, executed failures are FAIL, and any FAIL exits nonzero. A passing doctor cannot establish store compliance or device behavior. Android is tested; iOS remains experimental and untested.
+`--tests` executes mapped unit tests. Integration files stay WARN until a separate emulator/device run supplies evidence. Missing or unexecuted checks are WARN, executed failures are FAIL, and any FAIL exits nonzero. A passing doctor cannot establish store compliance or device behavior. Android is tested; iOS is experimental and untested.
 
 ### Reading a doctor run that did not finish
 

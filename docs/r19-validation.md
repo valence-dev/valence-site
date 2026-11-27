@@ -11,4 +11,4 @@ than implying native registration was executed. The README links the workflow.
 `npm run build` passed: 37 pages and all SEO/link checks. `git diff --check` is clean.
 The code branch's `docs/r19-validation.md` holds runtime decisions, security checks
 and full gate results. No deployment or shared-branch mutation occurred. Android
-device acceptance is separate; iOS remains experimental and untested.
+device acceptance is separate; iOS is experimental and untested.

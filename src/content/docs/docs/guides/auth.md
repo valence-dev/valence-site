@@ -131,7 +131,7 @@ await call('secure.delete', { key: 'refresh' });
 | Platform | Where | Notes |
 |---|---|---|
 | Android | The Keystore, through [`flutter_secure_storage`](https://pub.dev/packages/flutter_secure_storage): an AES-GCM record whose key is wrapped by a hardware-backed key. | Needs `minSdk 23`. This is what that package does now instead of the deprecated `EncryptedSharedPreferences`. |
-| iOS | The Keychain, at `first_unlock_this_device`, so the item never travels to another device in a backup and a background sync after a reboot still works once the user has unlocked. | **Experimental and untested**, like every iOS path in Valence. |
+| iOS | The Keychain, at `first_unlock_this_device`, so the item never travels to another device in a backup and a background sync after a reboot still works once the user has unlocked. | iOS is experimental and untested. |
 
 ## On the web
 

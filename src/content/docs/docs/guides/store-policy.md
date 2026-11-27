@@ -7,11 +7,11 @@ sidebar:
 
 Shipping UI over the air is allowed on both stores, within limits. This page quotes the policy text (Apple's agreement retrieved 2026-10-14, the rest 2026-10-16), lists the common rejection traps, and shows which checks Valence runs for you. It is not legal advice. Policies change, so check the current text before you submit.
 
-:::caution[Android today, iOS experimental]
-Everything in Valence has been built and run on **Android**. The **iOS** paths are specified and implemented but **nobody has run them yet**. Keep them; just don't plan around them being proven. If you ship to iOS first, you are the first, and the host tests and [§8 test matrix](/docs/reference/spec/) are what you have.
+:::caution[Platform status]
+Android is tested. iOS is experimental and untested.
 :::
 
-**No Valence app has been through App Store review.** The Apple policy reading below is current and the rules are enforced on every build, but the iOS half is untested, so Google Play is the only store any of this has actually met.
+iOS is experimental and untested.
 
 ## What the stores say
 
@@ -61,7 +61,7 @@ Apple guideline 4.2 asks for features, content and UI that go beyond a repackage
 
 **Two things about those capabilities are worth knowing before you design around them.**
 
-**They are as fresh as your last app launch.** A background sync cannot reach the WebView, and your page owns the data model and the wording — so a background run can pull a fresh week into SQLite and then do nothing with it. It cannot extend a reminder queue past what the last launch scheduled, and it cannot refresh a widget's snapshot. A reminder set once and left alone runs dry; a widget goes stale. Re-arm on every launch and on every `sync.changed`, schedule as far ahead as your data allows rather than as far as the screen shows, and be honest in the UI about what "last updated" means. A host-side template that a background run could fill is the obvious fix, and it is not in 0.4.
+**They are as fresh as your last app launch.** A background sync cannot reach the WebView, and your page owns the data model and the wording — so a background run can pull a fresh week into SQLite and then do nothing with it. It cannot extend a reminder queue past what the last launch scheduled, and it cannot refresh a widget's snapshot. A reminder set once and left alone runs dry; a widget goes stale. Re-arm on every launch and on every `sync.changed`, schedule as far ahead as your data allows rather than as far as the screen shows, and be honest in the UI about what "last updated" means. A host-side template that a background run could fill is the obvious fix, and it is not shipped.
 
 **Native state outlives your bundle.** An over-the-air release can change every line of your product *except* what a native plugin has already written: scheduled notifications and their ids, widget storage, granted permissions. The sharp edge is identifiers — change how you derive a notification id between two releases and the old ones become unreachable, while a reboot or an app update faithfully restores both sets, so the user gets every reminder twice a day at a time they never chose. Cancel by difference: ask the plugin what is pending and cancel every id that is neither in the set you are about to schedule nor already on screen. Treat an id scheme like a database schema, not like a constant.
 

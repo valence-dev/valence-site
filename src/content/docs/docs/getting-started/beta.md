@@ -42,7 +42,7 @@ If you ship with Valence during the beta, start every release at a small rollout
 
 1.0 means a reference app has shipped through both stores on Valence, the host runtime is a versioned package, and the CLI and config are frozen under the same additive-only rule as the bundle format.
 
-## Lifecycle, connectivity and update status in 0.4
+## Lifecycle, connectivity and update status
 
 Bridge version 6 adds `app.lifecycle`, `app.online` and `sync.done` as events, and `app.state` and
 `bundle.status` as methods. All five are additive: an app that never declares them keeps working, and
@@ -50,31 +50,31 @@ Bridge version 6 adds `app.lifecycle`, `app.online` and `sync.done` as events, a
 names rather than grown params. Not `app.info().bridge >= 6`: that is your app's own schema version.
 
 Two of them answer a question the page could not previously ask at all. `app.lifecycle` fires on the way
-*out* as well as in, so a page can persist on `background`; `bundle.status` names which of eleven reasons
-an update check ended on, where before a healthy rollout gate, a release still pulling its data and a
+*out* as well as in, so a page can persist on `background`; `bundle.status` names why the last check stopped. The current full status has twelve reasons, including `needsStoreUpdate`; legacy shapes map that value to `rejected`. Keep an unknown-value fallback. It explains why
+an update check ended, where before a healthy rollout gate, a release still pulling its data and a
 release signed with the wrong key were one indistinguishable silence. `app.online` is interface state
 and deliberately **not** reachability, so pair it with `SyncResult.reason` rather than replacing it.
 See [Lifecycle, connectivity and updates](/docs/guides/lifecycle/).
 
-## Existing APIs in 0.4
+## Existing APIs
 
 [Your own backend](/docs/guides/your-backend/) documents `http.request` (since 4; version 3 provides batch reads and sync status), its generated `HttpResponse {status, headers, body}`, and the reference REST sync adapter. Regenerate and ship a store build for the new method and compiled `http.origins` origins; guard calls on older hosts with `has()`. The host attaches the stored auth token, returns redirects without following them, caps request bodies at 64 KiB, decompressed response bodies at compiled http.maxBodyBytes (default 65536, range 1..262144), and headers at 16 KiB, and applies a 20-second deadline. An authenticated 401 also emits `auth.expired` once per request (`E_TIMEOUT` for the deadline, `E_OFFLINE` when the OS reports no network interface, `E_INTERNAL` otherwise; size refusals name the size and the limit; `http.cookieJar` optionally gives one compiled origin a host-held cookie jar, so a cookie-paired CSRF token can be completed without the page ever seeing a cookie, and without it a session-cookie API is out of scope). Native HTTP is online RPC; offline records still need SQLite and the sync protocol. Android is tested; iOS is experimental and untested.
 
 ## Adaptive UI
 
-The 0.4 host publishes safe-area CSS variables and follows Android system text size. Schema 7 adds app.appearance; optional AppInfo.fontScale can be added without changing old fields. Existing pages need inset padding and flexible text sizing. [Setup and accessibility checks](/docs/guides/accessibility/). iOS remains experimental and untested.
+The host publishes safe-area CSS variables and follows Android system text size. Schema 7 adds app.appearance; optional AppInfo.fontScale can be added without changing old fields. Existing pages need inset padding and flexible text sizing. [Setup and accessibility checks](/docs/guides/accessibility/). iOS is experimental and untested.
 
 ## Task restoration
 
 Schema 8 adds `state.save({json})` and `state.restore()` for a task-local UI blob (65,536 JSON UTF-8 bytes). ValenceApp restores the local path/query/hash after OS process reclamation. Explicit task closure starts fresh; a different bundle seq clears the snapshot. Save promptly and keep durable records in SQLite. iOS is experimental and untested. [Setup and limits](/docs/guides/state-restoration/).
 
-## Deep links in 0.4
+## Deep links
 
-Schema 9 adds [deep links and routing](/docs/guides/deep-links/): Android App Links, custom schemes, a History API helper and website association generators. iOS Universal Links have an experimental, untested code path. Real verification requires your own HTTPS domain and app-signing certificate.
+Schema 9 adds [deep links and routing](/docs/guides/deep-links/): Android App Links, custom schemes, a History API helper and website association generators. iOS is experimental and untested. Real verification requires your own HTTPS domain and app-signing certificate.
 
 ## Permissions
 
-Schema 10 includes seven OS permission kinds behind a store-compiled allowlist. Add native declarations and ship a host update before using them. Android is the validation target; iOS remains experimental and untested. See [Permissions](/docs/guides/permissions/).
+Schema 10 includes seven OS permission kinds behind a store-compiled allowlist. Add native declarations and ship a host update before using them. Android is the validation target; iOS is experimental and untested. See [Permissions](/docs/guides/permissions/).
 
 
 ## Local reminders
@@ -83,15 +83,15 @@ Schema 11 adds built-in local reminders: notify.schedule/cancel/pending/channels
 
 ## Push validation
 
-Remote push is opt-in in schema 12: `push.token`, passive/explicit `push.permission`, consuming `push.initial`, `push.received`, `push.tapped` and `push.tokenChanged`. Install the optional `valence_push` package and pass `createFirebasePush()` after Firebase initialization; core-only hosts do not include Firebase. Exact data-only sync hints use the existing native sync without touching OTA state. Android notification images use FCM background display; foreground messages reach the page. **Remote push (FCM) was built and run on Android, end to end. That covers foreground, background, killed-process sync, notification taps and image notifications. Token rotation has not been observed yet. iOS/APNs is experimental and untested.** See [Remote push](/docs/guides/remote-push/) for the required native setup, top-level background callback, images and test checklist.
+Remote push is opt-in in schema 12: `push.token`, passive/explicit `push.permission`, consuming `push.initial`, `push.received`, `push.tapped` and `push.tokenChanged`. Install the optional `valence_push` package and pass `createFirebasePush()` after Firebase initialization; core-only hosts do not include Firebase. Exact data-only sync hints use the existing native sync without touching OTA state. Android notification images use FCM background display; foreground messages reach the page. **Remote push (FCM) was built and run on Android, end to end. That covers foreground, background, killed-process sync, notification taps and image notifications. Token rotation has not been observed yet. iOS is experimental and untested.** See [Remote push](/docs/guides/remote-push/) for the required native setup, top-level background callback, images and test checklist.
 
 ## Live development
 
-`valence dev` runs a Vite-compatible server and prints the debug Flutter command. The native bridge and HMR share the owned loopback origin. Release/profile builds exclude the proxy even with the define supplied. Native and schema changes still require a rebuild. Use test accounts and validate signed releases without the define. [Development guide](/docs/guides/development/). iOS remains experimental and untested.
+`valence dev` runs a Vite-compatible server and prints the debug Flutter command. The native bridge and HMR share the owned loopback origin. Release/profile builds exclude the proxy even with the define supplied. Native and schema changes still require a rebuild. Use test accounts and validate signed releases without the define. [Development guide](/docs/guides/development/). iOS is experimental and untested.
 
 ## Image sharing
 
-Schema-14 native image sharing accepts small inline PNG/JPEG bytes or an active signed bundle image, with a caption. A store build adds the method. [Limits, error handling and existing custom methods](/docs/guides/image-sharing/). iOS remains experimental and untested.
+Schema-14 native image sharing accepts small inline PNG/JPEG bytes or an active signed bundle image, with a caption. A store build adds the method. [Limits, error handling and existing custom methods](/docs/guides/image-sharing/). iOS is experimental and untested.
 
 Schema 15 adds nullable builtins, persisted sync reason and signed pending urgency. [Capability revisions and durable status](/docs/guides/capabilities-and-status/) explains the schema opt-in, older-host fallbacks and scope limits.
 
@@ -101,6 +101,6 @@ Revision 17 adds `needsStoreUpdate`, nullable `BundleStatus.requiredBridge` and
 `minHost`, and fixed-destination `app.openStore()` (since 17). A signed manifest
 `minHost` can require a newer native host and is cached for offline blocking.
 Older schemas keep `rejected`; older runtimes cannot be forced. iOS uses the
-store-compiled numeric `store.iosAppId` and remains experimental and untested.
+store-compiled numeric `store.iosAppId`. iOS is experimental and untested.
 See [Forcing an update](/docs/guides/forcing-an-update/) for setup, signed
 withdrawal, rollout limits and retained-data behavior.

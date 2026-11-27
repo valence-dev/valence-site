@@ -100,7 +100,7 @@ There is nothing to delete, but rows queued under the config that admitted them 
 
 **It does that only for an app that has recorded an account.** If you have never passed `account`, sign-out
 keeps the 0.3 behaviour exactly — the token goes, the rows stay — so upgrading your host does not hand
-any app a data wipe it did not ask for. One exception, and it is not a row: the
+any reference app A data wipe it did not ask for. One exception, and it is not a row: the
 [cookie jar](/docs/guides/your-backend/#a-session-cookie-api-needs-the-cookie-jar-and-it-is-off-by-default)
 is cleared by **every** sign-out, recorded account or not. Those cookies are credentials of the user who
 just left, and no app signs a user out meaning to keep their session. **A request that was already in

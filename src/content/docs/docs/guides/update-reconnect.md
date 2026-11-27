@@ -35,8 +35,7 @@ hosts and generated adapters inherit it: no schema bump, bridge method or handle
 Custom hosts should wire foreground connectivity reports to `ValenceUpdater.checkForUpdate()`.
 
 The host widget tests cover reconnect recovery, live handovers, mixed interfaces, coalescing,
-background sync/resume and signature rejection. Android device checks are separate; iOS remains
-experimental and untested. See the [update protocol](/docs/reference/update-protocol/) and
+background sync/resume and signature rejection. Android device checks are separate; iOS is experimental and untested. See the [update protocol](/docs/reference/update-protocol/) and
 [lifecycle guide](/docs/guides/lifecycle/) for the full status and activation rules.
 
 Revision 19 adds [`bundle.check` and `bundle.checked`](/docs/guides/bundle-checks/): request discovery explicitly, and re-read `bundle.status` after every completed check, including `needsStoreUpdate`. `bundle.updateReady` remains limited to bundles that become pending. Refresh tooling, declare the new names, regenerate and rebuild the host to opt in.

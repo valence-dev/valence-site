@@ -319,14 +319,14 @@ An ANR names the affected package in `dumpsys activity anr` or `/data/anr`.
 Neither this signature nor a successful relaunch establishes a Valence memory
 leak or rules out memory use by the app.
 
-**Valence 0.4 cannot prevent it on Android**, because the callback that would is
+**Valence cannot prevent it on Android**, because the callback that would is
 not exposed by any released version of the plugin; closing it needs native code.
 
 It has one consequence worth planning for. Because no host code runs, the next
 launch cannot tell this apart from the app crashing on the bundle's own page —
 and that check is what makes OTA rollback work. So **an eviction while a release
 is on trial spends one of its two strikes**, and two of them retire a healthy
-release on that install. Nothing in 0.4 can distinguish the two cases; rolling
+release on that install. Valence cannot distinguish the two cases; rolling
 out to 10% first is the practical answer, and the logs above are how you tell
 afterwards that memory, not your release, was the cause.
 
@@ -343,7 +343,7 @@ counts foreground time and is stopped by the pause transition, which has already
 been delivered by then, so a clock started there would have run unwatched through
 however long the app stayed backgrounded and spent a strike on a release that was
 never on screen.
-iOS remains experimental and untested on hardware.
+iOS is experimental and untested.
 
 Keep durable state in SQLite (it survives either way) and treat a relaunch as
 expected on a device under pressure. Contracts section 3, "Renderer loss",
@@ -405,8 +405,7 @@ cancellation and error results; these diagnostics add no automatic recovery.
 
 Preserve the database and account. A successful restart does not isolate the cause
 of an earlier stall, and absence of a wait line does not prove absence of a lock.
-Unit regression coverage is separate from Android device acceptance; iOS is
-experimental and untested.
+Unit regression coverage is separate from Android device acceptance; iOS is experimental and untested.
 
 See [the host](/docs/guides/host/), [seed recovery](/docs/guides/seed-recovery/) and
 [data and sync](/docs/guides/data-and-sync/) for the work these phases observe.
