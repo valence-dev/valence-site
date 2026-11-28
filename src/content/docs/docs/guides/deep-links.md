@@ -142,6 +142,15 @@ at a screen neither mailbox chose. A launch destination in any mailbox now pre-e
 host opens `/` and leaves the choice to you, keeping the saved draft. See
 [state restoration](/docs/guides/state-restoration/).
 
+**A link is delivered once, even across a process death.** Android gives an app it brings back into a
+retained task the intent that first started it. So on 0.5.0-beta.0, opening from a link, going Home,
+having Android kill the app and reopening it from the launcher delivered the same link to
+`link.initial()` again — an already-used auth callback, for example. The next release fixes this in the
+host: in a restored task the launch link (and a launch notification tap) is dropped and logged as
+`restoration: the OS restored this task, so its launch link belongs to the previous process and is not replayed`.
+A link tapped while the app is coming back still arrives. You do not need to change anything; until you
+upgrade, treat a callback your page has already used as stale.
+
 For manual integration, subscribe to `link.opened` before calling
 `call('link.initial')`. The call consumes the latest pending accepted link once;
 it returns `null` on later calls unless a new page has started. Each WebView page start re-arms the mailbox, retaining pending links without replaying consumed ones. Until that call,
