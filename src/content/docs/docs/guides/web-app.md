@@ -107,28 +107,86 @@ try {
 
 ## Start up in the right order
 
-In your root layout: `connect()` first, then load your data, then `ready()` once there is something on screen. Note the `finally` — a load that throws still paints an error screen, and that screen owes a `ready()` like any other.
+In your root layout: `connect()` first, then load your data, then `ready()` once there is something on screen. Keep `onMount` synchronous so Svelte receives its cleanup function. Catch startup and refresh errors, render them, and signal readiness after the DOM update and a paint, including an empty or error state.
 
 ```svelte
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { onMount, tick } from 'svelte';
 
   import { call, connect, on, ready } from './valence/bridge.g';
 
   let day = $state<unknown>(null);
-  const load = async () => (day = await call('data.get', { bucket: 'schedule', key: 'day-1' }));
+  let error = $state('');
 
-  onMount(async () => {
-    await connect();
-    try {
-      await load();
-    } finally {
-      await ready(); // every path that paints owes exactly one of these
-    }
-    return on('sync.changed', ({ buckets }) => buckets.includes('schedule') && load());
+  onMount(() => {
+    let active = true;
+    const load = async () => {
+      try {
+        const row = await call('data.get', { bucket: 'schedule', key: 'day-1' });
+        if (active) { day = row; error = ''; }
+      } catch (e) {
+        if (active) error = String(e);
+      }
+    };
+    const stop = on('sync.changed', ({ buckets }) => { if (buckets.includes('schedule')) void load(); });
+    void (async () => {
+      try {
+        await connect();
+        if (active) await load();
+      } catch (e) {
+        if (active) error = String(e);
+      } finally {
+        await tick();
+        await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+        if (active) await ready();
+      }
+    })().catch(console.error);
+    return () => { active = false; stop(); };
   });
 </script>
+
+{#if error}
+  <p role="alert">{error}</p>
+{:else if day === null}
+  <p>No schedule yet.</p>
+{:else}
+  <pre>{JSON.stringify(day)}</pre>
+{/if}
 ```
+
+## SvelteKit static build
+
+The host serves your app from the loopback origin root and returns the entry page for nested client routes. Keep `paths.base` empty and assets on that origin. Set `paths.relative: false` to make build-asset references root-relative; `paths.base: ''` alone does not do this. SvelteKit's SPA fallback page already uses absolute paths regardless of `paths.relative`, so this setting makes the intent explicit and also covers other generated HTML. Leave `paths.assets` unset.
+
+In SvelteKit 3, put these options in `sveltekit({...})` in `vite.config.ts` or `vite.config.js`, keeping any other Vite plugins:
+
+```ts
+import { defineConfig } from 'vite';
+import adapter from '@sveltejs/adapter-static';
+import { sveltekit } from '@sveltejs/kit/vite';
+
+export default defineConfig({
+  plugins: [sveltekit({
+    adapter: adapter({ fallback: 'index.html' }),
+    paths: { base: '', relative: false },
+  })],
+});
+```
+
+Older SvelteKit projects put the same options under `kit` in `svelte.config.js` instead:
+
+```js
+import adapter from '@sveltejs/adapter-static';
+
+export default {
+  kit: {
+    adapter: adapter({ fallback: 'index.html' }),
+    paths: { base: '', relative: false },
+  },
+};
+```
+
+Disable server rendering in `src/routes/+layout.ts` with `export const ssr = false;`. The host fallback does not create framework routes: `/notes/123` still needs a matching SvelteKit route such as `src/routes/notes/[id]/+page.svelte`, or an intentional catch-all route. If the framework shows its own not-found screen, check the route table; if scripts or styles return 404 on reload, check the generated asset URLs. See the [SvelteKit options](https://svelte.dev/docs/kit/@sveltejs-kit-vite#Config-paths).
 
 ## Use the same build as a website
 
@@ -165,7 +223,7 @@ The short version is below. The full standard is the [web app checklist](/docs/g
 3. **No iframes to other origins and no CSP meta tag.** The host sends a strict Content-Security-Policy header taken from the signed manifest. If your app calls API origins other than `sync.base`, list them in `web.connect` in `valence.config.json`.
 4. **Open external links with `open.external`**, which accepts only `https:`, `mailto:` and `tel:`.
 5. **Never put native code in the build output.** `valence bundle` rejects `.so`, `.dex`, `.jar`, `.dylib`, `.framework` and similar files.
-6. **Build so your assets are referenced from the origin root** — `base: '/'` in Vite; in SvelteKit it is the setting for *relative* asset paths, not the deployment subpath, so check your version's docs. The host owns the whole origin, and it falls back to the entry page at any depth, so a relative asset URL in that page resolves against the request path and 404s: `/profiles/p-1` asks for `/profiles/assets/app.js`. A cold start always loads `/`, so you only see it on a reload or a back gesture onto a nested route, as a blank screen with nothing in the log. `valence bundle` warns if it spots one.
+6. **Build so your assets are referenced from the origin root** — `base: '/'` in Vite; for SvelteKit, follow the [static build configuration](#sveltekit-static-build). The host owns the whole origin, and it falls back to the entry page at any depth, so a relative asset URL in that page resolves against the request path and 404s: `/profiles/p-1` asks for `/profiles/assets/app.js`. A cold start always loads `/`, so you only see it on a reload or a back gesture onto a nested route, as a blank screen with nothing in the log. `valence bundle` warns if it spots one.
 7. **One entry page is the whole app; route on the client.** The host serves the entry page for every URL that is not a file, so a multi-page build never shows its other pages: `/events/a/` gets `index.html`, not `events/a/index.html`. That is what a SvelteKit, React Router or Vue Router app expects. Astro builds one HTML file per page by default, so an Astro app needs a client-side router in one page. `valence bundle` warns when the build has other HTML pages.
 8. **Bytes do not go through the bridge.** Messages are JSON and capped at 256 KB of UTF-8 in each direction; a photo or a PDF comes back as a `/_host/` URL from the host instead, and bytes going outward are drawn host-side from what you send. Keep `data.list` calls bounded too — the host clamps `limit` to 500 — because an oversized *reply* is the half that kills the WebView. See [message size](/docs/reference/bridge-protocol/#message-size).
 
