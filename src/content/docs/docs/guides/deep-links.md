@@ -146,9 +146,10 @@ host opens `/` and leaves the choice to you, keeping the saved draft. See
 retained task the intent that first started it. So on 0.5.0-beta.0, opening from a link, going Home,
 having Android kill the app and reopening it from the launcher delivered the same link to
 `link.initial()` again — an already-used auth callback, for example. The next release fixes this in the
-host: in a restored task the launch link (and a launch notification tap) is dropped and logged as
-`restoration: the OS restored this task, so its launch link belongs to the previous process and is not replayed`.
-A link tapped while the app is coming back still arrives. You do not need to change anything; until you
+host: it remembers (as a hash, never the URL) which launch link and launch notification tap your page
+already received, and drops that same one when Android restores the task, logging
+`restoration: this task already delivered its launch link; not replaying it`. A different link or tap
+still arrives; tapping the identical link again while the app is coming back counts as the old one. You do not need to change anything; until you
 upgrade, treat a callback your page has already used as stale.
 
 For manual integration, subscribe to `link.opened` before calling
