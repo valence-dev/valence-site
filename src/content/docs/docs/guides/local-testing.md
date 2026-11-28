@@ -25,6 +25,24 @@ So changing a port later means `codegen`, a host rebuild **and** a rebuild of ev
 }
 ```
 
+On Windows, a permission-denied inspection is not evidence that a port is free. You can test whether you can bind each loopback port in PowerShell; a failure stops the probe, and each listener is released immediately:
+
+```powershell
+foreach ($port in 8121, 8122) {
+  $listener = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopback, $port)
+  try {
+    $listener.Start()
+    Write-Output "127.0.0.1:$port can be bound now"
+  } catch {
+    throw "Cannot bind 127.0.0.1:$port : $($_.Exception.Message)"
+  } finally {
+    $listener.Stop()
+  }
+}
+```
+
+Another process can take the port after the probe, so also check the server's startup result.
+
 Use `127.0.0.1`, not `localhost` and not your LAN address. The reason is the next section.
 
 ## Android: use `adb reverse`
@@ -61,7 +79,7 @@ Reverse forwards can still reach your local servers while the phone's network is
 
 To test only the server being unreachable while the phone stays online, stop your server or remove only your app's ports with `adb reverse --remove tcp:<port>` (for example, `adb reverse --remove tcp:8122` for sync). Avoid `--remove-all` when other tools use reverse ports.
 
-On a slow or long-running emulator, cold-boot it before blaming the app. An overloaded guest shows up as a startup ANR on the first launch after install (often while Firebase classes load), or as a guest clock that lags the host.
+On a slow or long-running emulator, an overloaded guest can show up as a startup ANR on the first launch after install, or as a guest clock that lags the host. Cold-boot only an emulator you own and only after other workloads have stopped; coordinate first when it is shared.
 
 ## iOS simulator
 
@@ -74,7 +92,7 @@ The simulator shares the host's network stack, so `http://127.0.0.1:<port>` reac
 Any static file server over `.valence/dist-ota` will do, as long as it serves the [bundle layout](/docs/reference/manifest/#static-host-layout) under `/<appId>/`. The only behaviour that matters is that the pointer is re-read (short or no caching) and the manifests and files are returned as they are.
 
 ```sh
-npx --yes http-server .valence/dist-ota -p 8121 -c-1
+npx --yes http-server .valence/dist-ota -a 127.0.0.1 -p 8121 -c-1
 ```
 
 Then the normal release commands, with the channel pointed at your build:

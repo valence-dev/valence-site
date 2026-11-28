@@ -70,13 +70,14 @@ android/, ios/               the platform files below
 
 ```dart
 // lib/main.dart
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:valence/valence.dart';
 
 import 'valence/bridge.g.dart';
 import 'valence/config.g.dart';
 
 Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
   final valence = await Valence.open(valenceConfig, hostBuild: 1);
   final handlers = AppHandlers(valence);
   runApp(
@@ -89,6 +90,8 @@ Future<void> main() async {
   );
 }
 ```
+
+Add the example's UI dependency with `flutter pub add material_ui` in the host; it must be a direct dependency in `pubspec.yaml`, as in the package's own example.
 
 `hostBuild` is your Android `versionCode` or iOS `CFBundleVersion`; it is what `app.info` reports as
 `host`. `ValenceApp` takes an optional `loading` widget and an `onError` builder if you want your own
@@ -154,7 +157,7 @@ The WebView loads `http://127.0.0.1:<port>/`. Serving from a local HTTP origin w
   3. **The SPA fallback** — a path with no file extension gets the entry file, so single-page routing works. Anything else is a 404.
 
   **The order matters, because the fallback is broad.** It answers any extensionless path, so a host route placed after the manifest lookup gets swallowed: ask for a photo id the host does not know and you get **HTTP 200 with your entry page's HTML**. An `<img>` draws a blank square, a `fetch` tries to parse HTML as JSON, and nothing is logged on either side. Keeping host routes under `/_host/` and matching them first is what makes an unknown one a 404 you can act on — and the normalisation step is what stops `//_host/<id>` skipping branch 1 and landing in the fallback anyway, which a URL join in your own page produces by accident. `valence bundle` and `valence verify` both refuse a bundle that ships a file under `_host/`, so the prefix can never collide with your web build.
-- **Build so the entry page references assets from the origin root.** Because the fallback serves the entry page at any depth, a relative asset URL in that page resolves against the request path instead of the origin root. With Vite's `base: './'` the page asks for `./assets/app.js`; served as the fallback for `/profiles/p-1`, the WebView resolves that to `/profiles/assets/app.js`, which has a file extension and so is a genuine 404. The page never runs, so nothing in it can tell you. A cold start always loads `/`, so this only shows up on a reload, a back gesture onto a nested route, or an iOS resume after the socket was reclaimed — a blank screen with no error. Use `base: '/'` in Vite; in SvelteKit it is the setting that controls *relative* asset paths rather than the deployment subpath, so check your version's docs. `valence bundle` warns if it spots one.
+- **Build so the entry page references assets from the origin root.** Because the fallback serves the entry page at any depth, a relative asset URL in that page resolves against the request path instead of the origin root. With Vite's `base: './'` the page asks for `./assets/app.js`; served as the fallback for `/profiles/p-1`, the WebView resolves that to `/profiles/assets/app.js`, which has a file extension and so is a genuine 404. The page never runs, so nothing in it can tell you. A cold start always loads `/`, so this only shows up on a reload, a back gesture onto a nested route, or an iOS resume after the socket was reclaimed — a blank screen with no error. Use `base: '/'` in Vite; for SvelteKit, follow the [static build configuration](/docs/guides/web-app/#sveltekit-static-build). `valence bundle` warns if it spots one.
 - **Verify a file from the content-addressed store the first time you serve it.** Check 7 hashes each file at download time, and nothing re-hashes the store on launch, so a file that rots on disk afterwards would be served corrupt for ever. Verify size and sha256 on first serve for the active manifest and cache that result for the manifest's lifetime; on a mismatch, delete the file, answer 500, and **remember the hash so it can be re-fetched**. A size comparison is not a substitute — a corruption that preserves length is exactly what a hash is for.
   - **Who re-fetches it is not obvious.** For a *pending* bundle it is step 6 of the next update check. For the bundle already being **served** there is no step 6 to reach: step 1 stops on `pointer.seq <= current`, and nothing else in the algorithm looks at the active manifest's files. That needs a **repair pass before step 1** — which the package does — or a rotted entry page is a permanent blank screen until some unrelated, newer release happens to ship.
 - **Headers.** The entry page gets `Cache-Control: no-store` and `Content-Security-Policy` from the signed manifest. Other files get `Cache-Control: no-cache` and an `ETag` holding the file's sha256 from the manifest, and an `If-None-Match` naming that tag is answered `304` with no body. Every response has `X-Content-Type-Options: nosniff`.
@@ -313,6 +316,47 @@ A Dart package cannot write native project files, so these are yours except for 
 - `dataExtractionRules` and `fullBackupContent` that exclude the `valence/` directory from backups.
 - Core library desugaring in `android/app/build.gradle.kts` (or `build.gradle`, where the flag is `coreLibraryDesugaringEnabled true`): `isCoreLibraryDesugaringEnabled = true` inside `compileOptions`, and `coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")` in `dependencies`. Every host needs it, even with notifications off, because `valence` depends on `flutter_local_notifications`. `valence codegen` writes both lines, so run it again after `flutter create` makes `android/`. If your Gradle file has no `compileOptions` block, codegen warns and leaves the file alone, and the `doctor` row `Android desugaring` fails until both lines are there.
 - `compileSdk` must be at least 37. Codegen rewrites only `compileSdk = flutter.compileSdkVersion` to `compileSdk = 37`; it warns about other values below 37 rather than replacing them. The Android Gradle plugin (AGP) and Gradle wrapper stay yours: use AGP 9.1.1 or later and Gradle 9.3.1 or later. Codegen never edits either, and `codegen --check` changes no Gradle files. Check doctor's separate `Android build` row for these minimums; a value it cannot read needs checking by hand.
+
+Create these three files under `android/app/src/main/res/xml/`, matching the package's example. The [Android network policy](https://developer.android.com/privacy-and-security/security-config) permits cleartext only on loopback:
+
+```xml
+<!-- network_security_config.xml -->
+<network-security-config>
+  <base-config cleartextTrafficPermitted="false" />
+  <domain-config cleartextTrafficPermitted="true">
+    <domain includeSubdomains="false">127.0.0.1</domain>
+  </domain-config>
+</network-security-config>
+```
+
+The [backup rules](https://developer.android.com/identity/data/autobackup) exclude the bundle state from both cloud backup and device transfer, while leaving user data eligible for backup:
+
+```xml
+<!-- valence_backup_rules.xml: Android 11 and earlier -->
+<full-backup-content>
+  <exclude domain="file" path="valence/" />
+</full-backup-content>
+```
+
+```xml
+<!-- valence_data_extraction_rules.xml: Android 12 and later -->
+<data-extraction-rules>
+  <cloud-backup>
+    <exclude domain="file" path="valence/" />
+  </cloud-backup>
+  <device-transfer>
+    <exclude domain="file" path="valence/" />
+  </device-transfer>
+</data-extraction-rules>
+```
+
+Add these attributes to the existing `<application>` element in `android/app/src/main/AndroidManifest.xml`, keeping its other attributes and children:
+
+```xml
+android:networkSecurityConfig="@xml/network_security_config"
+android:fullBackupContent="@xml/valence_backup_rules"
+android:dataExtractionRules="@xml/valence_data_extraction_rules"
+```
 
 **iOS**
 

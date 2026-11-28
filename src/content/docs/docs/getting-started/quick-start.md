@@ -66,7 +66,7 @@ Two things it deliberately leaves to you:
 The host runtime is a package. Two commands bring in everything the spec calls the host:
 
 ```sh
-cd <your flutter app> && flutter pub add valence
+cd <your flutter app> && flutter pub add valence material_ui
 cd <your web app>     && npm install @getvalence/bridge
 ```
 
@@ -81,7 +81,7 @@ What is left for your app is small:
 
 ```dart
 // lib/main.dart
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:valence/valence.dart';
 
 import 'valence/bridge.g.dart';
@@ -89,6 +89,7 @@ import 'valence/config.g.dart';
 import 'valence/handlers.dart';
 
 Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
   final valence = await Valence.open(valenceConfig, hostBuild: 1);
   final handlers = AppHandlers(valence);
   runApp(MaterialApp(
@@ -135,7 +136,7 @@ declarations in `pubspec.yaml`, the Android and iOS platform files, and your
 
 ### Your app's UI library
 
-Valence does not ask you to use any UI library. Its own screens (loading, error and update required) are drawn with plain Flutter widgets, so there is no Material dependency. They work under a legacy `MaterialApp`, a `material_ui` app or a Cupertino app, and they follow the phone's dark mode. If the Play Store cannot be opened, the update-required screen says so inline. Moving your own app off `package:flutter/material.dart` is optional and separate from Valence.
+The example uses `material_ui`, matching the package's own example; declare it as a direct dependency in your host's `pubspec.yaml` with `flutter pub add material_ui`. Flutter 3.47 deprecates `package:flutter/material.dart`. Valence's loading, error and update-required screens use plain Flutter widgets and follow the phone's dark mode, so your app can choose another UI library. If the Play Store cannot be opened, the update-required screen says so inline.
 
 ### With Claude Code
 

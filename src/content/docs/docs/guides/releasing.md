@@ -110,19 +110,24 @@ Pointing the channel at an older `seq` only cancels downloads that are pending. 
 
 **A rollback is only free if your web build is reproducible.** Phones download by file hash, so rebuilding the last good commit re-uses every blob already in their content-addressed store and the rollback costs nothing on the wire. A build that stamps a timestamp, a random chunk name or a build id into its output changes those hashes, so the same source becomes a full download for every phone — exactly when you are in a hurry and some of them are on a bad connection. Pin your toolchain versions and keep build-time randomness out of the output.
 
-**SvelteKit stamps a timestamp by default.** Unless you set [`kit.version.name`](https://svelte.dev/docs/kit/configuration#version), `_app/version.json` holds the build time, so every rebuild changes a couple of files. Set it to something deterministic, such as the git commit:
+**SvelteKit stamps a timestamp by default.** Unless you set [`version.name`](https://svelte.dev/docs/kit/@sveltejs-kit-vite#Config-version), `_app/version.json` holds the build time, so every rebuild changes a couple of files. In SvelteKit 3, add it to the existing `sveltekit({...})` options in `vite.config.ts` or `vite.config.js`:
 
 ```js
-// svelte.config.js
-import { execSync } from 'node:child_process';
-
-export default {
-  kit: {
-    // adapter and the rest of your options, unchanged
-    version: { name: execSync('git rev-parse HEAD').toString().trim() },
-  },
-};
+// Inside your existing Vite plugins array; keep the adapter and other options.
+sveltekit({
+  // ...your existing options
+  version: { name: 'local-release-1' },
+})
 ```
+
+Older SvelteKit projects set `kit.version.name` in `svelte.config.js`:
+
+```js
+// Inside the existing kit object; keep the adapter and other options.
+version: { name: 'local-release-1' },
+```
+
+Use a label fixed for that source revision and reuse it when rebuilding the same source. Change it for a new revision. A source commit supplied by your build system also works; a fixed local label needs no Git subprocess. See the [static build configuration](/docs/guides/web-app/#sveltekit-static-build) for both complete config locations.
 
 **Next.js stamps a random build id by default.** Every `next build` writes a new id into `index.html`, `404.html` and every RSC payload (the `__next.*.txt` files and `_next/static/<buildId>/`), so a rebuild of identical source changes about a third of a small app's files. Pin it with [`generateBuildId`](https://nextjs.org/docs/app/api-reference/config/next-config-js/generateBuildId):
 
