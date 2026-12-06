@@ -157,7 +157,8 @@ having Android kill the app and reopening it from the launcher delivered the sam
 host: it remembers (as a hash, never the URL) which launch link and launch notification tap your page
 already received, and drops that same one when Android restores the task, logging
 `restoration: this task already delivered its launch link; not replaying it`. A different link or tap
-still arrives; tapping the identical link again while the app is coming back counts as the old one. You do not need to change anything; until you
+still arrives; tapping the identical link again while the app is coming back counts as the old one. 0.5.0-beta.2 does the same for
+a remote push tap that started the app (`push.initial()`), logging `... its launch push tap; not replaying it`. You do not need to change anything; until you
 upgrade, treat a callback your page has already used as stale.
 
 For manual integration, subscribe to `link.opened` before calling
