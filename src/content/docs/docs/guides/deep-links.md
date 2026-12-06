@@ -81,6 +81,14 @@ Your router must listen to History API navigation. For routers with their own AP
 const stopLinks = onLink(({ path }) => router.navigate(path), reportError);
 ```
 
+:::caution[Reading only `link.initial` misses links opened while the app is running]
+The host never navigates for you. It answers `link.initial` once, for the link that
+started the page, and after that only emits `link.opened`. An app that calls
+`link.initial` at startup and nothing else works on a cold start, then stays on the
+old screen when a link is tapped while it is open. `onLink()` covers both. If you
+wire it by hand, subscribe to `link.opened` and navigate in the handler.
+:::
+
 :::note[Back from a link opened on a cold start]
 On a cold start the link's route is pushed before the user has touched the page, and Chromium skips a history entry pushed without a user gesture, so system Back from that first view leaves the app. Give a link-opened view its own close or back control that navigates in-app. See [the Android back gesture](/docs/guides/host/#the-android-back-gesture).
 :::
@@ -208,7 +216,16 @@ adb shell am start -W -a android.intent.action.VIEW -d 'myapp://app/shelf?sort=n
 adb shell am start -W -a android.intent.action.VIEW -d 'https://links.example.com/shelf' com.example.app
 ```
 
-Test a cold start, a warm app and repeated taps. For local tests without a hosted
+Before you ship, run this two-run smoke test with one link that opens a route other than the home screen:
+
+1. **Cold:** `adb shell am force-stop com.example.app`, then run the `am start` line
+   above. The app opens on the link's route, and the link arrives once.
+2. **Warm:** with the app open on a different route, run the same `am start` line
+   again. The app navigates to the link's route without restarting. If it stays where
+   it was, your page only reads `link.initial`; see the caution under
+   [Connect your web router](#connect-your-web-router).
+
+Then tap the same link twice in a row; both taps should navigate. For local tests without a hosted
 association document, `adb shell pm set-app-links --package com.example.app 2
 links.example.com` forces OS approval. This tests intent delivery, not real domain
 verification. Reset with state `0` afterwards. Inspect `pm get-app-links` separately
