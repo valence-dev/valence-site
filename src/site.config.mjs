@@ -14,6 +14,6 @@ export const ISSUES = `${REPO}/issues/new`;
 // Shown at the top of every docs page while Valence is in beta. HTML, rendered by Starlight.
 export const BETA_BANNER =
   'Valence is in beta. The bundle format and update protocol are meant to stay stable; the CLI, the generated code and the two runtime packages\u2019 APIs may still change. <a href="/docs/getting-started/beta/">What beta means</a>';
-export const VERSION = '0.5.0-beta.1';
+export const VERSION = '0.5.0-beta.2';
 export const DESCRIPTION =
   'Keep the native core, swap the web shell. Your web app becomes your mobile app’s interface: a small Flutter host that ships once, signed UI releases that roll back on their own, and offline-first native SQLite.';
