@@ -5,7 +5,7 @@ sidebar:
   order: 3
 ---
 
-Valence 0.5 is the first full release for Android, and it is still before 1.0. It is usable today, and the parts that protect your users are designed not to move. Other parts will change as the first apps run on it. This page says which is which, so you can decide what to build on.
+Valence 0.5 is the first full release for Android, and it is still before 1.0. It is usable today, and the parts that protect your users are designed not to move. Other parts will change as the first apps run on it. This page says which is which, so you can decide what to build on. For what changed in this release, read the [0.5.0 release notes](/releases/0-5-0/).
 
 ## Designed to stay stable
 

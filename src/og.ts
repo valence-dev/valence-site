@@ -16,6 +16,10 @@ export const MARKETING_OG = {
     title: 'Keep the core.\nSwap the shell.',
     description: 'Your web app becomes your mobile app’s interface: a small Flutter host that ships once, signed UI releases that roll back on their own, and offline-first SQLite.',
   },
+  'release-0-5-0': {
+    title: 'Valence 0.5.0:\nthe Android release',
+    description: 'Your web app as a Flutter app’s UI. Signed over-the-air updates that roll back on their own, and offline-first SQLite.',
+  },
   privacy: {
     title: 'Privacy policy',
     description: 'What this website collects, what it does not, and how to opt out.',

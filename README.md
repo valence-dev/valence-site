@@ -2,7 +2,7 @@
 
 The website and developer documentation for [Valence](https://github.com/valence-dev/valence). It lives in its own repo because it changes for different reasons than the code.
 
-- **Marketing site:** `/` (with a live release console), `/privacy/`, and a custom 404.
+- **Marketing site:** `/` (with a live release console), `/releases/0-5-0/` (the 0.5.0 release page), `/privacy/`, and a custom 404.
 - **Developer docs:** `/docs/`, built with [Starlight](https://starlight.astro.build/). Source: `src/content/docs/docs/`.
 - **For machines:** `sitemap-index.xml`, `robots.txt`, `llms.txt`, `llms-full.txt`, JSON-LD (`SoftwareApplication`, `FAQPage`, `TechArticle`), and a generated 1200×630 share image for every page.
 
