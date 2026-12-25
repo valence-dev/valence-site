@@ -387,7 +387,7 @@ Run `/valence doctor` first. It compares the built-in manifest's `requires.bridg
 
 - [The host guide](/docs/guides/host/), for what your app still owns
 - [The bridge guide](/docs/guides/bridge/), for the built-in methods and how to add your own
-- [What beta means](/docs/getting-started/beta/)
+- [What pre-1.0 means](/docs/getting-started/beta/)
 
 ## Existing APIs in 0.4
 

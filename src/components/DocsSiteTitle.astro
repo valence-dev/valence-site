@@ -1,5 +1,5 @@
 ---
-// Starlight's site title, plus the "Beta" tag under the name so the docs header matches the home page.
+// Starlight's site title, plus the "Pre-1.0" tag under the name so the docs header matches the home page.
 import { logos } from 'virtual:starlight/user-images';
 import config from 'virtual:starlight/user-config';
 
@@ -10,7 +10,7 @@ const { siteTitle, siteTitleHref } = Astro.locals.starlightRoute;
   {config.logo && logos.dark && <img alt="" aria-hidden="true" src={logos.dark.src} width={logos.dark.width} height={logos.dark.height} />}
   <span class="name" translate="no">
     {siteTitle}
-    <small>Beta</small>
+    <small>Pre-1.0</small>
   </span>
 </a>
 

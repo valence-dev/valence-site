@@ -22,7 +22,7 @@ flutter pub add valence
 ```
 
 :::note
-Valence is in beta. The runtime used to be *generated* into each app — about 1,500 lines of Dart — which meant every app carried its own copy and a fix to a security path reached nobody. It is a published package from 0.4 on. If your app has a generated host, see [Migrating from 0.3](/docs/getting-started/migrating-from-0-3/).
+Valence is pre-1.0. The runtime used to be *generated* into each app — about 1,500 lines of Dart — which meant every app carried its own copy and a fix to a security path reached nobody. It is a published package from 0.4 on. If your app has a generated host, see [Migrating from 0.3](/docs/getting-started/migrating-from-0-3/).
 :::
 
 :::caution[Platform status]

@@ -1,11 +1,11 @@
 ---
-title: Beta status
+title: Release status
 description: What is stable in Valence 0.5, what may still change before 1.0, what has not been proven yet, and how to report a problem or a vulnerability.
 sidebar:
   order: 3
 ---
 
-Valence is in beta. It is usable today, and the parts that protect your users are designed not to move. Other parts will change as the first apps run on it. This page says which is which, so you can decide what to build on.
+Valence 0.5 is the first full release for Android, and it is still before 1.0. It is usable today, and the parts that protect your users are designed not to move. Other parts will change as the first apps run on it. This page says which is which, so you can decide what to build on.
 
 ## Designed to stay stable
 
@@ -21,7 +21,7 @@ These follow an additive-only rule: fields and methods can be added, but an exis
 - **CLI commands and flags** of `valence.mjs` and the `create-valence` wizard.
 - **The native toolchain floor.** 0.5 raised it to Flutter 3.47, compileSdk 37, AGP 9.1.1 and Gradle 9.3.1, because a dependency did. A later release can raise it again; the [migration guide](/docs/getting-started/migrating-to-0-5/) for each one says what to change.
 - **Config fields** in `valence.config.json`, beyond the ones documented today.
-- **The runtime packages' APIs.** The host is [`valence`](https://pub.dev/packages/valence) and the web client is [`@getvalence/bridge`](https://www.npmjs.com/package/@getvalence/bridge). Their *behaviour* is the spec and is meant to stay stable; the Dart and TypeScript surfaces around it may still gain or rename things in beta. Pin a range and read the changelog before upgrading.
+- **The runtime packages' APIs.** The host is [`valence`](https://pub.dev/packages/valence) and the web client is [`@getvalence/bridge`](https://www.npmjs.com/package/@getvalence/bridge). Their *behaviour* is the spec and is meant to stay stable; the Dart and TypeScript surfaces around it may still gain or rename things before 1.0. Pin a range and read the changelog before upgrading.
 - **The docs**, as real apps find gaps.
 - **The auth surface.** `auth.setToken` (with its account switch), `auth.hasToken`, `auth.account` and `secure.*` are new in 0.4 and no app has run them in production yet. The *shape* — you log the user in, the host carries the token — is settled; the method set may grow (per-request scoping and a biometric gate are both missing).
 
@@ -30,7 +30,7 @@ These follow an additive-only rule: fields and methods can be added, but an exis
 - **No production app runs on Valence yet.** The CLI, the spec, code generation, the host package and the TypeScript client all have test suites — the host package runs the whole §8 matrix — but nothing beats real users on real phones.
 - **App review.** The store rules Valence follows are quoted in the [store policy guide](/docs/guides/store-policy/), but reviewers judge each app. No tool can promise approval.
 
-If you ship with Valence during the beta, start every release at a small rollout, and keep a store build ready as your fallback plan.
+If you ship with Valence before 1.0, start every release at a small rollout, and keep a store build ready as your fallback plan.
 
 ## Report a problem
 
