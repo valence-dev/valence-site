@@ -130,7 +130,7 @@ node valence/valence.mjs doctor
 node valence/valence.mjs doctor --tests
 ```
 
-The vendored CLI checks generated freshness, store baseline, stack-report presence, declared native value, Android desugaring (FAIL until both Gradle lines exist; `codegen` writes them), the `store listing` comparison of `appId` with the Android `applicationId` (FAIL on a mismatch), built-in signature/files and compatibility, seed coverage and resolved Flutter dependencies. The wizard's doctor includes these checks plus installation, signing-key presence and attributes checks. Missing resolution evidence is WARN; failed dependency inspection after resolution is FAIL. It reports the temporary device-tested `path_provider_android` pre-JNI range >=2.2.17 <2.3.0 (resolving 2.2.23) (checked 2026-10-21), rather than claiming that every newer version is broken.
+The vendored CLI checks generated freshness, store baseline, stack-report presence, declared native value, Android desugaring (FAIL until both Gradle lines exist; `codegen` writes them), the `store listing` comparison of `appId` with the Android `applicationId` (FAIL on a mismatch), built-in signature/files and compatibility, seed coverage and resolved Flutter dependencies. The wizard's doctor includes these checks plus installation, signing-key presence and attributes checks. Missing resolution evidence is WARN; failed dependency inspection after resolution is FAIL.
 
 Declare at least two distinct capabilities under `nativeValue`: `offline`, `notifications`, `widget`, `share`, `haptics`, `biometric`, `links` (deep links). This is a declaration, so the row still warns that native setup and device evidence need review.
 
