@@ -1,0 +1,119 @@
+---
+import Base from '../../layouts/Base.astro';
+import { AUTHOR, REPO, SITE_NAME, SITE_URL } from '../../site.config.mjs';
+import { ogPath } from '../../og';
+
+const published = '2026-12-25';
+const title = 'Valence 0.5.0: the Android release';
+const description =
+  'Valence 0.5.0 is the first full release for Android: your web app as a Flutter app’s UI, with signed over-the-air updates that roll back on their own and offline-first SQLite.';
+const path = '/releases/0-5-0/';
+
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'TechArticle',
+    headline: title,
+    description,
+    url: new URL(path, SITE_URL).href,
+    inLanguage: 'en',
+    image: `${SITE_URL}${ogPath('release-0-5-0')}`,
+    datePublished: published,
+    author: { '@type': 'Person', name: AUTHOR },
+    isPartOf: { '@type': 'WebSite', name: SITE_NAME, url: SITE_URL },
+  },
+];
+---
+
+<Base title={`${title} | Valence`} description={description} path={path} ogKey="release-0-5-0" ogAlt="Valence 0.5.0: the Android release" jsonLd={jsonLd}>
+  <section class="legal release">
+    <div class="wrap legal-wrap">
+      <span class="eyebrow">Release · 25 December 2026</span>
+      <h1>Valence 0.5.0: the Android release</h1>
+      <p class="lede">
+        Valence lets you ship your web app as the interface of a Flutter app. You build the screens with the web tools you already use, and
+        a UI change reaches phones as a signed update, without a new store review each time. 0.5.0 is the first full release for Android.
+      </p>
+
+      <pre class="release-cmd"><code>npm create valence@latest</code></pre>
+
+      <h2>What Valence does</h2>
+      <ul>
+        <li>
+          <strong>Signed over-the-air updates.</strong> Each phone checks the signature, tries the new bundle, and rolls back on its own if the
+          page does not start. Like a deploy with automatic rollback, where each phone makes the call.
+        </li>
+        <li><strong>Staged rollouts.</strong> Send a release to 10% of phones first, then raise it without re-signing anything.</li>
+        <li><strong>Offline-first data</strong> in native SQLite, with incremental sync to your own backend.</li>
+        <li>
+          <strong>A typed bridge to native features</strong>, generated from one schema: push, local reminders, deep links, permissions and
+          secure storage.
+        </li>
+        <li>Your web app can be SvelteKit, Vite, Astro or a Next.js static export.</li>
+      </ul>
+
+      <h2>New in 0.5</h2>
+      <ul>
+        <li>
+          <strong>The current Flutter and Android toolchain:</strong> Flutter 3.47 or later, and on Android <code>minSdk</code> 24,
+          <code>compileSdk</code> 37, AGP 9.1.1 and Gradle 9.3.1. <code>create-valence doctor</code> checks all of them.
+        </li>
+        <li>
+          <strong>No old screen comes back after Android restarts your app.</strong> When Android kills the app in the background and the user
+          returns, the link, reminder tap or push tap that first opened it is not delivered again, and the screen the user left is restored.
+        </li>
+        <li><strong>A notification tap that starts the app arrives once</strong>, not twice.</li>
+        <li><strong>Release builds work out of the box:</strong> codegen adds the <code>INTERNET</code> permission that <code>flutter create</code> declares only for debug builds.</li>
+        <li>The host's own loading and error screens no longer use Material, so they do not clash with your app's UI library.</li>
+        <li><code>permission_handler</code> 13.1.1, which fixes a crash, checked on Android 17.</li>
+        <li>A <a class="link" href="/docs/guides/supabase/">Supabase guide</a>: row-level security and Google sign-in through the system browser, tested on Android.</li>
+      </ul>
+
+      <h2>Get started or upgrade</h2>
+      <p>
+        New project: run <code>npm create valence@latest</code> in your web app's folder and follow the{' '}
+        <a class="link" href="/docs/getting-started/quick-start/">quick start</a>.
+      </p>
+      <p>
+        From a 0.5 beta: bump <code>valence</code>, <code>valence_push</code> and <code>@getvalence/bridge</code> to <code>^0.5.0</code>. No
+        host code changes. From 0.4: follow <a class="link" href="/docs/getting-started/migrating-to-0-5/">Migrating to 0.5</a>.
+      </p>
+
+      <h2>Where it stands</h2>
+      <ul>
+        <li><strong>Android is tested. iOS is experimental and untested.</strong></li>
+        <li>
+          <strong>Valence is pre-1.0.</strong> The bundle format and the update protocol are designed to stay stable; the CLI and the Dart and
+          TypeScript APIs may still change. <a class="link" href="/docs/getting-started/beta/">Release status</a> says which is which.
+        </li>
+        <li>No production app runs on Valence yet. If you ship with it, start every release at a small rollout and keep a store build ready.</li>
+      </ul>
+
+      <h2>What's next</h2>
+      <ul>
+        <li><strong>0.5.1:</strong> Firebase Messaging 17 and the newer Android path provider, each checked on a device first.</li>
+        <li>
+          <strong>1.0:</strong> after one real app has run on Google Play's testing track for a couple of weeks, and a last review of the public
+          API names.
+        </li>
+      </ul>
+
+      <h2>Tell us where it breaks</h2>
+      <p>
+        Questions and bug reports go to <a class="link" href={`${REPO}/issues`}>GitHub issues</a>. Report a security problem privately, as{' '}
+        <a class="link" href={`${REPO}/blob/main/SECURITY.md`}>SECURITY.md</a> describes. The full list of changes is in the{' '}
+        <a class="link" href={`${REPO}/releases/tag/v0.5.0`}>release notes</a> and the <a class="link" href={`${REPO}/blob/main/CHANGELOG.md`}>changelog</a>.
+      </p>
+      <p><a class="link" href="/">Back to the home page</a> · <a class="link" href="/docs/">Read the docs</a></p>
+    </div>
+  </section>
+</Base>
+<style is:global>
+  .legal { padding-block: clamp(56px, 8vw, 112px); }
+  .legal-wrap { max-width: 800px; display: grid; gap: 18px; }
+  .legal h1 { font-size: clamp(2rem, 4vw, 3rem); letter-spacing: -0.025em; line-height: 1.1; }
+  .legal h2 { font-size: 1.35rem; letter-spacing: -0.015em; margin-top: 18px; }
+  .legal ul { margin: 0; padding-left: 1.2em; display: grid; gap: 8px; }
+  .legal p, .legal li { max-width: 68ch; }
+  .release-cmd { margin: 0; padding: 14px 18px; border-radius: 8px; background: var(--sunk); overflow-x: auto; font-size: 15px; }
+</style>
