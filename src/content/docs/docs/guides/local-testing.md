@@ -5,7 +5,7 @@ sidebar:
   order: 8
 ---
 
-The [releasing guide](/docs/guides/releasing/) uploads to a real CDN, and the [beta page](/docs/getting-started/beta/) asks you to start every release at a small rollout. Both assume you already trust the update path. This page is how you earn that trust first, with nothing leaving your machine.
+The [releasing guide](/docs/guides/releasing/) uploads to a real CDN, and the [release status page](/docs/getting-started/beta/) asks you to start every release at a small rollout. Both assume you already trust the update path. This page is how you earn that trust first, with nothing leaving your machine.
 
 You want to be able to force each of these before you ship anything to a user: a bundle becomes pending, a trial commits, a trial fails twice and the phone goes back to the last good bundle, and a roll-forward recovers. All of it runs against two static-ish servers on `127.0.0.1`.
 

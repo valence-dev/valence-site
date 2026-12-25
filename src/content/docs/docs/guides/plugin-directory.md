@@ -67,7 +67,7 @@ permissions, manifest entries, initialization and cleanup in its own setup notes
 
 ## Published third-party plugins
 
-**None yet**, as of 2026-10-29. Valence is in beta and the published-plugin path
+**None yet**, as of 2026-10-29. Valence is pre-1.0 and the published-plugin path
 only became installable-without-editing in 0.4, when a fragment stopped having to
 carry a `since` that no package can choose correctly for every app. If you publish
 one, the section below is how it gets here.
